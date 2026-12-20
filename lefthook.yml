@@ -5,16 +5,16 @@ pre-commit:
   jobs:
     - name: format
       glob: "*.{js,jsx,ts,tsx,mjs,cjs,json,jsonc,css}"
-      run: npx biome check --write --no-errors-on-unmatched --files-ignore-unknown=true {staged_files}
+      run: node_modules/.bin/biome check --write --no-errors-on-unmatched --files-ignore-unknown=true {staged_files}
       stage_fixed: true
 
     - name: lint
       glob: "*.{js,jsx,ts,tsx,mjs,cjs}"
-      run: npx oxlint {staged_files}
+      run: node_modules/.bin/oxlint {staged_files}
 
     - name: tokens
       run: node scripts/check-tokens.mjs {staged_files}
 
     - name: boundaries
       glob: "src/**/*.{ts,tsx}"
-      run: npx depcruise src
+      run: node_modules/.bin/depcruise src
