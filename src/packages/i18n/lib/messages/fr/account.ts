@@ -21,6 +21,11 @@ export const accountFr: Pick<Messages, "auth"> = {
       passwordReset: "Votre mot de passe est changé. Connectez-vous avec le nouveau.",
       signedOut: "Vous êtes déconnecté.",
     },
+    devLogin: {
+      title: "Comptes de test",
+      lead: "Développement uniquement. Connectez-vous avec un Compte de test, sans mot de passe.",
+      roles: { Parent: "Parent" },
+    },
     signUp: {
       metaTitle: "Créer votre Compte",
       title: "Créez votre",

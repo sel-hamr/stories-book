@@ -3,8 +3,10 @@
 import { useState } from "react";
 import { useMessages } from "../../i18n/client";
 import { authClient } from "../../identity/client";
+import type { TestAccount } from "../../identity/dev-login";
 import { useAuthErrorMessage } from "./auth-error";
 import { AuthShell, TextLink } from "./auth-shell";
+import { DevLoginBox } from "./dev-login-box";
 import { Divider, Field, FormMessage, GoogleMark, SecondaryButton, SubmitButton } from "./fields";
 import { useSubmit } from "./use-submit";
 
@@ -37,9 +39,11 @@ interface SignInPageProps {
   /** `?error=` from an expired or invalid email link. */
   linkError?: string;
   notice?: string;
+  /** Seeded test Accounts for the Test accounts box; absent when dev login is off. */
+  testAccounts?: TestAccount[];
 }
 
-export function SignInPage({ google, linkError, notice }: SignInPageProps) {
+export function SignInPage({ google, linkError, notice, testAccounts }: SignInPageProps) {
   const { auth } = useMessages();
   const text = auth.signIn;
   const authErrorMessage = useAuthErrorMessage();
@@ -68,6 +72,7 @@ export function SignInPage({ google, linkError, notice }: SignInPageProps) {
       }
     >
       <div className="space-y-5">
+        {testAccounts && <DevLoginBox accounts={testAccounts} />}
         <FormMessage tone="info">{notice && notices[notice]}</FormMessage>
         <FormMessage tone="error">{linkError && authErrorMessage({ code: linkError })}</FormMessage>
         {google && (

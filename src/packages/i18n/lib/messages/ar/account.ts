@@ -21,6 +21,11 @@ export const accountAr: Pick<Messages, "auth"> = {
       passwordReset: "تم تغيير كلمة مرورك. سجّل الدخول بالكلمة الجديدة.",
       signedOut: "لقد سجّلت الخروج.",
     },
+    devLogin: {
+      title: "حسابات تجريبية",
+      lead: "للتطوير فقط. سجّل الدخول بحساب تجريبي، بلا كلمة مرور.",
+      roles: { Parent: "وليّ أمر" },
+    },
     signUp: {
       metaTitle: "أنشئ حسابك",
       title: "أنشئ",

@@ -19,6 +19,11 @@ export const accountEn = {
       passwordReset: "Your password is changed. Sign in with the new one.",
       signedOut: "You are signed out.",
     },
+    devLogin: {
+      title: "Test accounts",
+      lead: "Development only. Sign in as a seeded Account, no password.",
+      roles: { Parent: "Parent" },
+    },
     signUp: {
       metaTitle: "Create your Account",
       title: "Create your",

@@ -3,6 +3,7 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import type { Database } from "../../db/index";
 import { authAccount, authSession, authUser, authVerification } from "../../db/schema";
 import type { Email } from "../../email/index";
+import { devLogin } from "./dev-login";
 import { approveEmailChangeMessage, resetPasswordMessage, verifyEmailMessage } from "./emails";
 
 export interface GoogleCredentials {
@@ -62,6 +63,8 @@ export function createIdentity({ db, email, baseURL, secret, google }: IdentityD
       },
     },
     socialProviders: google ? { google } : {},
+    // Always registered; the route refuses unless dev login is enabled (never in production).
+    plugins: [devLogin()],
   });
 }
 

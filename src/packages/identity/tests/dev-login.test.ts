@@ -1,0 +1,83 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createTestDatabase, type TestDatabase } from "../../db/testing";
+import { createFakeEmail } from "../../email/testing";
+import { devLoginEnabled, listTestAccounts, seedTestAccounts } from "../dev-login";
+import { createIdentity, type Identity } from "../index";
+import { BASE_URL, createBrowser } from "./browser";
+
+describe("dev-login: sign in as a seeded test Account without a password", () => {
+  let database: TestDatabase;
+  let identity: Identity;
+
+  beforeEach(async () => {
+    database = await createTestDatabase();
+    identity = createIdentity({
+      db: database.db,
+      email: createFakeEmail(),
+      baseURL: BASE_URL,
+      secret: "test-secret-that-is-long-enough-for-better-auth",
+    });
+    vi.stubEnv("DEV_LOGIN", "true");
+    vi.stubEnv("NODE_ENV", "development");
+  });
+
+  afterEach(async () => {
+    vi.unstubAllEnvs();
+    await database.close();
+  });
+
+  it("lists the seeded test Accounts with their name and role", async () => {
+    expect(await listTestAccounts(database.db)).toEqual([]);
+    await seedTestAccounts(database.db);
+    await seedTestAccounts(database.db);
+    expect(await listTestAccounts(database.db)).toEqual([
+      { email: "parent@test.storiesbook.local", name: "Test Parent", role: "Parent" },
+    ]);
+  });
+
+  it("signs in as a test Account with no password", async () => {
+    await seedTestAccounts(database.db);
+    const [account] = await listTestAccounts(database.db);
+    const browser = createBrowser(identity);
+    const response = await browser.post("/dev-login/sign-in", { email: account?.email });
+    expect(response.status).toBe(200);
+    expect(await browser.signedInEmail()).toBe(account?.email);
+  });
+
+  it("refuses an email that is not a seeded test Account", async () => {
+    await seedTestAccounts(database.db);
+    const browser = createBrowser(identity);
+    await browser.post("/sign-up/email", {
+      name: "Amina",
+      email: "amina@example.com",
+      password: "first-password-1",
+    });
+    const response = await browser.post("/dev-login/sign-in", { email: "amina@example.com" });
+    expect(response.status).toBe(404);
+    expect(await browser.signedInEmail()).toBeNull();
+  });
+
+  it("is off unless DEV_LOGIN=true", async () => {
+    vi.stubEnv("DEV_LOGIN", "");
+    await seedTestAccounts(database.db);
+    expect(devLoginEnabled()).toBe(false);
+    const browser = createBrowser(identity);
+    const response = await browser.post("/dev-login/sign-in", {
+      email: "parent@test.storiesbook.local",
+    });
+    expect(response.status).toBe(404);
+    expect(await browser.signedInEmail()).toBeNull();
+  });
+
+  it("is refused in production even with DEV_LOGIN=true", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    await seedTestAccounts(database.db);
+    expect(devLoginEnabled()).toBe(false);
+    const browser = createBrowser(identity);
+    const response = await browser.post("/dev-login/sign-in", {
+      email: "parent@test.storiesbook.local",
+    });
+    expect(response.status).toBe(404);
+    expect(await browser.signedInEmail()).toBeNull();
+  });
+});
