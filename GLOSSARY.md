@@ -66,6 +66,24 @@ _Avoid_: Copy, clone, fork (in UI)
 A named bundle of limits, features and price (e.g. Free, Pro) that an **Account** is on; editable by an admin.
 _Avoid_: Tier, package, subscription (for the bundle itself)
 
+**Plan Version**:
+A published snapshot of a **Plan**'s limits, features and price; an **Account** stays on its version until an admin migrates it.
+
+**Subscription**:
+An **Account**'s paid period on a **Plan Version**, monthly or yearly, renewed automatically or prepaid.
+_Avoid_: Membership
+
+**Credit**:
+The single unit an **Account** spends to generate; each action (a Story of a given length, narration) costs a number of Credits an admin sets.
+_Avoid_: Token, point, quota (for the unit)
+
+**Credit Pack**:
+Credits bought once, outside any **Subscription**; they never reset and are spent after the **Plan**'s monthly Credits.
+_Avoid_: Top-up (in UI), bundle
+
+**Override**:
+An admin's change to one **Account**'s limits or Credits that departs from its **Plan Version**.
+
 **Printed Book**:
 A physical copy of a **Story**, ordered by a **Parent**, printed and delivered by the business itself.
 _Avoid_: Hardcopy, physical version
