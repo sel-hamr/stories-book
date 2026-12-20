@@ -1,2 +1,8 @@
 // Schema entry point: the Drizzle tables that domain modules query.
-export { exampleNote } from "./lib/schema";
+export {
+  authAccount,
+  authSession,
+  authUser,
+  authVerification,
+  exampleNote,
+} from "./lib/schema";

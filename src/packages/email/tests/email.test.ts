@@ -43,7 +43,33 @@ describe("email adapter", () => {
     );
   });
 
-  it("refuses to build from an environment without credentials", () => {
-    expect(() => emailFromEnv({})).toThrow("RESEND_API_KEY and EMAIL_FROM");
+  it("refuses to send in production without credentials", () => {
+    expect(() => emailFromEnv({ NODE_ENV: "production" })).toThrow("RESEND_API_KEY and EMAIL_FROM");
+    expect(() => emailFromEnv({ NODE_ENV: "production", EMAIL_FROM: "x@example.com" })).toThrow(
+      "RESEND_API_KEY and EMAIL_FROM",
+    );
+  });
+
+  it("prints emails to the console outside production when Resend is not configured", async () => {
+    const lines: string[] = [];
+    const info = console.info;
+    console.info = (line: string) => lines.push(line);
+    try {
+      await emailFromEnv({ NODE_ENV: "development" }).send({
+        to: "a@example.com",
+        subject: "Verify",
+        html: "<p>x</p>",
+        text: "Open http://localhost:3000/verify",
+      });
+    } finally {
+      console.info = info;
+    }
+    expect(lines.join("\n")).toContain("http://localhost:3000/verify");
+  });
+
+  it("refuses a Resend key without a sender, even outside production", () => {
+    expect(() => emailFromEnv({ NODE_ENV: "development", RESEND_API_KEY: "re_x" })).toThrow(
+      "RESEND_API_KEY and EMAIL_FROM",
+    );
   });
 });
