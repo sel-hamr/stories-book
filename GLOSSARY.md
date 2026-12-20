@@ -1,0 +1,71 @@
+# Stories Book
+
+Personalised children's stories, generated with AI, in which a parent's own children are the heroes.
+
+## Language
+
+### People
+
+**Parent**:
+The adult who owns the **Account** and acts on behalf of every **Child Profile** in it.
+_Avoid_: User, customer, member
+
+**Account**:
+The login identity of a **Parent**; the only thing that signs in. Children never have one.
+_Avoid_: Profile, user
+
+**Child Profile**:
+A child described inside an **Account** (name, birth date, preferences), who can star in **Stories**.
+_Avoid_: Kid account, child user
+
+**Avatar**:
+An illustrated character derived from a child's photo for one **Story**, used to draw that child consistently across its pages and inherited by later **Chapters** of its **Series**. The photo itself is not kept.
+
+**Secondary Character**:
+A character in a **Story** described only in text (a pet, a grandparent, a friend), with no **Avatar**.
+_Avoid_: Side character, extra
+_Avoid_: Photo, picture, portrait
+
+### Stories
+
+**Story**:
+A narrative starring one or more **Child Profiles** through their **Avatars**, owned by one **Account**.
+_Avoid_: Book, tale
+
+**Series**:
+An ordered group of **Stories** that continue one another, each being one **Chapter**.
+_Avoid_: Saga, collection
+
+**Chapter**:
+A **Story**'s position in a **Series**; a continuation is a new Chapter, never added pages.
+_Avoid_: Part, episode, sequel
+
+**Illustration Style**:
+The visual look applied to every illustration of a **Story** (e.g. watercolor, cartoon), chosen from a list an admin maintains.
+_Avoid_: Art style, theme
+
+**Tone**:
+The narrative mood of a **Story** (e.g. adventure, funny, bedtime).
+_Avoid_: Mood, genre
+
+**Theme**:
+A ready-made premise a **Parent** picks to start a **Story** instead of writing their own prompt.
+_Avoid_: Template, category
+
+**Public Story**:
+A **Story** its owner has published for anyone to read; the owner chooses whether the child's name and **Avatar** stay visible.
+_Avoid_: Shared story, community story
+
+**Remix**:
+A new **Story** in another **Account**, forked from a **Public Story** and recast with that Account's own **Child Profiles**, crediting the original.
+_Avoid_: Copy, clone, fork (in UI)
+
+### Commerce
+
+**Plan**:
+A named bundle of limits, features and price (e.g. Free, Pro) that an **Account** is on; editable by an admin.
+_Avoid_: Tier, package, subscription (for the bundle itself)
+
+**Printed Book**:
+A physical copy of a **Story**, ordered by a **Parent**, printed and delivered by the business itself.
+_Avoid_: Hardcopy, physical version
