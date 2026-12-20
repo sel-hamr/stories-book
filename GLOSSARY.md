@@ -53,11 +53,19 @@ A ready-made premise a **Parent** picks to start a **Story** instead of writing 
 _Avoid_: Template, category
 
 **Public Story**:
-A **Story** its owner has published for anyone to read; the owner chooses whether the child's name and **Avatar** stay visible.
+A **Series** (or a lone **Story**) its owner has published for anyone to read, Avatars visible and each child shown by real name or **Pseudonym**.
 _Avoid_: Shared story, community story
 
+**Pseudonym**:
+The name that replaces a child's real name throughout a **Public Story**.
+_Avoid_: Nickname, alias
+
+**Report**:
+A reader's complaint against a **Public Story**, with a reason, which can hide it until an admin reviews it.
+_Avoid_: Flag, complaint
+
 **Remix**:
-A new **Story** in another **Account**, forked from a **Public Story** and recast with that Account's own **Child Profiles**, crediting the original.
+A new **Story** in another **Account**, forked from a **Public Story** and recast with that Account's own **Child Profiles**, crediting both the first original and the Story it came from directly.
 _Avoid_: Copy, clone, fork (in UI)
 
 ### Commerce
