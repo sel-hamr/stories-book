@@ -14,6 +14,10 @@ _Avoid_: User, customer, member
 The login identity of a **Parent**; the only thing that signs in. Children never have one.
 _Avoid_: Profile, user
 
+**Admin**:
+An **Account** that also runs the business through the admin panel, with every admin power.
+_Avoid_: Staff, moderator, superuser, owner (for the role)
+
 **Child Profile**:
 A child described inside an **Account** (name, birth date, preferences), who can star in **Stories**.
 _Avoid_: Kid account, child user
