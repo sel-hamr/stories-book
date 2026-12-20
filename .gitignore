@@ -31,3 +31,8 @@ dist-ssr
 out
 next-env.d.ts
 *.tsbuildinfo
+
+# Local env and dev file storage
+.env
+.env*.local
+.storage

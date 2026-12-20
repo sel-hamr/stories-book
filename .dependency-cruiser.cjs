@@ -66,6 +66,14 @@ module.exports = {
       to: { path: `^${R}/[^/]+/tests/` },
     },
     {
+      name: "testing-entrypoint-only-from-tests",
+      comment:
+        "A package's testing.ts entry point exposes test fakes (adapter fakes, test database). Only tests and other testing.ts files may import it: never src/app or package code.",
+      severity: "error",
+      from: { pathNot: [`^${R}/[^/]+/tests/`, `^${R}/[^/]+/testing\\.ts$`] },
+      to: { path: `^${R}/[^/]+/testing\\.ts$` },
+    },
+    {
       name: "no-circular",
       comment:
         "No dependency cycles. Scope to `^${R}/` if you want to allow cycles outside packages.",

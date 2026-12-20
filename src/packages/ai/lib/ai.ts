@@ -1,0 +1,28 @@
+export interface TextRequest {
+  system: string;
+  prompt: string;
+}
+
+export interface TextResult {
+  text: string;
+  /** Provider-reported cost in USD, when known. */
+  costUsd: number | null;
+}
+
+export interface ImageRequest {
+  prompt: string;
+  /** Reference images (e.g. Avatars) as data URLs or https URLs. */
+  references: string[];
+}
+
+export interface ImageResult {
+  /** The generated image as a data URL. */
+  image: string;
+  costUsd: number | null;
+}
+
+/** AI adapter: every AI call goes through it, with the text and image model constants. */
+export interface Ai {
+  generateText(request: TextRequest): Promise<TextResult>;
+  generateImage(request: ImageRequest): Promise<ImageResult>;
+}
