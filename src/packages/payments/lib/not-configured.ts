@@ -2,7 +2,8 @@ import type { Payments } from "./payments";
 
 /**
  * Production Payments until a real provider exists. Payzone card payments arrive with
- * ticket #20 and YouCan Pay with ticket #21; until then every checkout fails loudly.
+ * ticket #20 and YouCan Pay with ticket #21; until then every checkout fails loudly and
+ * every webhook is rejected.
  */
 export const notConfiguredPayments: Payments = {
   startCheckout() {
@@ -12,5 +13,8 @@ export const notConfiguredPayments: Payments = {
           "(YouCan Pay in ticket #21).",
       ),
     );
+  },
+  readWebhook() {
+    return null;
   },
 };

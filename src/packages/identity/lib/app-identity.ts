@@ -35,6 +35,7 @@ export function googleSignInEnabled(): boolean {
 }
 
 export interface SignedInAccount {
+  id: string;
   name: string;
   email: string;
 }
@@ -44,5 +45,7 @@ export async function currentAccount(): Promise<SignedInAccount | null> {
   // Read the request first: it marks the page as dynamic, so the build never builds the identity.
   const requestHeaders = await headers();
   const session = await getIdentity().api.getSession({ headers: requestHeaders });
-  return session ? { name: session.user.name, email: session.user.email } : null;
+  return session
+    ? { id: session.user.id, name: session.user.name, email: session.user.email }
+    : null;
 }

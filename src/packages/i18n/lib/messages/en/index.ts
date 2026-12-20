@@ -1,5 +1,6 @@
 import { accountEn } from "./account";
 import { commonEn } from "./common";
+import { devCheckoutEn } from "./dev-checkout";
 import { landingEndEn } from "./landing-end";
 import { landingStoryEn } from "./landing-story";
 import { landingTrustEn } from "./landing-trust";
@@ -11,6 +12,7 @@ export const en = {
   ...landingTrustEn,
   ...landingEndEn,
   ...accountEn,
+  ...devCheckoutEn,
 };
 
 type Widen<T> = T extends string

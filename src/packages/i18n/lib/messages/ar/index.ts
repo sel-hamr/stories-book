@@ -1,6 +1,7 @@
 import type { Messages } from "../en/index";
 import { accountAr } from "./account";
 import { commonAr } from "./common";
+import { devCheckoutAr } from "./dev-checkout";
 import { landingEndAr } from "./landing-end";
 import { landingStoryAr } from "./landing-story";
 import { landingTrustAr } from "./landing-trust";
@@ -11,4 +12,5 @@ export const ar: Messages = {
   ...landingTrustAr,
   ...landingEndAr,
   ...accountAr,
+  ...devCheckoutAr,
 };

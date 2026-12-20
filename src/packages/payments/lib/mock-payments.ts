@@ -1,0 +1,69 @@
+import type {
+  CheckoutSession,
+  Payments,
+  PaymentWebhookEvent,
+  PaymentWebhookType,
+} from "./payments";
+import { readSignedWebhook, signWebhookBody, WEBHOOK_SIGNATURE_HEADER } from "./webhook-signature";
+
+/** The buttons on the mock checkout page. */
+export type MockCheckoutAction = "pay-success" | "pay-fail" | "trigger-renewal" | "renewal-fail";
+
+export const MOCK_CHECKOUT_ACTIONS: readonly MockCheckoutAction[] = [
+  "pay-success",
+  "pay-fail",
+  "trigger-renewal",
+  "renewal-fail",
+];
+
+const WEBHOOK_TYPE: Record<MockCheckoutAction, PaymentWebhookType> = {
+  "pay-success": "payment.succeeded",
+  "pay-fail": "payment.failed",
+  "trigger-renewal": "renewal.succeeded",
+  "renewal-fail": "renewal.failed",
+};
+
+export interface MockPayments extends Payments {
+  /**
+   * The signed webhook delivery a real provider would post for this button, aimed at the
+   * webhook route `url`. Each call is a new delivery with its own event id.
+   */
+  webhookRequest(
+    action: MockCheckoutAction,
+    checkout: { reference: string; amountMinor: number },
+    url: string,
+  ): Request;
+}
+
+/**
+ * Development Payments provider (PAYMENTS_MODE=mock): checkouts open the mock checkout page
+ * `/dev/checkout/<reference>`, whose buttons post signed webhooks to the real webhook route.
+ */
+export function createMockPayments(options: { webhookSecret: string }): MockPayments {
+  return {
+    async startCheckout(): Promise<CheckoutSession> {
+      const reference = `mock_${crypto.randomUUID()}`;
+      return { reference, checkoutUrl: `/dev/checkout/${reference}` };
+    },
+    readWebhook(body, headers) {
+      return readSignedWebhook(body, headers, options.webhookSecret);
+    },
+    webhookRequest(action, checkout, url) {
+      const event: PaymentWebhookEvent = {
+        id: `mock_evt_${crypto.randomUUID()}`,
+        type: WEBHOOK_TYPE[action],
+        reference: checkout.reference,
+        amountMinor: checkout.amountMinor,
+      };
+      const body = JSON.stringify(event);
+      return new Request(url, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          [WEBHOOK_SIGNATURE_HEADER]: signWebhookBody(body, options.webhookSecret),
+        },
+        body,
+      });
+    },
+  };
+}

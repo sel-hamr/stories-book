@@ -1,6 +1,7 @@
 import type { Messages } from "../en/index";
 import { accountFr } from "./account";
 import { commonFr } from "./common";
+import { devCheckoutFr } from "./dev-checkout";
 import { landingEndFr } from "./landing-end";
 import { landingStoryFr } from "./landing-story";
 import { landingTrustFr } from "./landing-trust";
@@ -11,4 +12,5 @@ export const fr: Messages = {
   ...landingTrustFr,
   ...landingEndFr,
   ...accountFr,
+  ...devCheckoutFr,
 };

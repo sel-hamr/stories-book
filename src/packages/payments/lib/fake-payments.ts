@@ -5,7 +5,7 @@ import type {
   PaymentWebhookEvent,
   PaymentWebhookType,
 } from "./payments";
-import { signWebhookBody } from "./webhook-signature";
+import { readSignedWebhook, signWebhookBody } from "./webhook-signature";
 
 export interface SignedWebhook {
   /** Raw JSON body of a PaymentWebhookEvent, as a provider would post it. */
@@ -30,6 +30,9 @@ export function createFakePayments(options: { webhookSecret: string }): FakePaym
       const session = { reference, checkoutUrl: `https://payments.test/checkout/${reference}` };
       checkouts.push({ ...request, ...session });
       return session;
+    },
+    readWebhook(body, headers) {
+      return readSignedWebhook(body, headers, options.webhookSecret);
     },
     webhook(type, reference) {
       const checkout = checkouts.find((entry) => entry.reference === reference);
