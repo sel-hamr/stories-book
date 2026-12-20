@@ -71,7 +71,7 @@ export function Proof() {
           as="h2"
           id="trust-title"
           className={cx(TITLE, "max-w-[16ch]")}
-          segments={[proof.titleStart, { text: proof.titleMuted, muted: true }]}
+          segments={[proof.titleStart, proof.titleMuted]}
         />
         <div className="mt-14 grid gap-3 lg:mt-20 lg:grid-cols-12">
           <Reveal className="relative lg:col-span-8">

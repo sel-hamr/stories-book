@@ -19,6 +19,7 @@ export const commonAr: Pick<Messages, "common" | "nav" | "hero"> = {
     styles: "الأساليب",
     pricing: "الأسعار",
     questions: "الأسئلة",
+    signIn: "تسجيل الدخول",
     createStory: "أنشئ حكاية",
     openMenu: "افتح القائمة",
     closeMenu: "أغلق القائمة",

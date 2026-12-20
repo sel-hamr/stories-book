@@ -105,13 +105,10 @@ export function Showcase() {
           id="styles-title"
           className="relative mt-12 font-display text-[clamp(52px,11vw,196px)] leading-[0.94] font-medium tracking-[-0.04em] md:mt-6"
         >
-          <motion.span style={{ x: reduced ? 0 : lineOneX }} className="block text-muted-display">
+          <motion.span style={{ x: reduced ? 0 : lineOneX }} className="block">
             {showcase.titleStart}
           </motion.span>{" "}
-          <motion.span
-            style={{ x: reduced ? 0 : lineTwoX }}
-            className="block pb-[0.06em] text-end italic text-gold"
-          >
+          <motion.span style={{ x: reduced ? 0 : lineTwoX }} className="block pb-[0.06em] text-end">
             {showcase.titleAccent}
           </motion.span>
         </h2>

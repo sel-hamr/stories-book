@@ -16,8 +16,8 @@ type Period = (typeof PERIODS)[number];
 // Starting values from the spec: an Admin edits Plans without a deploy, so the page says "from".
 // In the same order as `pricing.plans` in the dictionaries.
 const PLANS = [
-  { monthly: 0, yearly: 0, href: "#start", featured: false },
-  { monthly: 99, yearly: 83, href: "#start", featured: true },
+  { monthly: 0, yearly: 0, href: "/sign-up", featured: false },
+  { monthly: 99, yearly: 83, href: "/sign-up", featured: true },
   { monthly: 249, yearly: 249, href: "#faq", featured: false },
 ];
 
@@ -56,7 +56,7 @@ export function Pricing() {
               as="h2"
               id="pricing-title"
               className={cx(TITLE, "max-w-[14ch]")}
-              segments={[pricing.titleStart, { text: pricing.titleMuted, muted: true }]}
+              segments={[pricing.titleStart, pricing.titleMuted]}
             />
             <Reveal delay={0.1}>
               <p className={cx(LEAD, "mt-6 max-w-[26rem]")}>{pricing.lead}</p>

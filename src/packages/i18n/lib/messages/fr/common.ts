@@ -19,6 +19,7 @@ export const commonFr: Pick<Messages, "common" | "nav" | "hero"> = {
     styles: "Styles",
     pricing: "Tarifs",
     questions: "Questions",
+    signIn: "Se connecter",
     createStory: "Créer une histoire",
     openMenu: "Ouvrir le menu",
     closeMenu: "Fermer le menu",

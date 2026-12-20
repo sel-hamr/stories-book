@@ -46,7 +46,7 @@ export function FinalCta() {
             as="h2"
             id="start-title"
             className="max-w-[12ch] font-display text-[clamp(48px,7.4vw,124px)] leading-[0.96] font-medium tracking-[-0.04em]"
-            segments={[finalCta.titleStart, { text: finalCta.titleMuted, muted: true }]}
+            segments={[finalCta.titleStart, finalCta.titleMuted]}
           />
           <Reveal delay={0.15}>
             <p className="mt-6 max-w-[22rem] text-[16px] leading-[1.6] text-pretty text-foreground sm:text-[17px]">

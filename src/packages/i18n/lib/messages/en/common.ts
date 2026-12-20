@@ -17,6 +17,7 @@ export const commonEn = {
     styles: "Styles",
     pricing: "Pricing",
     questions: "Questions",
+    signIn: "Sign in",
     createStory: "Create a story",
     openMenu: "Open menu",
     closeMenu: "Close menu",

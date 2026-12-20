@@ -62,7 +62,7 @@ export function AuthShowcase() {
           >
             <Picture
               name={IMAGES[index]}
-              sizes="(min-width: 1024px) 50vw, 100vw"
+              sizes="(min-width: 1024px) 80vw, 100vw"
               className="object-cover"
             />
           </motion.div>

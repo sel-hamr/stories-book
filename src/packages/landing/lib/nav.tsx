@@ -6,6 +6,8 @@ import { cx, Logo } from "../../ui/index";
 
 // Stacked backdrop blurs, each masked to a band: the page gets softer towards the top edge.
 const BLUR_STEPS = [0.5, 1, 2, 4, 8, 16];
+const SIGN_IN =
+  "inline-flex h-12 items-center rounded-full px-5 text-[14px] font-medium whitespace-nowrap text-foreground/80 transition-[color,background-color] duration-300 hover:bg-foreground/[0.06] hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring";
 const CTA =
   "inline-flex h-12 items-center rounded-full bg-forest px-6 text-[14px] font-medium whitespace-nowrap text-[#f8f4ec] transition-[background-color,scale] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-forest/85 dark:bg-sun dark:text-[#14342a] dark:hover:bg-sun/85 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring active:scale-[0.97]";
 
@@ -144,8 +146,13 @@ export function Nav() {
           <motion.div {...entrance(0.72)} className="hidden sm:block">
             <LanguageSwitch />
           </motion.div>
+          <motion.div {...entrance(0.74)} className="hidden sm:block">
+            <a href="/sign-in" className={SIGN_IN}>
+              {nav.signIn}
+            </a>
+          </motion.div>
           <motion.div {...entrance(0.75)} className="hidden sm:block">
-            <a href="#start" className={CTA}>
+            <a href="/sign-up" className={CTA}>
               {nav.createStory}
             </a>
           </motion.div>
@@ -210,13 +217,14 @@ export function Nav() {
               ))}
             </ul>
             <div className="mt-auto flex flex-wrap items-center justify-between gap-4">
-              <a
-                href="#start"
-                onClick={() => setOpen(false)}
-                className={cx(CTA, "h-14 px-7 text-[15px]")}
-              >
-                {nav.createStory}
-              </a>
+              <div className="flex items-center gap-2">
+                <a href="/sign-up" className={cx(CTA, "h-14 px-7 text-[15px]")}>
+                  {nav.createStory}
+                </a>
+                <a href="/sign-in" className={cx(SIGN_IN, "h-14 px-6 text-[15px]")}>
+                  {nav.signIn}
+                </a>
+              </div>
               <LanguageSwitch />
             </div>
           </motion.div>

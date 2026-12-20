@@ -155,7 +155,7 @@ export function Hero() {
             </Entrance>
             <Entrance delay={0.72} className="mt-9">
               <PillLink
-                href="#start"
+                href="/sign-up"
                 className="h-16 gap-5 pe-9 text-[17px] [&>span:first-child]:w-[88px]"
               >
                 {hero.cta}

@@ -70,8 +70,7 @@ export function Process() {
         >
           <div className="lg:col-span-5">
             <h2 id="process-title" className={TITLE}>
-              {text.titleStart}{" "}
-              <span className="pb-[0.06em] italic text-gold">{text.titleAccent}</span>
+              {text.titleStart} <span>{text.titleAccent}</span>
             </h2>
             <ol className="mt-6 flex flex-col gap-1 lg:mt-12">
               {steps.map((item, index) => {

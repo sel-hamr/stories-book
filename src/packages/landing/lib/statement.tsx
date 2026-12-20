@@ -173,9 +173,9 @@ export function Statement() {
               statement.lineStart,
               <Pill key="p1" name="pill-lantern" />,
               statement.lineLantern,
-              { text: statement.lineMuted, muted: true },
+              statement.lineMuted,
               <Pill key="p2" name="pill-stars" />,
-              { text: statement.lineStars, muted: true },
+              statement.lineStars,
             ]}
           />
           <Reveal delay={0.2} className="mx-auto mt-10 max-w-[28rem]">

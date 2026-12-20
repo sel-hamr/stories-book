@@ -80,7 +80,7 @@ export function Questions() {
             as="h2"
             id="faq-title"
             className={cx(TITLE, "max-w-[12ch]")}
-            segments={[faq.titleStart, { text: faq.titleMuted, muted: true }]}
+            segments={[faq.titleStart, faq.titleMuted]}
           />
           <Reveal delay={0.1}>
             <p className={cx(LEAD, "mt-6 max-w-[24rem]")}>{faq.lead}</p>

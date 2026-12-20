@@ -46,7 +46,7 @@ export function AuthShell({ title, accent, lead, children, footer }: AuthShellPr
         >
           <h1 className="font-display text-[clamp(36px,4.4vw,56px)] leading-[1.02] font-medium tracking-[-0.035em] text-balance">
             {title}
-            {accent && <span className="text-gold"> {accent}</span>}
+            {accent && <> {accent}</>}
           </h1>
           {lead && (
             <p className="mt-4 text-[16px] leading-[1.6] text-pretty text-muted-foreground">
