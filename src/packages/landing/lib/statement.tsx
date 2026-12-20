@@ -158,14 +158,18 @@ export function Statement() {
   });
   const drift = useTransform(progress, [0, 1], [70, -70]);
   return (
-    <section id="story" aria-labelledby="story-title" className="relative py-28 sm:py-36 lg:py-44">
+    <section
+      id="story"
+      aria-labelledby="story-title"
+      className="relative pt-10 pb-28 sm:pt-14 sm:pb-36 lg:pt-16 lg:pb-44"
+    >
       <div className={CONTAINER}>
-        <div className="mx-auto max-w-[1180px] text-center">
+        <div className="mx-auto max-w-[1280px] text-center">
           <h2 id="story-title" className="sr-only">
             {statement.title}
           </h2>
           <RevealText
-            className="font-display text-[clamp(34px,5.2vw,82px)] leading-[1.06] font-medium tracking-[-0.03em] text-balance"
+            className="font-display text-[clamp(30px,4.4vw,72px)] leading-[1.08] font-medium tracking-[-0.03em] text-balance"
             segments={[
               statement.lineStart,
               <Pill key="p1" name="pill-lantern" />,

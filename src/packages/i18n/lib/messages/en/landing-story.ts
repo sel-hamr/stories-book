@@ -1,9 +1,9 @@
 export const landingStoryEn = {
   statement: {
     title: "What makes the story theirs",
-    lineStart: "A bedtime story where your child holds the",
+    lineStart: "Your child holds the",
     lineLantern: "lantern,",
-    lineMuted: "crosses the forest and comes home under the",
+    lineMuted: "and walks home under the",
     lineStars: "stars.",
     lead: "Stories Book writes and illustrates a new Story around the children you describe, so the one listening is the one on every page.",
     cardLink: "{tag}: see how it works",

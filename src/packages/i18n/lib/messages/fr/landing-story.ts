@@ -3,9 +3,9 @@ import type { Messages } from "../en/index";
 export const landingStoryFr: Pick<Messages, "statement" | "showcase" | "process" | "tools"> = {
   statement: {
     title: "Ce qui rend l'histoire unique",
-    lineStart: "Une histoire du soir où votre enfant tient la",
+    lineStart: "Votre enfant tient la",
     lineLantern: "lanterne,",
-    lineMuted: "traverse la forêt et rentre à la maison sous les",
+    lineMuted: "et rentre sous les",
     lineStars: "étoiles.",
     lead: "Stories Book écrit et illustre une nouvelle Histoire autour des enfants que vous décrivez : celui qui écoute est celui qu'on voit à chaque page.",
     cardLink: "{tag} : voir comment ça marche",

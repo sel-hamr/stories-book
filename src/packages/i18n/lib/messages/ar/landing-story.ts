@@ -3,9 +3,9 @@ import type { Messages } from "../en/index";
 export const landingStoryAr: Pick<Messages, "statement" | "showcase" | "process" | "tools"> = {
   statement: {
     title: "ما يجعل الحكاية حكايتهم",
-    lineStart: "حكاية قبل النوم يحمل فيها طفلك",
+    lineStart: "طفلك يحمل",
     lineLantern: "الفانوس،",
-    lineMuted: "يعبر الغابة ويعود إلى البيت تحت",
+    lineMuted: "ويعود إلى البيت تحت",
     lineStars: "النجوم.",
     lead: "يكتب Stories Book ويرسم حكاية جديدة حول الأطفال الذين تصفهم، فيكون من يستمع هو نفسه بطل كل صفحة.",
     cardLink: "{tag}: اكتشف كيف يعمل",
