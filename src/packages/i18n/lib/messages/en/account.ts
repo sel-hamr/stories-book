@@ -5,12 +5,11 @@ export const accountEn = {
       show: "Show slide {index}",
       slides: [
         {
-          tag: "Bedtime",
           caption: "Adam, 6, finds a lantern that lights the way home through the forest",
         },
-        { tag: "Adventure", caption: "Yasmine, 7, follows a fallen star to the top of the hill" },
-        { tag: "Together", caption: "Salma and grandma read the last page before lights out" },
-        { tag: "Every night", caption: "Ilyas, 5, asks for one more chapter, again" },
+        { caption: "Yasmine, 7, follows a fallen star to the top of the hill" },
+        { caption: "Salma and grandma read the last page before lights out" },
+        { caption: "Ilyas, 5, asks for one more chapter, again" },
       ],
     },
     email: "Email",

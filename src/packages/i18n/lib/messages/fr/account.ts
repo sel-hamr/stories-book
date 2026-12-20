@@ -7,18 +7,15 @@ export const accountFr: Pick<Messages, "auth"> = {
       show: "Afficher l'image {index}",
       slides: [
         {
-          tag: "Coucher",
           caption: "Adam, 6 ans, trouve une lanterne qui éclaire le chemin à travers la forêt",
         },
         {
-          tag: "Aventure",
           caption: "Yasmine, 7 ans, suit une étoile tombée jusqu'en haut de la colline",
         },
         {
-          tag: "Ensemble",
           caption: "Salma et sa grand-mère lisent la dernière page avant d'éteindre",
         },
-        { tag: "Chaque soir", caption: "Ilyas, 5 ans, réclame encore un chapitre" },
+        { caption: "Ilyas, 5 ans, réclame encore un chapitre" },
       ],
     },
     email: "E-mail",

@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { useMessages } from "../../i18n/client";
 import { format } from "../../i18n/index";
 import { EASE, useReducedMotion } from "../../motion-kit/index";
-import { Check, NotchCard, Picture } from "../../ui/index";
+import { NotchCard, Picture } from "../../ui/index";
 
 // Children reading, in the same order as `auth.showcase.slides` in the dictionaries.
 const IMAGES = ["lantern", "picture-book", "together", "bedtime"];
@@ -68,20 +68,6 @@ export function AuthShowcase() {
           </motion.div>
         </AnimatePresence>
         <span className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_top,rgb(8_26_19/0.6),transparent_45%)]" />
-        <span className="absolute start-5 top-5 flex items-center gap-2 rounded-full bg-sun px-3.5 py-2 text-[13px] font-medium text-[#14342a]">
-          <Check className="size-3.5" />
-          <AnimatePresence initial={false} mode="popLayout">
-            <motion.span
-              key={index}
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: reduced ? 0 : 0.5, ease: EASE }}
-            >
-              {slide.tag}
-            </motion.span>
-          </AnimatePresence>
-        </span>
         <div className="absolute start-5 bottom-5 max-w-[calc(100%-250px)] rounded-[18px] bg-black/40 px-4 py-3 text-[15px] leading-snug text-white backdrop-blur-xl max-sm:end-5 max-sm:bottom-[86px] max-sm:max-w-none">
           <AnimatePresence initial={false} mode="popLayout">
             <motion.p
