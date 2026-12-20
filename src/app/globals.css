@@ -148,13 +148,6 @@
   color: transparent;
 }
 
-/* Registered so the focus lens can transition its radius. */
-@property --lens {
-  syntax: "<length>";
-  inherits: true;
-  initial-value: 0px;
-}
-
 @keyframes cue {
   0%,
   100% {

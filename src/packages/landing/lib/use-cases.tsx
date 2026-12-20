@@ -9,7 +9,7 @@ import {
 import { useRef } from "react";
 import { useMessages } from "../../i18n/client";
 import { EASE, Reveal, useReducedMotion } from "../../motion-kit/index";
-import { CONTAINER, cx, LensPicture } from "../../ui/index";
+import { CONTAINER, cx, Picture } from "../../ui/index";
 
 interface CasePiece {
   /** Absent for the palette card. */
@@ -63,13 +63,13 @@ function Piece({ piece, pointerX, pointerY, drift }: PieceProps) {
   return (
     <motion.div style={{ x, y }} className={cx("absolute", piece.className)}>
       {piece.name ? (
-        <LensPicture
-          name={piece.name}
-          sizes="(min-width: 1024px) 18vw, 45vw"
-          lens={120}
-          soft={1.5}
-          className="relative [aspect-ratio:inherit] size-full rounded-[22px] [clip-path:inset(0_round_22px)]"
-        />
+        <div className="relative [aspect-ratio:inherit] size-full overflow-hidden rounded-[22px]">
+          <Picture
+            name={piece.name}
+            sizes="(min-width: 1024px) 18vw, 45vw"
+            className="object-cover"
+          />
+        </div>
       ) : (
         <div className="rounded-[22px] bg-muted p-3 pb-4">
           <div className="flex gap-1.5">
