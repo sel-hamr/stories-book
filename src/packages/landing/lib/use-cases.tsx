@@ -27,35 +27,35 @@ interface Case {
 
 const CASES: Case[] = [
   {
-    word: "Concept.",
-    title: "Twenty directions before lunch",
-    body: ["Explore wide, compare side by side", "and keep the two that feel right."],
+    word: "Bedtime.",
+    title: "Calm pages for the last minutes of the day",
+    body: ["Short sentences, soft pictures", "and an ending that winds down."],
     pieces: [
-      { name: "vase", className: "left-0 top-0 aspect-square w-[34%]", depth: 1.4 },
-      { name: "forms", className: "left-[40%] top-[14%] aspect-[4/5] w-[52%]", depth: 0.6 },
+      { name: "glow-book", className: "left-0 top-0 aspect-square w-[34%]", depth: 1.4 },
+      { name: "bedtime", className: "left-[40%] top-[14%] aspect-[4/5] w-[52%]", depth: 0.6 },
     ],
   },
   {
-    word: "Motion.",
-    title: "Stills that start to move",
-    body: ["Turn any frame into a loop, a spin", "or a transition in the same canvas."],
+    word: "Adventure.",
+    title: "Quests where they lead the way",
+    body: ["Forests, oceans and faraway planets,", "with your child solving every riddle."],
     pieces: [
-      { name: "swirl-light", className: "left-[18%] top-[6%] aspect-[3/4] w-[58%]", depth: 0.5 },
-      { name: "light-trails", className: "left-0 top-[58%] aspect-[4/3] w-[36%]", depth: 1.6 },
+      { name: "lantern", className: "left-[18%] top-[6%] aspect-[3/4] w-[58%]", depth: 0.5 },
+      { name: "picture-book", className: "left-0 top-[58%] aspect-[4/3] w-[36%]", depth: 1.6 },
     ],
   },
   {
-    word: "Brand.",
-    title: "Always on your palette",
-    body: ["Every output keeps your colors, type", "and tone for everyone on the team."],
+    word: "Funny.",
+    title: "Giggles on every page",
+    body: ["Silly mix-ups and talking animals", "that make reading time the best time."],
     pieces: [
-      { name: "bottles", className: "right-0 top-0 aspect-square w-[60%]", depth: 0.7 },
+      { name: "giggles", className: "right-0 top-0 aspect-square w-[60%]", depth: 0.7 },
       { className: "left-[4%] top-[48%] w-[44%]", depth: 1.5 },
     ],
   },
 ];
 
-const PALETTE = ["#a31e16", "#e1692b", "#db892a", "#dec199"];
+const PALETTE = ["#ffd475", "#f2643c", "#5ec363", "#b28afd", "#5094ff"];
 interface PieceProps {
   piece: CasePiece;
   pointerX: MotionValue<number>;
@@ -90,7 +90,7 @@ function Piece({ piece, pointerX, pointerY, drift }: PieceProps) {
               />
             ))}
           </div>
-          <p className="mt-4 px-1 text-[12px] text-muted-foreground">Brand kit locked</p>
+          <p className="mt-4 px-1 text-[12px] text-muted-foreground">Tone: funny</p>
         </div>
       )}
     </motion.div>
@@ -112,8 +112,8 @@ export function UseCases() {
   return (
     <section
       ref={sectionRef}
-      id="use-cases"
-      aria-labelledby="cases-title"
+      id="tones"
+      aria-labelledby="tones-title"
       onPointerMove={(event) => {
         if (event.pointerType === "mouse") {
           targetX.set(event.clientX / window.innerWidth - 0.5);
@@ -127,8 +127,8 @@ export function UseCases() {
       className="relative overflow-hidden py-24 sm:py-36"
     >
       <div className={CONTAINER}>
-        <h2 id="cases-title" className="sr-only">
-          What teams make with Softfocus
+        <h2 id="tones-title" className="sr-only">
+          Pick the Tone of the Story
         </h2>
         <div className="grid gap-16 md:grid-cols-3 md:gap-8">
           {CASES.map((item, index) => (
@@ -140,7 +140,7 @@ export function UseCases() {
                 viewport={{ once: true, amount: 0.6 }}
                 transition={{ duration: 1.2, delay: 0.12 * index, ease: EASE }}
                 className={cx(
-                  "text-[length:min(25cqi,132px)] leading-[0.9] font-medium tracking-[-0.055em] whitespace-nowrap",
+                  "font-display text-[length:min(19cqi,120px)] leading-[0.95] font-medium tracking-[-0.035em] whitespace-nowrap",
                   index === 1 && "md:text-center",
                   index === 2 && "md:text-right",
                 )}
@@ -166,7 +166,7 @@ export function UseCases() {
                   index === 2 && "md:ml-auto md:text-right",
                 )}
               >
-                <h3 className="text-[19px] font-medium tracking-[-0.025em]">{item.title}</h3>
+                <h3 className="text-[20px] font-medium tracking-[-0.015em]">{item.title}</h3>
                 <p className="mt-2 text-[14.5px] leading-relaxed text-balance text-muted-foreground">
                   {item.body[0]} <span className="lg:block">{item.body[1]}</span>
                 </p>

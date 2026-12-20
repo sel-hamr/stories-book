@@ -5,54 +5,68 @@ import { Chevron, CONTAINER, cx, LEAD, NotchCard, Picture } from "../../ui/index
 
 const TOOLS = [
   {
-    title: "Moodboards",
-    body: "Collect references and let the model learn your taste.",
-    name: "leaf",
+    title: "Three languages",
+    body: "Write every Story in French, English or Arabic, right to left included.",
+    name: "lake-book",
     icon: (
       <>
-        <rect x="3" y="3" width="6" height="8.5" rx="2" />
-        <rect x="11" y="3" width="6" height="5" rx="2" />
-        <rect x="3" y="13.5" width="6" height="3.5" rx="1.75" />
-        <rect x="11" y="10" width="6" height="7" rx="2" />
+        <circle cx="10" cy="10" r="6.5" />
+        <path d="M3.5 10h13M10 3.5c-2 2-2.8 4.2-2.8 6.5s.8 4.5 2.8 6.5c2-2 2.8-4.2 2.8-6.5S12 5.5 10 3.5z" />
       </>
     ),
   },
   {
-    title: "Brand kits",
-    body: "Lock palette, type and tone across every output.",
-    name: "bottle",
+    title: "Narration",
+    body: "A warm voice reads the Story aloud, page by page. Included in Pro.",
+    name: "narration",
     icon: (
       <>
-        <rect x="3" y="4" width="14" height="12" rx="3" />
-        <path d="M7.7 4v12M12.3 4v12" />
+        <path d="M4 8v4M7 6v8M10 4v12M13 6v8M16 8v4" />
       </>
     ),
   },
   {
-    title: "Motion",
-    body: "Turn any still into a loop, a spin or a transition.",
-    name: "glow",
+    title: "PDF to keep",
+    body: "Download a clean PDF to read on any screen or print at home.",
+    name: "pdf",
     icon: (
       <>
-        <circle cx="12.5" cy="10" r="4.5" />
-        <path d="M2.5 7h3.5M2 10h3M2.5 13h3.5" />
+        <path d="M6 3.5h5.5l3.5 3.5v9.5H6z" />
+        <path d="M11.5 3.5V7H15M8.5 11h4M8.5 13.5h4" />
       </>
     ),
   },
   {
-    title: "Upscale",
-    body: "Take a draft to print resolution without artifacts.",
-    name: "stairs",
-    icon: <path d="M3.5 8V3.5H8M12 3.5h4.5V8M16.5 12v4.5H12M8 16.5H3.5V12" />,
-  },
-  {
-    title: "Review",
-    body: "Share boards, gather notes and approve in place.",
-    name: "window",
+    title: "Printed Books",
+    body: "Order a real printed copy, delivered to your door anywhere in Morocco.",
+    name: "printed",
     icon: (
       <>
-        <path d="M5 3.5h10A1.5 1.5 0 0 1 16.5 5v7a1.5 1.5 0 0 1-1.5 1.5H9.2L5.5 16.5v-3H5A1.5 1.5 0 0 1 3.5 12V5A1.5 1.5 0 0 1 5 3.5z" />
-        <path d="M7.5 8.6l1.8 1.8 3.4-3.6" />
+        <rect x="3.5" y="7" width="13" height="7" rx="1.5" />
+        <path d="M6.5 7V3.5h7V7M6.5 12h7v4.5h-7z" />
+      </>
+    ),
+  },
+  {
+    title: "Series and Chapters",
+    body: "Continue a Story in a new Chapter with the same heroes and style.",
+    name: "series",
+    icon: (
+      <>
+        <rect x="3.5" y="4" width="4" height="12" rx="1" />
+        <rect x="8.5" y="4" width="4" height="12" rx="1" />
+        <path d="M13.8 4.6l3.2.9-3 11-3.2-.9" />
+      </>
+    ),
+  },
+  {
+    title: "Public Stories and Remix",
+    body: "Publish a Story under a Pseudonym, or remix one with your own children.",
+    name: "public",
+    icon: (
+      <>
+        <path d="M6 6.5a3 3 0 1 0 0 .1M14 13.5a3 3 0 1 0 0 .1" />
+        <path d="M8.5 7.5l3 4.5M9 6h5.5v3M11 14H5.5v-3" />
       </>
     ),
   },
@@ -177,29 +191,29 @@ export function Tools() {
     snapTo((indexRef.current + delta + count) % count);
   };
   return (
-    <section id="tools" aria-labelledby="tools-title" className="relative py-24 sm:py-32">
+    <section id="features" aria-labelledby="features-title" className="relative py-24 sm:py-32">
       <div className={CONTAINER}>
         <div className="grid grid-cols-[minmax(0,1fr)] gap-12 rounded-[40px] bg-muted p-6 sm:p-10 lg:grid-cols-12 lg:gap-8 lg:p-14">
           <div className="flex min-w-0 flex-col lg:col-span-4">
             <Reveal>
               <h2
-                id="tools-title"
-                className="text-[clamp(40px,4.6vw,72px)] leading-[0.96] font-medium tracking-[-0.05em]"
+                id="features-title"
+                className="font-display text-[clamp(40px,4.6vw,72px)] leading-[0.98] font-medium tracking-[-0.035em] text-balance"
               >
-                A studio built around the model
+                A Story that keeps <span className="italic text-gold">growing</span>
               </h2>
             </Reveal>
             <Reveal delay={0.06}>
               <p className={cx(LEAD, "mt-6")}>
-                From loose reference to finished file,{" "}
-                <span className="sm:block">all in one shared canvas.</span>
+                Read it, hear it, hold it,{" "}
+                <span className="sm:block">and come back for the next Chapter.</span>
               </p>
             </Reveal>
             <div className="mt-10 flex gap-2 lg:mt-auto">
               <button
                 type="button"
                 onClick={() => go(-1)}
-                aria-label="Previous tool"
+                aria-label="Previous feature"
                 className="grid size-14 place-items-center rounded-full bg-foreground text-background transition-[scale] duration-300 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring active:scale-95"
               >
                 <Chevron flip />
@@ -207,7 +221,7 @@ export function Tools() {
               <button
                 type="button"
                 onClick={() => go(1)}
-                aria-label="Next tool"
+                aria-label="Next feature"
                 className="grid size-14 place-items-center rounded-full bg-foreground text-background transition-[scale] duration-300 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring active:scale-95"
               >
                 <Chevron />
@@ -218,7 +232,7 @@ export function Tools() {
             <motion.div
               ref={viewportRef}
               role="region"
-              aria-label="Studio tools"
+              aria-label="Features"
               onPointerDown={(event) => {
                 if (event.button === 0) {
                   x.stop();
@@ -298,7 +312,7 @@ export function Tools() {
                     <NotchCard
                       radius={30}
                       notch={{ corner: "tl", width: 76, height: 52, radius: 16, inner: 30 }}
-                      className="relative aspect-[3/4] bg-[#0d0e12]"
+                      className="relative aspect-[3/4] bg-[#0b1d16]"
                     >
                       <Picture
                         name={tool.name}
@@ -306,8 +320,8 @@ export function Tools() {
                         draggable={false}
                         className="pointer-events-none object-cover transition-transform duration-[1.2s] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/card:scale-105"
                       />
-                      <span className="absolute inset-x-3 bottom-3 rounded-[18px] bg-black/55 p-4 text-white backdrop-blur-xl">
-                        <span className="block text-[18px] font-medium tracking-[-0.02em]">
+                      <span className="absolute inset-x-3 bottom-3 rounded-[18px] bg-[#0b1d16]/60 p-4 text-white backdrop-blur-xl">
+                        <span className="block font-display text-[19px] font-medium tracking-[-0.01em]">
                           {tool.title}
                         </span>
                         <span className="mt-1 block text-[13px] leading-snug text-white/85">
@@ -337,7 +351,7 @@ export function Tools() {
               ref={cursorRef}
               aria-hidden
               className={cx(
-                "pointer-events-none absolute top-0 left-0 z-20 -mt-5 -ml-8 hidden rounded-full bg-white px-3 py-1.5 text-[12px] font-medium text-[#0d0e12] opacity-0 shadow-[0_8px_24px_-12px_rgb(0_0_0/0.4)] transition-[opacity,scale] duration-300 pointer-fine:block pointer-fine:group-hover/rail:opacity-100",
+                "pointer-events-none absolute top-0 left-0 z-20 -mt-5 -ml-8 hidden rounded-full bg-sun px-3 py-1.5 text-[12px] font-medium text-[#14342a] opacity-0 shadow-[0_8px_24px_-12px_rgb(0_0_0/0.4)] transition-[opacity,scale] duration-300 pointer-fine:block pointer-fine:group-hover/rail:opacity-100",
                 dragging && "scale-90",
               )}
             >

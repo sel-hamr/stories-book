@@ -5,9 +5,9 @@ const THUMBNAIL_WIDTHS = [128, 256, 384];
 const WIDTHS: Record<string, number[]> = {
   "hero-light": FULL_BLEED_WIDTHS,
   "hero-dark": FULL_BLEED_WIDTHS,
-  ridges: FULL_BLEED_WIDTHS,
-  ember: THUMBNAIL_WIDTHS,
-  trails: THUMBNAIL_WIDTHS,
+  storybook: FULL_BLEED_WIDTHS,
+  "pill-lantern": THUMBNAIL_WIDTHS,
+  "pill-stars": THUMBNAIL_WIDTHS,
 };
 
 const url = (name: string, width: number) => `/media/img/${name}-${width}.webp`;

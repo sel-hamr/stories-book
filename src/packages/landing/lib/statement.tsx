@@ -37,32 +37,32 @@ interface FeatureCard {
 
 const CARDS: FeatureCard[] = [
   {
-    tag: "Generate",
-    title: "Drafts from a single sentence",
-    body: "Describe a feeling and get a spread of first directions in seconds.",
+    tag: "Their face",
+    title: "Drawn the way they look",
+    body: "One photo becomes an illustrated Avatar that stays the same on every page.",
     tone: "ink",
     lift: 0,
   },
   {
-    tag: "Direct",
-    title: "Steer it in motion",
-    body: "Drag light, depth and framing until the composition settles.",
+    tag: "Their language",
+    title: "French, English or Arabic",
+    body: "Each Story is written in the language your family speaks at home.",
     tone: "image",
-    image: "trace",
+    image: "languages",
     lift: 1,
   },
   {
-    tag: "Refine",
-    title: "Sharpen only what matters",
-    body: "Bring any region into focus without losing the rest.",
+    tag: "Their people",
+    title: "A cat, a grandma, a best friend",
+    body: "Add the characters who matter to them, described in a few words.",
     tone: "image",
-    image: "burst",
+    image: "together",
     lift: 0,
   },
   {
-    tag: "Deliver",
-    title: "Ready for every channel",
-    body: "Export stills, loops and layered files at native 4K.",
+    tag: "Their pace",
+    title: "Words that fit their age",
+    body: "Pick a reading level so early readers can follow along on their own.",
     tone: "soft",
     lift: 1,
   },
@@ -107,9 +107,9 @@ function Card({ card, index, drift }: CardProps) {
             notch={{ corner: "tr", width: 64, height: 64, radius: 18, inner: 36 }}
             className={cx(
               "absolute inset-0",
-              card.tone === "ink" && "bg-[#0d0e12] dark:bg-[#15171c]",
+              card.tone === "ink" && "bg-ink",
               card.tone === "soft" && "bg-muted",
-              card.tone === "image" && "bg-[#0d0e12]",
+              card.tone === "image" && "bg-[#0b1d16]",
             )}
           >
             {card.image ? (
@@ -120,13 +120,13 @@ function Card({ card, index, drift }: CardProps) {
                   className="absolute inset-0"
                   imageClassName="scale-110 transition-transform duration-[1.4s] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-100"
                 />
-                <span className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_top,rgb(8_9_12/0.82),rgb(8_9_12/0.1)_60%)]" />
+                <span className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_top,rgb(8_26_19/0.84),rgb(8_26_19/0.1)_60%)]" />
               </>
             ) : null}
             {card.tone === "ink" ? (
               <span
                 aria-hidden
-                className="pointer-events-none absolute inset-0 [background-image:radial-gradient(rgb(255_255_255/0.14)_1px,transparent_1.4px)] [mask-image:radial-gradient(120%_80%_at_80%_10%,black,transparent_70%)] [background-size:9px_9px] opacity-50"
+                className="pointer-events-none absolute inset-0 [background-image:radial-gradient(rgb(255_212_117/0.28)_1px,transparent_1.4px)] [mask-image:radial-gradient(120%_80%_at_80%_10%,black,transparent_70%)] [background-size:9px_9px] opacity-50"
               />
             ) : null}
             <span
@@ -142,7 +142,7 @@ function Card({ card, index, drift }: CardProps) {
             <span className="absolute inset-x-4 bottom-4 sm:inset-x-5 sm:bottom-5">
               <span
                 className={cx(
-                  "block text-[16px] leading-[1.12] font-medium tracking-[-0.025em] text-balance sm:text-[22px] sm:tracking-[-0.03em]",
+                  "block font-display text-[17px] leading-[1.12] font-medium tracking-[-0.015em] text-balance sm:text-[23px] sm:tracking-[-0.02em]",
                   onDark ? "text-white" : "text-foreground",
                 )}
               >
@@ -159,8 +159,8 @@ function Card({ card, index, drift }: CardProps) {
             </span>
           </NotchCard>
           <a
-            href="#studio"
-            aria-label={`${card.tag}: see it in the studio`}
+            href="#how-it-works"
+            aria-label={`${card.tag}: see how it works`}
             className="absolute top-0 right-0 grid size-14 place-items-center rounded-full bg-foreground text-background transition-[rotate,scale] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:rotate-45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:scale-95"
           >
             <ArrowUpRight />
@@ -179,27 +179,27 @@ export function Statement() {
   });
   const drift = useTransform(progress, [0, 1], [70, -70]);
   return (
-    <section id="model" aria-labelledby="model-title" className="relative py-28 sm:py-36 lg:py-44">
+    <section id="story" aria-labelledby="story-title" className="relative py-28 sm:py-36 lg:py-44">
       <div className={CONTAINER}>
         <div className="mx-auto max-w-[1180px] text-center">
-          <h2 id="model-title" className="sr-only">
-            The model
+          <h2 id="story-title" className="sr-only">
+            What makes the story theirs
           </h2>
           <RevealText
-            className="text-[clamp(36px,5.6vw,88px)] leading-[1.04] font-medium tracking-[-0.045em] text-balance"
+            className="font-display text-[clamp(34px,5.2vw,82px)] leading-[1.06] font-medium tracking-[-0.03em] text-balance"
             segments={[
-              "Softfocus is a design model for people who think in",
-              <Pill key="p1" name="ember" />,
-              "drafts.",
-              { text: "Describe a feeling, steer it in", muted: true },
-              <Pill key="p2" name="trails" />,
-              { text: "motion.", muted: true },
+              "A bedtime story where your child holds the",
+              <Pill key="p1" name="pill-lantern" />,
+              "lantern,",
+              { text: "crosses the forest and comes home under the", muted: true },
+              <Pill key="p2" name="pill-stars" />,
+              { text: "stars.", muted: true },
             ]}
           />
-          <Reveal delay={0.2} className="mx-auto mt-10 max-w-[26rem]">
-            <p className="text-[15px] leading-relaxed text-muted-foreground">
-              Trained on licensed imagery and built for teams that ship visual work every week, from
-              first sketch to final frame.
+          <Reveal delay={0.2} className="mx-auto mt-10 max-w-[28rem]">
+            <p className="text-[15.5px] leading-relaxed text-muted-foreground">
+              Stories Book writes and illustrates a new Story around the children you describe, so
+              the one listening is the one on every page.
             </p>
           </Reveal>
         </div>

@@ -5,50 +5,61 @@ import { EASE, Reveal, RevealText, useReducedMotion } from "../../motion-kit/ind
 import { Check, CONTAINER, cx, LEAD, NotchCard, Picture, PillLink, TITLE } from "../../ui/index";
 
 const SOURCES = {
-  light: "/media/shore.jpg",
-  dark: "/media/shore.jpg",
-  mask: "/media/shore-mask.png",
+  light: "/media/night.jpg",
+  dark: "/media/night.jpg",
+  mask: "/media/night-mask.png",
 };
 const PERIODS = ["monthly", "yearly"] as const;
 type Period = (typeof PERIODS)[number];
 
+// Starting values from the spec: an Admin edits Plans without a deploy, so the page says "from".
 const PLANS = [
   {
-    name: "Starter",
-    blurb: "For trying ideas on your own.",
+    name: "Free",
+    blurb: "To meet Stories Book with one child.",
     monthly: 0,
     yearly: 0,
-    unit: "free forever",
+    unit: "to start",
     cta: "Start free",
     href: "#start",
     featured: false,
-    features: ["50 drafts a month", "Exports up to 1080p", "Personal moodboards"],
+    features: [
+      "2 welcome Credits, about 2 short Stories",
+      "1 Child Profile",
+      "Every Theme, Style and Tone",
+      "PDF with a watermark",
+    ],
   },
   {
-    name: "Studio",
-    blurb: "For designers who ship every week.",
-    monthly: 24,
-    yearly: 19,
-    unit: "per month",
-    cta: "Start a free trial",
+    name: "Pro",
+    blurb: "For a new Story every week.",
+    monthly: 99,
+    yearly: 83,
+    unit: "MAD a month",
+    cta: "Go Pro",
     href: "#start",
     featured: true,
-    features: ["Unlimited drafts", "Native 4K exports", "Motion, loops and spins", "One brand kit"],
+    features: [
+      "8 Credits a month, about 8 Stories",
+      "Up to 4 Child Profiles",
+      "HD illustrations and narration",
+      "Clean PDF, 15% off Printed Books",
+    ],
   },
   {
-    name: "Team",
-    blurb: "For teams that share direction.",
-    monthly: 49,
-    yearly: 39,
-    unit: "per seat, per month",
-    cta: "Talk to us",
-    href: "mailto:hello@softfocus.example.com",
+    name: "Printed Book",
+    blurb: "A real book of any Story, for the shelf.",
+    monthly: 249,
+    yearly: 249,
+    unit: "MAD + delivery",
+    cta: "See how printing works",
+    href: "#faq",
     featured: false,
     features: [
-      "Everything in Studio",
-      "Shared boards and review",
-      "Roles and approvals",
-      "Unlimited brand kits",
+      "Printed and bound in Morocco",
+      "Delivered to your door",
+      "Pay by card, transfer or on delivery",
+      "Several Chapters in one book",
     ],
   },
 ];
@@ -67,7 +78,7 @@ function Price({ value }: { value: number }) {
           transition={{ duration: 0.55, ease: EASE }}
           className="inline-block tabular-nums"
         >
-          {value === 0 ? "Free" : `$${value}`}
+          {value === 0 ? "0" : value}
         </motion.span>
       </AnimatePresence>
     </span>
@@ -86,11 +97,12 @@ export function Pricing() {
               as="h2"
               id="pricing-title"
               className={cx(TITLE, "max-w-[14ch]")}
-              segments={["Simple plans,", { text: "sharp results", muted: true }]}
+              segments={["Simple plans,", { text: "paid in dirhams", muted: true }]}
             />
             <Reveal delay={0.1}>
               <p className={cx(LEAD, "mt-6 max-w-[26rem]")}>
-                Start free and upgrade when Softfocus becomes part of how you work every week.
+                Start free, go Pro when bedtime asks for a new Story every week. Prices are starting
+                prices in MAD and may change.
               </p>
             </Reveal>
           </div>
@@ -125,9 +137,9 @@ export function Pricing() {
                     {period === "yearly" ? (
                       <>
                         <span aria-hidden className="ml-2 text-muted-foreground">
-                          -20%
+                          -17%
                         </span>
-                        <span className="sr-only">, save 20%</span>
+                        <span className="sr-only">, save 17%</span>
                       </>
                     ) : null}
                   </span>
@@ -152,13 +164,13 @@ export function Pricing() {
                     }
                     className={cx(
                       "relative flex h-full flex-col p-7 sm:p-9",
-                      featured ? "bg-[#0d0e12] text-white" : "bg-muted",
+                      featured ? "bg-[#0b1d16] text-white" : "bg-muted",
                     )}
                   >
                     {featured ? (
                       <>
                         <Picture
-                          name="shore"
+                          name="night"
                           sizes="(min-width: 1024px) 33vw, 100vw"
                           className="hidden object-cover group-has-[[data-failed]]:block"
                         />
@@ -174,12 +186,14 @@ export function Pricing() {
                         />
                         <span
                           aria-hidden
-                          className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_bottom,rgb(8_9_12/0.16),rgb(8_9_12/0.04)_30%,rgb(8_9_12/0.55)_64%,rgb(8_9_12/0.88))]"
+                          className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_bottom,rgb(8_26_19/0.16),rgb(8_26_19/0.04)_30%,rgb(8_26_19/0.55)_64%,rgb(8_26_19/0.88))]"
                         />
                       </>
                     ) : null}
                     <div className="relative flex h-full flex-col">
-                      <p className="text-[20px] font-medium tracking-[-0.02em]">{plan.name}</p>
+                      <p className="font-display text-[22px] font-medium tracking-[-0.01em]">
+                        {plan.name}
+                      </p>
                       <p
                         className={cx(
                           "mt-1.5 text-[14.5px]",
@@ -188,8 +202,18 @@ export function Pricing() {
                       >
                         {plan.blurb}
                       </p>
-                      <p className="mt-12 flex items-baseline gap-2">
-                        <span className="text-[clamp(52px,5vw,68px)] leading-none font-medium tracking-[-0.05em]">
+                      <p className="mt-12 flex flex-wrap items-baseline gap-2">
+                        {plan.monthly > 0 ? (
+                          <span
+                            className={cx(
+                              "w-full text-[13px]",
+                              featured ? "text-white/70" : "text-muted-foreground",
+                            )}
+                          >
+                            Starting at
+                          </span>
+                        ) : null}
+                        <span className="font-display text-[clamp(52px,5vw,68px)] leading-none font-medium tracking-[-0.04em]">
                           <Price value={price} />
                         </span>
                         <span
@@ -199,6 +223,7 @@ export function Pricing() {
                           )}
                         >
                           {plan.unit}
+                          {plan.featured && billing === "yearly" ? ", 990 MAD billed yearly" : ""}
                         </span>
                       </p>
                       <ul className="mt-10 flex flex-col gap-3">
@@ -233,8 +258,8 @@ export function Pricing() {
                     </div>
                   </NotchCard>
                   {plan.featured ? (
-                    <span className="absolute top-0 right-0 flex h-[50px] w-[142px] items-center justify-center rounded-full bg-muted text-[13px] font-medium">
-                      Most popular
+                    <span className="absolute top-0 right-0 flex h-[50px] w-[142px] items-center justify-center rounded-full bg-sun text-[13px] font-medium text-[#14342a]">
+                      Most loved
                     </span>
                   ) : null}
                 </div>

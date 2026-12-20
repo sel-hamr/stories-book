@@ -46,7 +46,7 @@ export function PillLink({ href, children, className }: PillLinkProps) {
         className,
       )}
     >
-      <span className="grid h-full w-[74px] place-items-center rounded-full bg-muted">
+      <span className="grid h-full w-[74px] place-items-center rounded-full bg-sun text-[#14342a]">
         <Arrows />
       </span>
       {children}

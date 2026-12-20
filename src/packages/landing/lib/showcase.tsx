@@ -12,13 +12,14 @@ import { useEffect, useRef, useState } from "react";
 import { Reveal, useReducedMotion } from "../../motion-kit/index";
 import { Chevron, CONTAINER, cx, NotchCard, Picture } from "../../ui/index";
 
+// Sample artwork in the spirit of each Illustration Style; the real list is kept by an Admin.
 const SHOTS = [
-  { name: "city", style: "City in motion", time: "2.1s" },
-  { name: "dune", style: "Desert light", time: "2.8s" },
-  { name: "concrete", style: "Concrete study", time: "1.9s" },
-  { name: "fog", style: "Alpine fog", time: "3.1s" },
-  { name: "still", style: "Warm still life", time: "2.4s" },
-  { name: "tide", style: "Slow tide", time: "2.6s" },
+  { name: "style-watercolor", style: "Watercolor", mood: "Soft washes, paper grain" },
+  { name: "style-cartoon", style: "Cartoon", mood: "Bold shapes, bright colour" },
+  { name: "style-paper", style: "Paper cut", mood: "Layered card and shadow" },
+  { name: "style-classic", style: "Classic storybook", mood: "Golden-age fairy tale" },
+  { name: "style-clay", style: "Clay", mood: "Round, tactile, glowing" },
+  { name: "style-ink", style: "Ink and colour", mood: "Lively lines, deep colour" },
 ];
 
 interface Pose {
@@ -106,7 +107,7 @@ function Card({ index, position, size }: CardProps) {
       <NotchCard
         radius={30}
         notch={{ corner: "tl", width: 70, height: 58, radius: 20 }}
-        className="absolute inset-0 bg-[#0d0e12] shadow-[0_30px_60px_-30px_rgb(0_0_0/0.5)]"
+        className="absolute inset-0 bg-[#0b1d16] shadow-[0_30px_60px_-30px_rgb(20_52_42/0.5)]"
       >
         <Picture
           name={shot.name}
@@ -117,15 +118,15 @@ function Card({ index, position, size }: CardProps) {
         <motion.span
           aria-hidden
           style={{ opacity: dim }}
-          className="absolute inset-0 bg-[#0d0e12]"
+          className="absolute inset-0 bg-[#0b1d16]"
         />
         <motion.span
           style={{ opacity: caption }}
           className="absolute right-3 bottom-3 left-3 flex items-center justify-between rounded-[18px] bg-black/35 px-4 py-3 text-white backdrop-blur-xl"
         >
           <span>
-            <span className="block text-[14px] font-medium">{shot.style}</span>
-            <span className="block text-[12px] text-white/80">Resolved in {shot.time}</span>
+            <span className="block font-display text-[15px] font-medium">{shot.style}</span>
+            <span className="block text-[12px] text-white/80">{shot.mood}</span>
           </span>
           <span className="text-[12px] text-white/80 tabular-nums">
             {index + 1} of {count}
@@ -189,18 +190,20 @@ export function Showcase() {
   return (
     <section
       ref={sectionRef}
-      id="studio"
-      aria-labelledby="studio-title"
+      id="styles"
+      aria-labelledby="styles-title"
       className="relative overflow-hidden py-24 sm:py-32"
     >
       <div className={CONTAINER}>
         <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-stretch sm:justify-between">
           <Reveal>
-            <div className="grid size-[176px] place-items-center rounded-full bg-muted p-5 text-center">
+            <div className="grid size-[176px] place-items-center rounded-full bg-sun p-5 text-center text-[#14342a] [&_p:last-child]:text-[#14342a]/70">
               <div>
-                <p className="text-[46px] leading-none font-medium tracking-[-0.05em]">4K</p>
+                <p className="font-display text-[46px] leading-none font-medium tracking-[-0.03em]">
+                  8 to 16
+                </p>
                 <p className="mx-auto mt-2 max-w-[8rem] text-[13px] leading-snug text-muted-foreground">
-                  Native output on every frame
+                  Illustrated pages in every Story
                 </p>
               </div>
             </div>
@@ -211,27 +214,32 @@ export function Showcase() {
               notch={{ corner: "bl", width: 104, height: 66, radius: 18 }}
               className="relative grid h-[176px] w-full grid-cols-[80px_1fr] gap-5 bg-muted p-6 sm:w-[400px]"
             >
-              <p className="text-[46px] leading-none font-medium tracking-[-0.05em]">4.9</p>
+              <p className="font-display text-[46px] leading-none font-medium tracking-[-0.03em]">
+                1
+              </p>
               <div className="flex flex-col justify-between">
-                <p className="text-[17px] leading-snug font-medium tracking-[-0.02em]">
-                  Rated by working designers
+                <p className="font-display text-[18px] leading-snug font-medium tracking-[-0.01em]">
+                  Style for the whole Story
                 </p>
                 <p className="text-[14px] leading-snug text-muted-foreground">
-                  From solo studios to in-house teams that ship visual work every week.
+                  Choose it once and every page, and every later Chapter, keeps the same look.
                 </p>
               </div>
             </NotchCard>
           </Reveal>
         </div>
         <h2
-          id="studio-title"
-          className="relative mt-12 text-[clamp(56px,12vw,210px)] leading-[0.92] font-medium tracking-[-0.055em] md:mt-6"
+          id="styles-title"
+          className="relative mt-12 font-display text-[clamp(52px,11vw,196px)] leading-[0.94] font-medium tracking-[-0.04em] md:mt-6"
         >
           <motion.span style={{ x: reduced ? 0 : lineOneX }} className="block text-muted-display">
             Every style,
           </motion.span>{" "}
-          <motion.span style={{ x: reduced ? 0 : lineTwoX }} className="block text-right">
-            one model.
+          <motion.span
+            style={{ x: reduced ? 0 : lineTwoX }}
+            className="block pb-[0.06em] text-right italic text-gold"
+          >
+            their face.
           </motion.span>
         </h2>
         <div
@@ -296,7 +304,7 @@ export function Showcase() {
           <span
             ref={cursorRef}
             aria-hidden
-            className="pointer-events-none absolute top-0 left-0 z-[300] -mt-5 -ml-8 hidden rounded-full bg-white px-3 py-1.5 text-[12px] font-medium text-[#0d0e12] opacity-0 shadow-[0_8px_24px_-12px_rgb(0_0_0/0.4)] transition-opacity duration-300 group-hover/stage:opacity-100 pointer-fine:block"
+            className="pointer-events-none absolute top-0 left-0 z-[300] -mt-5 -ml-8 hidden rounded-full bg-sun px-3 py-1.5 text-[12px] font-medium text-[#14342a] opacity-0 shadow-[0_8px_24px_-12px_rgb(0_0_0/0.4)] transition-opacity duration-300 group-hover/stage:opacity-100 pointer-fine:block"
           >
             Drag
           </span>
@@ -305,7 +313,7 @@ export function Showcase() {
           <button
             type="button"
             onClick={() => go(-1)}
-            aria-label="Previous output"
+            aria-label="Previous style"
             className="grid size-14 place-items-center rounded-full bg-foreground text-background transition-[scale,opacity] duration-300 hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring active:scale-95"
           >
             <Chevron flip />
@@ -324,14 +332,14 @@ export function Showcase() {
           <button
             type="button"
             onClick={() => go(1)}
-            aria-label="Next output"
+            aria-label="Next style"
             className="grid size-14 place-items-center rounded-full bg-foreground text-background transition-[scale,opacity] duration-300 hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring active:scale-95"
           >
             <Chevron />
           </button>
         </div>
         <p aria-live="polite" className="sr-only">
-          {shot.style}, output {active + 1} of {SHOTS.length}
+          {shot.style}, style {active + 1} of {SHOTS.length}
         </p>
       </div>
     </section>

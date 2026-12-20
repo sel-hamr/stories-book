@@ -34,17 +34,30 @@ export function Check({ className }: { className?: string }) {
   );
 }
 
+/** The Stories Book mark: an open book under a four-point star. */
+export function LogoMark({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 32 32" aria-hidden className={cx("h-7 w-auto", className)}>
+      <path
+        d="M16 1.5Q17 5.2 20.5 6 17 6.8 16 10.5 15 6.8 11.5 6 15 5.2 16 1.5Z"
+        className="fill-coral dark:fill-sun"
+      />
+      <path
+        d="M15 14.5C11.5 12.5 7 12 3 12.8V27C7 26.3 11.5 26.8 15 28.8ZM17 14.5C20.5 12.5 25 12 29 12.8V27C25 26.3 20.5 26.8 17 28.8Z"
+        fill="currentColor"
+      />
+    </svg>
+  );
+}
+
+/** The mark with the name set in Fraunces. Size it with a font size. */
 export function Logo({ className }: { className?: string }) {
   return (
-    <svg
-      viewBox="-1 -1 27 16"
-      aria-hidden
-      className={cx("h-6 w-auto", className)}
-      fill="currentColor"
-    >
-      <circle cx="7.4" cy="7" r="7" opacity="0.18" />
-      <circle cx="12.1" cy="7" r="7" opacity="0.38" />
-      <circle cx="18" cy="7" r="7" />
-    </svg>
+    <span className={cx("inline-flex items-center gap-[0.4em] text-[20px]", className)}>
+      <LogoMark className="h-[1.45em] -translate-y-[0.06em]" />
+      <span className="font-display leading-none font-semibold tracking-[-0.02em] whitespace-nowrap">
+        Stories Book
+      </span>
+    </span>
   );
 }

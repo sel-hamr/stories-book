@@ -3,29 +3,27 @@ import { CONTAINER, cx, Logo } from "../../ui/index";
 
 const COLUMNS = [
   {
-    title: "Product",
+    title: "Stories",
     links: [
-      { label: "Model", href: "#model" },
-      { label: "Studio", href: "#studio" },
       { label: "How it works", href: "#how-it-works" },
-      { label: "Pricing", href: "#pricing" },
+      { label: "Illustration Styles", href: "#styles" },
+      { label: "Features", href: "#features" },
+      { label: "Tones", href: "#tones" },
     ],
   },
   {
-    title: "Explore",
+    title: "Parents",
     links: [
-      { label: "Tools", href: "#tools" },
-      { label: "Use cases", href: "#use-cases" },
-      { label: "Customers", href: "#proof" },
+      { label: "Privacy and photos", href: "#trust" },
+      { label: "Pricing", href: "#pricing" },
       { label: "Questions", href: "#faq" },
     ],
   },
   {
-    title: "Company",
+    title: "Contact",
     links: [
-      { label: "Contact", href: "mailto:hello@softfocus.example.com" },
-      { label: "Press", href: "mailto:press@softfocus.example.com" },
-      { label: "Careers", href: "mailto:jobs@softfocus.example.com" },
+      { label: "Write to us", href: "mailto:hello@storiesbook.ma" },
+      { label: "Printed Books", href: "mailto:print@storiesbook.ma" },
       { label: "Back to top", href: "#top" },
     ],
   },
@@ -40,13 +38,13 @@ export function Footer() {
           <div className="lg:col-span-5">
             <a
               href="#top"
-              aria-label="Softfocus home"
+              aria-label="Stories Book home"
               className="inline-flex rounded-full focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
             >
-              <Logo className="h-[26px]" />
+              <Logo className="text-[22px]" />
             </a>
-            <p className="mt-6 max-w-[20ch] text-[clamp(26px,2.6vw,36px)] leading-[1.1] font-medium tracking-[-0.035em]">
-              Notes from the studio, once a month.
+            <p className="mt-6 max-w-[20ch] font-display text-[clamp(26px,2.6vw,36px)] leading-[1.12] font-medium tracking-[-0.02em]">
+              A new Theme to try, once a month.
             </p>
             <form
               onSubmit={(event) => {
@@ -84,7 +82,7 @@ export function Footer() {
                   subscribed ? "opacity-100" : "opacity-0",
                 )}
               >
-                Thanks, the next issue is on its way to you.
+                Thanks, the next letter is on its way to you.
               </p>
             </form>
           </div>
@@ -112,8 +110,8 @@ export function Footer() {
           </nav>
         </div>
         <div className="mt-20 flex flex-col gap-3 text-[13px] text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
-          <p>© 2026 Softfocus. All rights reserved.</p>
-          <p>Made for people who think in drafts.</p>
+          <p>© 2026 Stories Book. Made in Morocco.</p>
+          <p>Personal data handled under law 09-08, declared to the CNDP.</p>
         </div>
       </div>
     </footer>

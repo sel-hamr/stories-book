@@ -3,16 +3,16 @@ import type { ReactNode } from "react";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Softfocus: the design model that starts soft",
+  title: "Stories Book: your child is the hero of the story",
   description:
-    "Softfocus is a design model that turns loose ideas into finished visuals you can steer frame by frame.",
+    "Personalised illustrated stories starring your own children, in French, English or Arabic. Read them on screen, listen to them, or get them printed and delivered in Morocco.",
   icons: { icon: { url: "/favicon.svg", type: "image/svg+xml" } },
 };
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f6f7f8" },
-    { media: "(prefers-color-scheme: dark)", color: "#0a0b0e" },
+    { media: "(prefers-color-scheme: light)", color: "#f8f4ec" },
+    { media: "(prefers-color-scheme: dark)", color: "#0d221b" },
   ],
 };
 
@@ -34,13 +34,6 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     // The pre-paint script sets the colour-mode class before React hydrates.
     <html lang="en" suppressHydrationWarning>
       <head>
-        <link
-          rel="preload"
-          href="/fonts/geist-latin.woff2"
-          as="font"
-          type="font/woff2"
-          crossOrigin=""
-        />
         {/* biome-ignore lint/security/noDangerouslySetInnerHtml: static, trusted pre-paint script */}
         <script dangerouslySetInnerHTML={{ __html: COLOR_MODE_SCRIPT }} />
       </head>

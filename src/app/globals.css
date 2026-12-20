@@ -1,11 +1,39 @@
 @import "tailwindcss";
 @import "lenis/dist/lenis.css";
-@import "./fonts.css";
+@import "@fontsource-variable/fraunces/opsz.css";
+@import "@fontsource-variable/hanken-grotesk/wght.css";
+@import "@fontsource/ibm-plex-sans-arabic/arabic-400.css";
+@import "@fontsource/ibm-plex-sans-arabic/arabic-500.css";
+@import "@fontsource/ibm-plex-sans-arabic/arabic-600.css";
+@import "@fontsource/ibm-plex-sans-arabic/arabic-700.css";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* Georgia and Arial resized to the web fonts' metrics: text does not jump when they arrive. */
+@font-face {
+  font-family: "Fraunces Fallback";
+  src: local("Georgia");
+  ascent-override: 92%;
+  descent-override: 24%;
+  line-gap-override: 0%;
+  size-adjust: 104%;
+}
+
+@font-face {
+  font-family: "Hanken Grotesk Fallback";
+  src: local("Arial");
+  ascent-override: 98%;
+  descent-override: 29%;
+  line-gap-override: 0%;
+  size-adjust: 97%;
+}
+
 @theme inline {
-  --font-sans: "Geist", "Geist Fallback", system-ui, -apple-system, sans-serif;
+  --font-sans:
+    "Hanken Grotesk Variable", "IBM Plex Sans Arabic", "Hanken Grotesk Fallback", system-ui,
+    sans-serif;
+  /* Fraunces has no Arabic glyphs: Arabic titles fall through to Plex Sans Arabic in bold. */
+  --font-display: "Fraunces Variable", "IBM Plex Sans Arabic", "Fraunces Fallback", Georgia, serif;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-muted: var(--muted);
@@ -15,30 +43,50 @@
   --color-accent-foreground: var(--accent-foreground);
   --color-ring: var(--ring);
   --color-glass: var(--glass);
+  --color-ink: var(--ink);
+  --color-ink-foreground: var(--ink-foreground);
+  --color-forest: #1b4b3a;
+  --color-sun: #ffd475;
+  --color-coral: #f2643c;
+  --color-leaf: #5ec363;
+  --color-lilac: #b28afd;
+  --color-sky: #5094ff;
+  --color-berry: #e93565;
 }
 
 :root {
-  --background: #f6f7f8;
-  --foreground: #0d0e12;
-  --muted: #e6e8ec;
-  --muted-foreground: #62666f;
-  --muted-display: #868a92;
-  --accent: #2442f5;
+  --background: #f8f4ec;
+  --foreground: #14342a;
+  --muted: #efe8da;
+  --muted-foreground: #5c6b62;
+  --muted-display: #a39a83;
+  --accent: #f2643c;
   --accent-foreground: #fff;
-  --ring: #2442f5;
-  --glass: #ffffff8c;
+  --ring: #1b4b3a;
+  --glass: #fffaf08c;
+  /* Deep surface for cards that sit on the page: forest in both themes. */
+  --ink: #1b4b3a;
+  --ink-foreground: #f8f4ec;
+  --gold-from: #8b5a0b;
+  --gold-to: #e0a10f;
+  --grid-dot: rgb(20 52 42 / 0.13);
 }
 
 .dark {
-  --background: #0a0b0e;
-  --foreground: #eceef3;
-  --muted: #16181d;
-  --muted-foreground: #8d929c;
-  --muted-display: #5f636c;
-  --accent: #5570ff;
-  --accent-foreground: #fff;
-  --ring: #6f86ff;
-  --glass: #1a1c228c;
+  --background: #0d221b;
+  --foreground: #f3eddf;
+  --muted: #163329;
+  --muted-foreground: #a3b5aa;
+  --muted-display: #5d7a6c;
+  --accent: #ffd475;
+  --accent-foreground: #0d221b;
+  --ring: #ffd475;
+  --glass: #1a3a2f8c;
+  --ink: #1f4a3b;
+  --ink-foreground: #f8f4ec;
+  --gold-from: #e0a10f;
+  --gold-to: #ffd475;
+  --grid-dot: rgb(243 237 223 / 0.07);
 }
 
 @layer base {
@@ -51,15 +99,30 @@
   body {
     min-height: 100vh;
     background-color: var(--background);
+    background-image: radial-gradient(var(--grid-dot) 1px, transparent 1.3px);
+    background-size: 22px 22px;
     color: var(--foreground);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
-  ::selection {
-    background: var(--accent);
-    color: var(--accent-foreground);
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    font-optical-sizing: auto;
   }
+  ::selection {
+    background: #ffd475;
+    color: #14342a;
+  }
+}
+
+@utility text-gold {
+  background-image: linear-gradient(100deg, var(--gold-from), var(--gold-to));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 
 /* Registered so the focus lens can transition its radius. */

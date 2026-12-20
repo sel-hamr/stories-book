@@ -4,15 +4,16 @@ import { EASE, lockScroll, useIntroStarted, useReducedMotion } from "../../motio
 import { cx, Logo } from "../../ui/index";
 
 const LINKS = [
-  { label: "Model", href: "#model" },
-  { label: "Studio", href: "#studio" },
+  { label: "How it works", href: "#how-it-works" },
+  { label: "Styles", href: "#styles" },
   { label: "Pricing", href: "#pricing" },
+  { label: "Questions", href: "#faq" },
 ];
 
 // Stacked backdrop blurs, each masked to a band: the page gets softer towards the top edge.
 const BLUR_STEPS = [0.5, 1, 2, 4, 8, 16];
 const CTA =
-  "inline-flex h-12 items-center rounded-full bg-white px-6 text-[14px] font-medium whitespace-nowrap text-[#0d0e12] transition-[background-color,scale] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-white/85 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring active:scale-[0.97]";
+  "inline-flex h-12 items-center rounded-full bg-forest px-6 text-[14px] font-medium whitespace-nowrap text-[#f8f4ec] transition-[background-color,scale] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-forest/85 dark:bg-sun dark:text-[#14342a] dark:hover:bg-sun/85 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring active:scale-[0.97]";
 
 export function Nav() {
   const started = useIntroStarted();
@@ -104,10 +105,10 @@ export function Nav() {
           <motion.a
             {...entrance(0.55)}
             href="#top"
-            aria-label="Softfocus home"
+            aria-label="Stories Book home"
             className="group flex h-12 items-center rounded-full text-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
           >
-            <Logo className="h-[22px] transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-[2px]" />
+            <Logo className="text-[19px] transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-[2px]" />
           </motion.a>
           <motion.ul
             {...entrance(0.65)}
@@ -139,7 +140,7 @@ export function Nav() {
         <div className="flex items-center gap-2">
           <motion.div {...entrance(0.75)} className="hidden sm:block">
             <a href="#start" className={CTA}>
-              Try Softfocus
+              Create a story
             </a>
           </motion.div>
           <motion.div {...entrance(0.7)} className="md:hidden">
@@ -150,7 +151,7 @@ export function Nav() {
               aria-controls="mobile-menu"
               aria-label={open ? "Close menu" : "Open menu"}
               onClick={() => setOpen((value) => !value)}
-              className="relative grid size-12 place-items-center rounded-full bg-white text-[#0d0e12] transition-[background-color,scale] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-white/85 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring active:scale-[0.95]"
+              className="relative grid size-12 place-items-center rounded-full bg-forest text-[#f8f4ec] transition-[background-color,scale] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-forest/85 dark:bg-sun dark:text-[#14342a] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring active:scale-[0.95]"
             >
               <span aria-hidden className="relative block h-3 w-[18px]">
                 <span
@@ -195,7 +196,7 @@ export function Nav() {
                   <a
                     href={link.href}
                     onClick={() => setOpen(false)}
-                    className="block rounded-3xl py-2 text-[44px] leading-tight font-medium tracking-[-0.045em] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                    className="block rounded-3xl py-2 font-display text-[44px] leading-tight font-medium tracking-[-0.035em] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                   >
                     {link.label}
                   </a>
@@ -207,7 +208,7 @@ export function Nav() {
               onClick={() => setOpen(false)}
               className={cx(CTA, "mt-auto h-14 self-start px-7 text-[15px]")}
             >
-              Try Softfocus
+              Create a story
             </a>
           </motion.div>
         ) : null}

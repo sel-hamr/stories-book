@@ -19,18 +19,18 @@ export function FinalCta() {
           <Picture
             name="hero-light"
             sizes="100vw"
-            className="object-cover object-[62%_40%] dark:hidden"
+            className="object-cover object-[56%_50%] dark:hidden"
           />
           <Picture
             name="hero-dark"
             sizes="100vw"
-            className="hidden object-cover object-[62%_40%] dark:block"
+            className="hidden object-cover object-[56%_50%] dark:block"
           />
           <span className="absolute inset-x-0 bottom-0 h-[40%] bg-[linear-gradient(to_top,var(--muted),transparent)]" />
         </div>
         <FlowField
           sources={SOURCES}
-          fit={{ focus: [0.3, 0.42], zoom: 1.28 }}
+          fit={{ focus: [0.62, 0.5], zoom: 1.18 }}
           intro={false}
           className="-z-10"
         />
@@ -43,21 +43,21 @@ export function FinalCta() {
           <RevealText
             as="h2"
             id="start-title"
-            className="max-w-[11ch] text-[clamp(48px,7.6vw,128px)] leading-[0.94] font-medium tracking-[-0.055em]"
-            segments={["Bring the next idea", { text: "into focus", muted: true }]}
+            className="max-w-[12ch] font-display text-[clamp(48px,7.4vw,124px)] leading-[0.96] font-medium tracking-[-0.04em]"
+            segments={["Tonight's story", { text: "stars them.", muted: true }]}
           />
           <Reveal delay={0.15}>
             <p className={cx(LEAD, "mt-6 max-w-[22rem] text-foreground/80")}>
-              Start with a loose sentence today. Your first draft is a few seconds away.
+              Add your child, pick a Theme and read your first Story together, free.
             </p>
           </Reveal>
           <Reveal delay={0.25} className="mt-9 flex flex-wrap items-center gap-4">
-            <PillLink href="#pricing">Start creating</PillLink>
+            <PillLink href="#pricing">Create a free story</PillLink>
             <a
-              href="mailto:hello@softfocus.example.com"
+              href="#how-it-works"
               className="inline-flex h-14 items-center rounded-full px-5 text-[15px] font-medium transition-colors duration-300 hover:bg-foreground/[0.06] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
             >
-              Talk to the team
+              See how it works
             </a>
           </Reveal>
         </div>
