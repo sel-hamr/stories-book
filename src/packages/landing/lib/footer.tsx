@@ -109,7 +109,8 @@ export function Footer() {
             ))}
           </nav>
         </div>
-        <div className="mt-20 flex flex-col gap-3 text-[13px] text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
+        {/* Right padding keeps the legal line clear of the fixed colour-mode switch. */}
+        <div className="mt-20 flex flex-col gap-3 pr-14 text-[13px] text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
           <p>© 2026 Stories Book. Made in Morocco.</p>
           <p>Personal data handled under law 09-08, declared to the CNDP.</p>
         </div>

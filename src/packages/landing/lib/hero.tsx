@@ -150,7 +150,7 @@ export function Hero() {
               </Entrance>
             </h1>
             <Entrance delay={0.6}>
-              <p className="mt-5 max-w-[27rem] text-[16px] leading-[1.55] text-pretty text-foreground/75">
+              <p className="mt-5 max-w-[27rem] text-[16px] leading-[1.55] text-pretty text-foreground">
                 Illustrated stories starring your own children, drawn the way they look, in French,
                 English or Arabic.
               </p>

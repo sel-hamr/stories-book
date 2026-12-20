@@ -1,6 +1,6 @@
 import { FlowField } from "../../flow-field/index";
 import { Reveal, RevealText } from "../../motion-kit/index";
-import { CONTAINER, cx, LEAD, Picture, PillLink } from "../../ui/index";
+import { CONTAINER, cx, Picture, PillLink } from "../../ui/index";
 
 const SOURCES = {
   light: "/media/hero-light.jpg",
@@ -47,7 +47,7 @@ export function FinalCta() {
             segments={["Tonight's story", { text: "stars them.", muted: true }]}
           />
           <Reveal delay={0.15}>
-            <p className={cx(LEAD, "mt-6 max-w-[22rem] text-foreground/80")}>
+            <p className="mt-6 max-w-[22rem] text-[16px] leading-[1.6] text-pretty text-foreground sm:text-[17px]">
               Add your child, pick a Theme and read your first Story together, free.
             </p>
           </Reveal>
