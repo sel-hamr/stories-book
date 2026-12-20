@@ -6,9 +6,10 @@
     "react/only-export-components": [
       "warn",
       {
-        "allowConstantExport": true
+        "allowConstantExport": true,
+        "allowExportNames": ["metadata", "viewport", "generateMetadata", "generateViewport"]
       }
     ]
   },
-  "ignorePatterns": [".agents/**", ".claude/**", "dist/**"]
+  "ignorePatterns": [".agents/**", ".claude/**", "dist/**", ".next/**", "next-env.d.ts"]
 }

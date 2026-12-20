@@ -21,6 +21,8 @@ const IGNORE = [
   /^\.agents\//,
   /^\.claude\//,
   /(^|\/)dist\//,
+  /(^|\/)\.next\//,
+  /(^|\/)next-env\.d\.ts$/,
   /\.(png|jpe?g|gif|webp|ico|svg|woff2?|ttf|otf|mp4|webm|pdf|zip)$/i,
 ];
 

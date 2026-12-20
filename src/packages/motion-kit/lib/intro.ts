@@ -19,5 +19,9 @@ export function startIntro() {
 }
 
 export function useIntroStarted() {
-  return useSyncExternalStore(subscribe, () => started);
+  return useSyncExternalStore(
+    subscribe,
+    () => started,
+    () => false,
+  );
 }

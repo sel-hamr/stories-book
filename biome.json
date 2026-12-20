@@ -6,7 +6,15 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["**", "!!**/dist", "!.agents", "!.claude", "!skills-lock.json"]
+    "includes": [
+      "**",
+      "!!**/dist",
+      "!!**/.next",
+      "!next-env.d.ts",
+      "!.agents",
+      "!.claude",
+      "!skills-lock.json"
+    ]
   },
   "formatter": {
     "enabled": true,

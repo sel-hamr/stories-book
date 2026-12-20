@@ -1,3 +1,5 @@
+"use client";
+
 import { ColorModeSwitch } from "../../color-mode/index";
 import { useSmoothScroll } from "../../motion-kit/index";
 import { Questions } from "./faq";

@@ -2,7 +2,7 @@ import { useSyncExternalStore } from "react";
 
 export type ColorMode = "light" | "dark";
 
-// index.html reads the same key before first paint, so the page never flashes.
+// The root layout's pre-paint script reads the same key before first paint, so the page never flashes.
 const STORAGE_KEY = "color-mode";
 
 const listeners = new Set<() => void>();
@@ -70,7 +70,10 @@ function subscribe(listener: () => void) {
   };
 }
 
+// The server cannot know the visitor's mode; the client re-renders with the real one after hydration.
+const serverMode = (): ColorMode => "light";
+
 export function useColorMode() {
-  const mode = useSyncExternalStore(subscribe, resolve);
+  const mode = useSyncExternalStore(subscribe, resolve, serverMode);
   return { mode, setColorMode };
 }

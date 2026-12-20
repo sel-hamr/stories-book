@@ -88,6 +88,7 @@ module.exports = {
   ],
   options: {
     doNotFollow: { path: "node_modules" },
+    exclude: { path: "(^|/)\\.next/" },
     parser: "swc", // TypeScript 7.0 is not a supported depcruise transpiler; swc parses TS/TSX
     tsConfig: { fileName: "tsconfig.json" },
     enhancedResolveOptions: {

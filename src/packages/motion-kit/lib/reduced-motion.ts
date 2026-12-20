@@ -9,5 +9,9 @@ function subscribe(listener: () => void) {
 }
 
 export function useReducedMotion() {
-  return useSyncExternalStore(subscribe, () => query().matches);
+  return useSyncExternalStore(
+    subscribe,
+    () => query().matches,
+    () => false,
+  );
 }
