@@ -4,7 +4,25 @@ import type { Database } from "../../db/index";
 import { paymentCheckout, paymentEvent } from "../../db/schema";
 import type { CheckoutRequest, CheckoutSession, Payments, PaymentWebhookType } from "./payments";
 
-export type CheckoutStatus = "pending" | "paid" | "failed";
+export const CHECKOUT_STATUSES = ["pending", "paid", "failed"] as const;
+
+export type CheckoutStatus = (typeof CHECKOUT_STATUSES)[number];
+
+/**
+ * What the webhook handler did with a delivery. Only "processed" changes anything.
+ * - duplicate: this delivery was already recorded.
+ * - invalid-signature: not verified as the provider's (or not a webhook at all).
+ * - unknown-checkout: about no checkout of ours.
+ * - amount-mismatch: the amount is not the checkout's.
+ * - renewal-before-payment: a renewal for a checkout that is not paid.
+ */
+export type WebhookResult =
+  | { kind: "processed" }
+  | { kind: "duplicate" }
+  | { kind: "invalid-signature" }
+  | { kind: "unknown-checkout" }
+  | { kind: "amount-mismatch"; expectedMinor: number; receivedMinor: number }
+  | { kind: "renewal-before-payment" };
 
 export interface RecordedPaymentEvent {
   id: string;
@@ -31,11 +49,8 @@ export interface Checkouts {
   /** Starts a checkout with the provider and records it as pending. */
   start(request: CheckoutRequest): Promise<CheckoutSession>;
   find(reference: string): Promise<Checkout | null>;
-  /**
-   * The webhook route: verifies the delivery with the provider, then records its event once.
-   * 401 when unverified, 404 for an unknown checkout, 200 otherwise (also for a duplicate).
-   */
-  handleWebhook(request: Request): Promise<Response>;
+  /** Verifies a webhook delivery with the provider, checks it against the checkout, records it once. */
+  handleWebhook(request: Request): Promise<WebhookResult>;
 }
 
 export function createCheckouts({ db, payments, clock }: CheckoutsDependencies): Checkouts {
@@ -72,12 +87,21 @@ export function createCheckouts({ db, payments, clock }: CheckoutsDependencies):
 
     async handleWebhook(request) {
       const event = payments.readWebhook(await request.text(), request.headers);
-      if (!event) return Response.json({ error: "invalid webhook" }, { status: 401 });
+      if (!event) return { kind: "invalid-signature" };
       const [checkout] = await db
-        .select({ reference: paymentCheckout.reference })
+        .select({ amountMinor: paymentCheckout.amountMinor, status: paymentCheckout.status })
         .from(paymentCheckout)
         .where(eq(paymentCheckout.reference, event.reference));
-      if (!checkout) return Response.json({ error: "unknown checkout" }, { status: 404 });
+      if (!checkout) return { kind: "unknown-checkout" };
+      if (event.amountMinor !== checkout.amountMinor) {
+        return {
+          kind: "amount-mismatch",
+          expectedMinor: checkout.amountMinor,
+          receivedMinor: event.amountMinor,
+        };
+      }
+      const isRenewal = event.type === "renewal.succeeded" || event.type === "renewal.failed";
+      if (isRenewal && checkout.status !== "paid") return { kind: "renewal-before-payment" };
 
       const recorded = await db.transaction(async (tx) => {
         const inserted = await tx
@@ -105,7 +129,7 @@ export function createCheckouts({ db, payments, clock }: CheckoutsDependencies):
         }
         return true;
       });
-      return Response.json(recorded ? { received: true } : { received: true, duplicate: true });
+      return recorded ? { kind: "processed" } : { kind: "duplicate" };
     },
   };
 }

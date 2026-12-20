@@ -27,6 +27,8 @@ describe("payments mode: PAYMENTS_MODE=mock, never in production", () => {
     const env = { NODE_ENV: "development" };
     expect(mockPaymentsEnabled(env)).toBe(false);
     expect(() => mockPaymentsFromEnv(env)).toThrow("PAYMENTS_MODE=mock");
-    await expect(paymentsFromEnv(env).startCheckout(checkout)).rejects.toThrow("ticket #20");
+    await expect(paymentsFromEnv(env).startCheckout(checkout)).rejects.toThrow(
+      "No payment provider is configured",
+    );
   });
 });

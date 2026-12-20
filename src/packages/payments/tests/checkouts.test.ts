@@ -5,8 +5,10 @@ import {
   type Checkouts,
   createCheckouts,
   createMockPayments,
+  isMockCheckoutAction,
   type MockCheckoutAction,
   type MockPayments,
+  type WebhookResult,
 } from "../index";
 
 const WEBHOOK_URL = "http://localhost:3000/api/payments/webhook";
@@ -36,7 +38,7 @@ describe("payments: mock checkout actions go through the real webhook handler", 
   });
 
   /** Presses a button on the mock checkout page: its webhook goes to the handler. */
-  async function press(action: MockCheckoutAction, reference: string): Promise<Response> {
+  async function press(action: MockCheckoutAction, reference: string): Promise<WebhookResult> {
     const checkout = await checkouts.find(reference);
     if (!checkout) throw new Error(`No checkout ${reference}`);
     clock.advance({ minutes: 1 });
@@ -58,9 +60,7 @@ describe("payments: mock checkout actions go through the real webhook handler", 
 
   it("Pay success records a successful payment", async () => {
     const { reference } = await checkouts.start(proMonthly);
-    const response = await press("pay-success", reference);
-
-    expect(response.status).toBe(200);
+    expect(await press("pay-success", reference)).toEqual({ kind: "processed" });
     expect(await checkouts.find(reference)).toMatchObject({
       status: "paid",
       events: [{ type: "payment.succeeded", amountMinor: 9900 }],
@@ -69,9 +69,7 @@ describe("payments: mock checkout actions go through the real webhook handler", 
 
   it("Pay fail records a failed payment", async () => {
     const { reference } = await checkouts.start(proMonthly);
-    const response = await press("pay-fail", reference);
-
-    expect(response.status).toBe(200);
+    expect(await press("pay-fail", reference)).toEqual({ kind: "processed" });
     expect(await checkouts.find(reference)).toMatchObject({
       status: "failed",
       events: [{ type: "payment.failed", amountMinor: 9900 }],
@@ -115,9 +113,8 @@ describe("payments: mock checkout actions go through the real webhook handler", 
     const first = await checkouts.handleWebhook(delivery.clone());
     const second = await checkouts.handleWebhook(delivery);
 
-    expect(first.status).toBe(200);
-    expect(second.status).toBe(200);
-    expect(await second.json()).toEqual({ received: true, duplicate: true });
+    expect(first).toEqual({ kind: "processed" });
+    expect(second).toEqual({ kind: "duplicate" });
     expect((await checkouts.find(reference))?.events).toHaveLength(1);
   });
 
@@ -127,16 +124,16 @@ describe("payments: mock checkout actions go through the real webhook handler", 
     if (!checkout) throw new Error("checkout missing");
     const forger = createMockPayments({ webhookSecret: "not-the-secret" });
 
-    const response = await checkouts.handleWebhook(
+    const result = await checkouts.handleWebhook(
       forger.webhookRequest("pay-success", checkout, WEBHOOK_URL),
     );
 
-    expect(response.status).toBe(401);
+    expect(result).toEqual({ kind: "invalid-signature" });
     expect(await checkouts.find(reference)).toMatchObject({ status: "pending", events: [] });
   });
 
   it("rejects a webhook about an unknown checkout", async () => {
-    const response = await checkouts.handleWebhook(
+    const result = await checkouts.handleWebhook(
       mock.webhookRequest(
         "pay-success",
         { reference: "mock_unknown", amountMinor: 9900 },
@@ -144,7 +141,14 @@ describe("payments: mock checkout actions go through the real webhook handler", 
       ),
     );
 
-    expect(response.status).toBe(404);
+    expect(result).toEqual({ kind: "unknown-checkout" });
     expect(await checkouts.find("mock_unknown")).toBeNull();
+  });
+
+  it("recognises only the mock checkout buttons in a submitted form", () => {
+    expect(isMockCheckoutAction("pay-success")).toBe(true);
+    expect(isMockCheckoutAction("renewal-fail")).toBe(true);
+    expect(isMockCheckoutAction("refund")).toBe(false);
+    expect(isMockCheckoutAction(null)).toBe(false);
   });
 });

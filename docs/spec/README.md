@@ -50,7 +50,7 @@ These were left unresolved on the map. Each becomes its own research or decision
 5. **Hosting and deployment** (Vercel or other), object storage for images, audio, PDFs and receipts, and the background job runner for long generations.
 6. **Observability and AI cost control** per Account (abuse limits, per-generation cost recording, alerting).
 7. **Generation system prompt and content safety**: the rules that keep text and illustrations child-appropriate, since publishing has no automatic check.
-8. **Email provider and templates** (verification, reset, generation done, payments, order status, renewal reminders, moderation notices).
+8. **Email templates** (generation done, payments, order status, renewal reminders, moderation notices). The provider is resolved: Resend behind the Email adapter ([ADR 0001](../adr/0001-email-provider-resend.md)); verification, reset and email-change templates exist, the rest are still evolving.
 9. **Build phases**: the order in which the implementation tickets ship.
 
 ## Further Notes

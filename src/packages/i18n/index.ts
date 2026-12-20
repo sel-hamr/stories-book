@@ -9,6 +9,7 @@ export {
   LOCALE_COOKIE,
   LOCALES,
   type Locale,
+  localeOfHeaders,
   resolveLocale,
 } from "./lib/locale";
 export { getMessages } from "./lib/messages";

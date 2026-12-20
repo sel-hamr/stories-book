@@ -57,10 +57,17 @@ describe("dev-login: sign in as a seeded test Account without a password", () =>
     expect(await browser.signedInEmail()).toBeNull();
   });
 
-  it("is off unless DEV_LOGIN=true", async () => {
+  it("is on with DEV_LOGIN=true outside production, off otherwise", () => {
+    expect(devLoginEnabled({ DEV_LOGIN: "true", NODE_ENV: "development" })).toBe(true);
+    expect(devLoginEnabled({ DEV_LOGIN: "false", NODE_ENV: "development" })).toBe(false);
+    expect(devLoginEnabled({ NODE_ENV: "development" })).toBe(false);
+    expect(devLoginEnabled({ DEV_LOGIN: "true", NODE_ENV: "production" })).toBe(false);
+  });
+
+  // The sign-in route reads the real process env, so these two stub it.
+  it("the route is off unless DEV_LOGIN=true", async () => {
     vi.stubEnv("DEV_LOGIN", "");
     await seedTestAccounts(database.db);
-    expect(devLoginEnabled()).toBe(false);
     const browser = createBrowser(identity);
     const response = await browser.post("/dev-login/sign-in", {
       email: "parent@test.storiesbook.local",
@@ -69,10 +76,9 @@ describe("dev-login: sign in as a seeded test Account without a password", () =>
     expect(await browser.signedInEmail()).toBeNull();
   });
 
-  it("is refused in production even with DEV_LOGIN=true", async () => {
+  it("the route is refused in production even with DEV_LOGIN=true", async () => {
     vi.stubEnv("NODE_ENV", "production");
     await seedTestAccounts(database.db);
-    expect(devLoginEnabled()).toBe(false);
     const browser = createBrowser(identity);
     const response = await browser.post("/dev-login/sign-in", {
       email: "parent@test.storiesbook.local",

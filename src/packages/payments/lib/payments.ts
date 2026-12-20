@@ -25,15 +25,18 @@ export interface Payments {
   readWebhook(body: string, headers: Headers): PaymentWebhookEvent | null;
 }
 
-export type PaymentWebhookType =
-  "payment.succeeded" | "payment.failed" | "renewal.succeeded" | "renewal.failed";
-
-const WEBHOOK_TYPES: readonly string[] = [
+export const PAYMENT_WEBHOOK_TYPES = [
   "payment.succeeded",
   "payment.failed",
   "renewal.succeeded",
   "renewal.failed",
-] satisfies PaymentWebhookType[];
+] as const;
+
+export type PaymentWebhookType = (typeof PAYMENT_WEBHOOK_TYPES)[number];
+
+function isPaymentWebhookType(value: unknown): value is PaymentWebhookType {
+  return PAYMENT_WEBHOOK_TYPES.includes(value as PaymentWebhookType);
+}
 
 /** The normalised content of a provider webhook. */
 export interface PaymentWebhookEvent {
@@ -57,11 +60,8 @@ export function parseWebhookEvent(body: string): PaymentWebhookEvent | null {
   const valid =
     typeof id === "string" &&
     id.length > 0 &&
-    typeof type === "string" &&
-    WEBHOOK_TYPES.includes(type) &&
+    isPaymentWebhookType(type) &&
     typeof reference === "string" &&
     Number.isInteger(amountMinor);
-  return valid
-    ? { id, type: type as PaymentWebhookType, reference, amountMinor: amountMinor as number }
-    : null;
+  return valid ? { id, type, reference, amountMinor: amountMinor as number } : null;
 }

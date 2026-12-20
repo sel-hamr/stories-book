@@ -20,9 +20,11 @@ const TEST_ACCOUNTS: readonly TestAccount[] = [
   { email: "parent@test.storiesbook.local", name: "Test Parent", role: "Parent" },
 ];
 
+type DevLoginEnv = Partial<Record<"DEV_LOGIN" | "NODE_ENV", string>>;
+
 /** Dev login works only with DEV_LOGIN=true, and never in production whatever the env says. */
-export function devLoginEnabled(): boolean {
-  return process.env.DEV_LOGIN === "true" && process.env.NODE_ENV !== "production";
+export function devLoginEnabled(env: DevLoginEnv = process.env): boolean {
+  return env.DEV_LOGIN === "true" && env.NODE_ENV !== "production";
 }
 
 /** Creates the test Accounts that do not exist yet: verified, with no password. */

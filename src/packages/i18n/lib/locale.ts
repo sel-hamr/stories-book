@@ -44,6 +44,30 @@ export function resolveLocale({ cookie, acceptLanguage }: LocaleSources): Locale
   return (acceptLanguage && fromAcceptLanguage(acceptLanguage)) || DEFAULT_LOCALE;
 }
 
+/** The value of one cookie in a Cookie header, or undefined. */
+function cookieValue(cookieHeader: string | null, name: string): string | undefined {
+  for (const part of cookieHeader?.split(";") ?? []) {
+    const separator = part.indexOf("=");
+    if (separator > 0 && part.slice(0, separator).trim() === name) {
+      const raw = part.slice(separator + 1).trim();
+      try {
+        return decodeURIComponent(raw);
+      } catch {
+        return raw;
+      }
+    }
+  }
+  return undefined;
+}
+
+/** The UI language of a request from its headers, resolved like the pages (cookie, then browser). */
+export function localeOfHeaders(headers: Headers): Locale {
+  return resolveLocale({
+    cookie: cookieValue(headers.get("cookie"), LOCALE_COOKIE),
+    acceptLanguage: headers.get("accept-language"),
+  });
+}
+
 /** Fills `{name}` placeholders in a message. */
 export function format(template: string, values: Record<string, string | number>): string {
   return template.replace(/\{(\w+)\}/g, (match, key: string) =>

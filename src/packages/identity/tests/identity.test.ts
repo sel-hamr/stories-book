@@ -4,6 +4,8 @@ import { createFakeEmail, type FakeEmail } from "../../email/testing";
 import { createIdentity, type Identity } from "../index";
 import { BASE_URL, createBrowser, latestLink } from "./browser";
 
+// An English-speaking browser, so emails match the English subjects below.
+const ENGLISH = { languages: "en" };
 const PARENT = { name: "Amina", email: "amina@example.com", password: "first-password-1" };
 
 describe("identity: Accounts with Better Auth on Postgres", () => {
@@ -27,14 +29,14 @@ describe("identity: Accounts with Better Auth on Postgres", () => {
   });
 
   async function signUpAndVerify() {
-    const browser = createBrowser(identity);
+    const browser = createBrowser(identity, ENGLISH);
     await browser.post("/sign-up/email", { ...PARENT, callbackURL: "/account" });
     await browser.get(latestLink(email, PARENT.email, /verify/i));
     return browser;
   }
 
   it("signs up, refuses sign in until the email is verified, then signs in", async () => {
-    const browser = createBrowser(identity);
+    const browser = createBrowser(identity, ENGLISH);
     const signUp = await browser.post("/sign-up/email", { ...PARENT, callbackURL: "/account" });
     expect(signUp.status).toBe(200);
     expect(await browser.signedInEmail()).toBeNull();
@@ -46,7 +48,7 @@ describe("identity: Accounts with Better Auth on Postgres", () => {
     expect(verify.status).toBe(302);
     expect(verify.headers.get("location")).toBe("/account");
 
-    const fresh = createBrowser(identity);
+    const fresh = createBrowser(identity, ENGLISH);
     const signIn = await fresh.post("/sign-in/email", PARENT);
     expect(signIn.status).toBe(200);
     expect(await fresh.signedInEmail()).toBe(PARENT.email);
@@ -59,7 +61,7 @@ describe("identity: Accounts with Better Auth on Postgres", () => {
 
   it("refuses a wrong password", async () => {
     await signUpAndVerify();
-    const response = await createBrowser(identity).post("/sign-in/email", {
+    const response = await createBrowser(identity, ENGLISH).post("/sign-in/email", {
       email: PARENT.email,
       password: "not-the-password",
     });
@@ -68,7 +70,7 @@ describe("identity: Accounts with Better Auth on Postgres", () => {
 
   it("resets a forgotten password from the emailed link", async () => {
     await signUpAndVerify();
-    const browser = createBrowser(identity);
+    const browser = createBrowser(identity, ENGLISH);
     await browser.post("/request-password-reset", {
       email: PARENT.email,
       redirectTo: "/reset-password",
@@ -85,9 +87,9 @@ describe("identity: Accounts with Better Auth on Postgres", () => {
     });
     expect(reset.status).toBe(200);
 
-    const old = await createBrowser(identity).post("/sign-in/email", PARENT);
+    const old = await createBrowser(identity, ENGLISH).post("/sign-in/email", PARENT);
     expect(old.status).toBe(401);
-    const renewed = createBrowser(identity);
+    const renewed = createBrowser(identity, ENGLISH);
     await renewed.post("/sign-in/email", { email: PARENT.email, password: "second-password-2" });
     expect(await renewed.signedInEmail()).toBe(PARENT.email);
   });
@@ -105,15 +107,44 @@ describe("identity: Accounts with Better Auth on Postgres", () => {
     await browser.get(latestLink(email, newEmail, /verify/i));
     expect(await browser.signedInEmail()).toBe(newEmail);
 
-    const fresh = createBrowser(identity);
+    const fresh = createBrowser(identity, ENGLISH);
     await fresh.post("/sign-in/email", { email: newEmail, password: PARENT.password });
     expect(await fresh.signedInEmail()).toBe(newEmail);
   });
 
+  it("sends account emails in the Parent's language, Arabic right to left", async () => {
+    const browser = createBrowser(identity, { languages: "ar-MA,ar;q=0.9" });
+    await browser.post("/sign-up/email", { ...PARENT, callbackURL: "/account" });
+
+    const [verification] = email.sentTo(PARENT.email);
+    expect(verification?.subject).toBe("أكّد بريدك الإلكتروني لـ Stories Book");
+    expect(verification?.html).toContain('dir="rtl"');
+    expect(verification?.html).toContain("IBM Plex Sans Arabic");
+    expect(verification?.text).toContain("مرحبًا Amina،");
+  });
+
+  it("sends account emails in French by default", async () => {
+    await createBrowser(identity).post("/sign-up/email", PARENT);
+    expect(email.sentTo(PARENT.email)[0]?.subject).toBe("Confirmez votre e-mail pour Stories Book");
+  });
+
+  it("sends account emails in the language picked with the switch over the browser's", async () => {
+    await signUpAndVerify();
+    const browser = createBrowser(identity, { languages: "ar", cookies: { locale: "en" } });
+    await browser.post("/request-password-reset", { email: PARENT.email });
+
+    const reset = email.sentTo(PARENT.email).at(-1);
+    expect(reset?.subject).toBe("Reset your Stories Book password");
+    expect(reset?.html).toContain('dir="ltr"');
+  });
+
   it("does not create an Account twice for the same email", async () => {
     await signUpAndVerify();
-    await createBrowser(identity).post("/sign-up/email", { ...PARENT, password: "other-pass-3" });
-    const response = await createBrowser(identity).post("/sign-in/email", {
+    await createBrowser(identity, ENGLISH).post("/sign-up/email", {
+      ...PARENT,
+      password: "other-pass-3",
+    });
+    const response = await createBrowser(identity, ENGLISH).post("/sign-in/email", {
       email: PARENT.email,
       password: "other-pass-3",
     });

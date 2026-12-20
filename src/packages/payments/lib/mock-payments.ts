@@ -4,17 +4,22 @@ import type {
   PaymentWebhookEvent,
   PaymentWebhookType,
 } from "./payments";
-import { readSignedWebhook, signWebhookBody, WEBHOOK_SIGNATURE_HEADER } from "./webhook-signature";
+import { readSignedWebhook, signedEvent } from "./webhook-signature";
 
 /** The buttons on the mock checkout page. */
-export type MockCheckoutAction = "pay-success" | "pay-fail" | "trigger-renewal" | "renewal-fail";
-
-export const MOCK_CHECKOUT_ACTIONS: readonly MockCheckoutAction[] = [
+export const MOCK_CHECKOUT_ACTIONS = [
   "pay-success",
   "pay-fail",
   "trigger-renewal",
   "renewal-fail",
-];
+] as const;
+
+export type MockCheckoutAction = (typeof MOCK_CHECKOUT_ACTIONS)[number];
+
+/** True for the value of a mock checkout button, e.g. from a submitted form. */
+export function isMockCheckoutAction(value: unknown): value is MockCheckoutAction {
+  return MOCK_CHECKOUT_ACTIONS.includes(value as MockCheckoutAction);
+}
 
 const WEBHOOK_TYPE: Record<MockCheckoutAction, PaymentWebhookType> = {
   "pay-success": "payment.succeeded",
@@ -55,15 +60,8 @@ export function createMockPayments(options: { webhookSecret: string }): MockPaym
         reference: checkout.reference,
         amountMinor: checkout.amountMinor,
       };
-      const body = JSON.stringify(event);
-      return new Request(url, {
-        method: "POST",
-        headers: {
-          "content-type": "application/json",
-          [WEBHOOK_SIGNATURE_HEADER]: signWebhookBody(body, options.webhookSecret),
-        },
-        body,
-      });
+      const { body, headers } = signedEvent(event, options.webhookSecret);
+      return new Request(url, { method: "POST", headers, body });
     },
   };
 }

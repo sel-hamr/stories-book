@@ -18,6 +18,10 @@ _Avoid_: Profile, user
 An **Account** that also runs the business through the admin panel, with every admin power.
 _Avoid_: Staff, moderator, superuser, owner (for the role)
 
+**Test Account**:
+A seeded **Account** on a reserved domain that a developer signs in to without a password, only in development, never in production.
+_Avoid_: Demo user, fake account
+
 **Child Profile**:
 A child described inside an **Account** (name, birth date, preferences), who can star in **Stories**.
 _Avoid_: Kid account, child user
@@ -95,6 +99,10 @@ _Avoid_: Top-up (in UI), bundle
 
 **Override**:
 An admin's change to one **Account**'s limits or Credits that departs from its **Plan Version**.
+
+**Checkout**:
+One payment an **Account** starts with the payment provider for a **Plan Version** or **Credit Pack**, pending until the provider reports it paid or failed; renewals of a **Subscription** are reported against it.
+_Avoid_: Order (that is a **Printed Book**'s), transaction, payment session
 
 **Printed Book**:
 A physical copy of a **Story**, ordered by a **Parent**, printed and delivered by the business itself.

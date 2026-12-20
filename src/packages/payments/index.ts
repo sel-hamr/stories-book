@@ -6,11 +6,11 @@ export type {
   Checkouts,
   CheckoutsDependencies,
   RecordedPaymentEvent,
+  WebhookResult,
 } from "./lib/checkouts";
 export { createCheckouts } from "./lib/checkouts";
 export type { MockCheckoutAction, MockPayments } from "./lib/mock-payments";
-export { createMockPayments, MOCK_CHECKOUT_ACTIONS } from "./lib/mock-payments";
-export { notConfiguredPayments } from "./lib/not-configured";
+export { createMockPayments, isMockCheckoutAction } from "./lib/mock-payments";
 export type {
   CheckoutRequest,
   CheckoutSession,
@@ -19,8 +19,3 @@ export type {
   PaymentWebhookType,
 } from "./lib/payments";
 export { mockPaymentsEnabled, mockPaymentsFromEnv, paymentsFromEnv } from "./lib/payments-from-env";
-export {
-  signWebhookBody,
-  verifyWebhookSignature,
-  WEBHOOK_SIGNATURE_HEADER,
-} from "./lib/webhook-signature";

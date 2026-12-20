@@ -1,4 +1,5 @@
 import { accountEn } from "./account";
+import { accountEmailsEn } from "./account-emails";
 import { commonEn } from "./common";
 import { devCheckoutEn } from "./dev-checkout";
 import { landingEndEn } from "./landing-end";
@@ -12,6 +13,7 @@ export const en = {
   ...landingTrustEn,
   ...landingEndEn,
   ...accountEn,
+  ...accountEmailsEn,
   ...devCheckoutEn,
 };
 

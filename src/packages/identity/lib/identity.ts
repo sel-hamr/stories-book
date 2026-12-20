@@ -3,8 +3,14 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import type { Database } from "../../db/index";
 import { authAccount, authSession, authUser, authVerification } from "../../db/schema";
 import type { Email } from "../../email/index";
+import { DEFAULT_LOCALE, type Locale, localeOfHeaders } from "../../i18n/index";
 import { devLogin } from "./dev-login";
 import { approveEmailChangeMessage, resetPasswordMessage, verifyEmailMessage } from "./emails";
+
+// Account emails speak the language of the request that triggered them, like the pages do.
+function localeOf(request: Request | undefined): Locale {
+  return request ? localeOfHeaders(request.headers) : DEFAULT_LOCALE;
+}
 
 export interface GoogleCredentials {
   clientId: string;
@@ -45,21 +51,31 @@ export function createIdentity({ db, email, baseURL, secret, google }: IdentityD
       enabled: true,
       requireEmailVerification: true,
       revokeSessionsOnPasswordReset: true,
-      sendResetPassword: ({ user, url }) =>
-        email.send(resetPasswordMessage(user.email, user.name, url)),
+      sendResetPassword: ({ user, url }, request) =>
+        email.send(
+          resetPasswordMessage({ to: user.email, name: user.name, locale: localeOf(request) }, url),
+        ),
     },
     emailVerification: {
       sendOnSignUp: true,
       sendOnSignIn: true,
       autoSignInAfterVerification: true,
-      sendVerificationEmail: ({ user, url }) =>
-        email.send(verifyEmailMessage(user.email, user.name, url)),
+      sendVerificationEmail: ({ user, url }, request) =>
+        email.send(
+          verifyEmailMessage({ to: user.email, name: user.name, locale: localeOf(request) }, url),
+        ),
     },
     user: {
       changeEmail: {
         enabled: true,
-        sendChangeEmailConfirmation: ({ user, newEmail, url }) =>
-          email.send(approveEmailChangeMessage(user.email, user.name, newEmail, url)),
+        sendChangeEmailConfirmation: ({ user, newEmail, url }, request) =>
+          email.send(
+            approveEmailChangeMessage(
+              { to: user.email, name: user.name, locale: localeOf(request) },
+              newEmail,
+              url,
+            ),
+          ),
       },
     },
     socialProviders: google ? { google } : {},

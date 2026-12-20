@@ -6,6 +6,7 @@ import {
   getMessages,
   LANGUAGE_NAMES,
   LOCALES,
+  localeOfHeaders,
   resolveLocale,
 } from "../index";
 
@@ -78,5 +79,16 @@ describe("format", () => {
   it("fills named placeholders and leaves unknown ones", () => {
     expect(format("{index} of {count}", { index: 2, count: 6 })).toBe("2 of 6");
     expect(format("Hi {name}", {})).toBe("Hi {name}");
+  });
+});
+
+describe("localeOfHeaders", () => {
+  it("reads the locale cookie first, then Accept-Language, else French", () => {
+    const cookie = "theme=dark; locale=ar; other=1";
+    expect(localeOfHeaders(new Headers({ cookie, "accept-language": "en" }))).toBe("ar");
+    expect(localeOfHeaders(new Headers({ cookie: "locale=de", "accept-language": "en" }))).toBe(
+      "en",
+    );
+    expect(localeOfHeaders(new Headers())).toBe("fr");
   });
 });

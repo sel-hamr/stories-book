@@ -43,14 +43,18 @@ async function createOnPostgres(url: string): Promise<TestDatabase> {
   const testUrl = new URL(url);
   testUrl.pathname = `/${databaseName}`;
   const pool = new Pool({ connectionString: testUrl.toString() });
-  const db = drizzleNodePg(pool, { schema });
-  await migrateNodePg(db, { migrationsFolder });
-  return {
-    db,
-    close: async () => {
-      await pool.end();
-      await admin.query(`DROP DATABASE "${databaseName}" WITH (FORCE)`);
-      await admin.end();
-    },
+  const close = async () => {
+    await pool.end();
+    await admin.query(`DROP DATABASE "${databaseName}" WITH (FORCE)`);
+    await admin.end();
   };
+  const db = drizzleNodePg(pool, { schema });
+  try {
+    await migrateNodePg(db, { migrationsFolder });
+  } catch (error) {
+    // Leave no throwaway database or open connection behind when a migration fails.
+    await close().catch(() => {});
+    throw error;
+  }
+  return { db, close };
 }

@@ -12,12 +12,19 @@ export interface Browser {
   signedInEmail(): Promise<string | null>;
 }
 
-/** A tiny browser against the identity handler: keeps cookies between requests like a real one. */
-export function createBrowser(identity: Identity): Browser {
-  const cookies = new Map<string, string>();
+/**
+ * A tiny browser against the identity handler: keeps cookies between requests like a real one.
+ * `languages` is its Accept-Language header; `cookies` are set before the first request.
+ */
+export function createBrowser(
+  identity: Identity,
+  options: { languages?: string; cookies?: Record<string, string> } = {},
+): Browser {
+  const cookies = new Map<string, string>(Object.entries(options.cookies ?? {}));
   const send = async (url: string, init: RequestInit) => {
     const headers = new Headers(init.headers);
     headers.set("origin", BASE_URL);
+    if (options.languages) headers.set("accept-language", options.languages);
     if (cookies.size > 0) {
       headers.set("cookie", [...cookies].map(([name, value]) => `${name}=${value}`).join("; "));
     }
