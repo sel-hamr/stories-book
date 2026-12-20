@@ -2,6 +2,16 @@ import type { Messages } from "../en/index";
 
 export const accountAr: Pick<Messages, "auth"> = {
   auth: {
+    showcase: {
+      label: "حكايات الليلة",
+      show: "اعرض الصورة {index}",
+      slides: [
+        { tag: "قبل النوم", caption: "آدم، 6 سنوات، يجد فانوسًا يضيء طريق العودة عبر الغابة" },
+        { tag: "مغامرة", caption: "ياسمين، 7 سنوات، تتبع نجمة سقطت حتى أعلى التلة" },
+        { tag: "معًا", caption: "سلمى وجدتها تقرآن الصفحة الأخيرة قبل إطفاء الضوء" },
+        { tag: "كل ليلة", caption: "إلياس، 5 سنوات، يطلب فصلًا آخر من جديد" },
+      ],
+    },
     email: "البريد الإلكتروني",
     password: "كلمة المرور",
     passwordHint: "8 أحرف على الأقل.",

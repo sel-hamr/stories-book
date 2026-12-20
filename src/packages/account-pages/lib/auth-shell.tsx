@@ -4,7 +4,8 @@ import type { ReactNode } from "react";
 import { ColorModeSwitch } from "../../color-mode/index";
 import { LanguageSwitch, useMessages } from "../../i18n/client";
 import { Reveal } from "../../motion-kit/index";
-import { cx, Logo, NotchCard } from "../../ui/index";
+import { cx, Logo } from "../../ui/index";
+import { AuthShowcase } from "./auth-showcase";
 
 interface AuthShellProps {
   title: string;
@@ -15,11 +16,11 @@ interface AuthShellProps {
   footer?: ReactNode;
 }
 
-/** The frame of every Account page: the logo home link and one card in the middle of the page. */
+/** The frame of every Account page: photos of children reading beside the form. */
 export function AuthShell({ title, accent, lead, children, footer }: AuthShellProps) {
   const { common } = useMessages();
   return (
-    <div className="flex min-h-svh flex-col px-4 pb-16 sm:px-6">
+    <div className="flex min-h-svh flex-col px-4 pb-6 sm:px-6">
       <header className="mx-auto flex h-[84px] w-full max-w-[1440px] items-center justify-between sm:px-4">
         <a
           href="/"
@@ -30,24 +31,30 @@ export function AuthShell({ title, accent, lead, children, footer }: AuthShellPr
         </a>
         <LanguageSwitch />
       </header>
-      <main id="main-content" className="flex flex-1 items-start justify-center pt-[6vh]">
-        <Reveal y={20} blur={8} amount={0} className="w-full max-w-[460px]">
-          <NotchCard
-            radius={32}
-            className="bg-glass p-7 shadow-[0_30px_80px_-50px_rgb(20_52_42/0.45)] backdrop-blur-xl sm:p-10"
-          >
-            <h1 className="font-display text-[clamp(34px,6vw,46px)] leading-[1.02] font-medium tracking-[-0.035em] text-balance">
-              {title}
-              {accent && <span className="text-gold"> {accent}</span>}
-            </h1>
-            {lead && (
-              <p className="mt-4 text-[15px] leading-[1.6] text-pretty text-muted-foreground">
-                {lead}
-              </p>
-            )}
-            <div className="mt-8">{children}</div>
-          </NotchCard>
-          {footer && <p className="mt-6 text-center text-[14px] text-muted-foreground">{footer}</p>}
+      <main
+        id="main-content"
+        className="mx-auto grid w-full max-w-[1440px] flex-1 items-stretch gap-10 pt-2 sm:px-4 lg:grid-cols-[1.1fr_1fr] lg:gap-16 xl:gap-24"
+      >
+        <Reveal y={20} blur={8} amount={0} className="hidden lg:block">
+          <AuthShowcase />
+        </Reveal>
+        <Reveal
+          y={20}
+          blur={8}
+          amount={0}
+          className="mx-auto flex w-full max-w-[440px] flex-col justify-center py-8 lg:py-12"
+        >
+          <h1 className="font-display text-[clamp(36px,4.4vw,56px)] leading-[1.02] font-medium tracking-[-0.035em] text-balance">
+            {title}
+            {accent && <span className="text-gold"> {accent}</span>}
+          </h1>
+          {lead && (
+            <p className="mt-4 text-[16px] leading-[1.6] text-pretty text-muted-foreground">
+              {lead}
+            </p>
+          )}
+          <div className="mt-9">{children}</div>
+          {footer && <p className="mt-8 text-[14px] text-muted-foreground">{footer}</p>}
         </Reveal>
       </main>
       <ColorModeSwitch />
