@@ -10,7 +10,7 @@ import { useRef } from "react";
 import { useMessages } from "../../i18n/client";
 import { format } from "../../i18n/index";
 import { Reveal, RevealText, useReducedMotion } from "../../motion-kit/index";
-import { ArrowUpRight, CONTAINER, cx, LensPicture, NotchCard, Picture } from "../../ui/index";
+import { ArrowUpRight, CONTAINER, cx, NotchCard, Picture } from "../../ui/index";
 
 /** A soft, glossy capsule of an image set inside a line of text. */
 function Pill({ name }: { name: string }) {
@@ -91,11 +91,10 @@ function Card({ card, index, drift }: CardProps) {
           >
             {card.image ? (
               <>
-                <LensPicture
+                <Picture
                   name={card.image}
                   sizes="(min-width: 1024px) 24vw, 50vw"
-                  className="absolute inset-0"
-                  imageClassName="scale-110 transition-transform duration-[1.4s] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-100"
+                  className="object-cover transition-transform duration-[1.4s] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-105"
                 />
                 <span className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_top,rgb(8_26_19/0.84),rgb(8_26_19/0.1)_60%)]" />
               </>
