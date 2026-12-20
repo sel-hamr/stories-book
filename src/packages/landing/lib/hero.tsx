@@ -131,15 +131,20 @@ export function Hero() {
           className="pointer-events-none absolute inset-x-0 bottom-0 h-[13vw]"
         />
         <div className="relative z-10 mx-auto flex w-full max-w-[1440px] flex-1 items-start justify-between px-5 pt-[118px] pb-10 sm:px-8 md:items-center md:pt-[96px] md:pb-[8vw] lg:px-10">
-          <div className="max-w-[34rem]">
+          <div className="max-w-[46rem]">
             <h1
               id="hero-title"
-              className="font-display text-[clamp(44px,5vw,80px)] leading-[0.98] font-medium tracking-[-0.035em]"
+              className="font-display text-[clamp(40px,4.6vw,76px)] leading-[1.02] font-medium tracking-[-0.035em] text-balance"
             >
-              <Entrance delay={0.35} x={fromStart} y={0}>
+              <Entrance delay={0.35} x={fromStart} y={0} className="md:whitespace-nowrap">
                 {hero.titleStart}
               </Entrance>{" "}
-              <Entrance delay={0.45} x={fromStart} y={0} className="pb-[0.08em] italic text-gold">
+              <Entrance
+                delay={0.45}
+                x={fromStart}
+                y={0}
+                className="pb-[0.08em] md:whitespace-nowrap"
+              >
                 {hero.titleAccent}
               </Entrance>
             </h1>
@@ -148,8 +153,13 @@ export function Hero() {
                 {hero.lead}
               </p>
             </Entrance>
-            <Entrance delay={0.72} className="mt-7">
-              <PillLink href="#start">{hero.cta}</PillLink>
+            <Entrance delay={0.72} className="mt-9">
+              <PillLink
+                href="#start"
+                className="h-16 gap-5 pe-9 text-[17px] [&>span:first-child]:w-[88px]"
+              >
+                {hero.cta}
+              </PillLink>
             </Entrance>
           </div>
           <Entrance delay={0.85} x={-fromStart} y={0} className="hidden md:block">
