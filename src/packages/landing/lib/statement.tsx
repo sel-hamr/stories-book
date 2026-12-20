@@ -7,6 +7,8 @@ import {
   useTransform,
 } from "motion/react";
 import { useRef } from "react";
+import { useMessages } from "../../i18n/client";
+import { format } from "../../i18n/index";
 import { Reveal, RevealText, useReducedMotion } from "../../motion-kit/index";
 import { ArrowUpRight, CONTAINER, cx, LensPicture, NotchCard, Picture } from "../../ui/index";
 
@@ -24,10 +26,7 @@ function Pill({ name }: { name: string }) {
   );
 }
 
-interface FeatureCard {
-  tag: string;
-  title: string;
-  body: string;
+interface FeatureCardLook {
   tone: "ink" | "image" | "soft";
   /** Image behind the card, for the `image` tone. */
   image?: string;
@@ -35,38 +34,15 @@ interface FeatureCard {
   lift: 0 | 1;
 }
 
-const CARDS: FeatureCard[] = [
-  {
-    tag: "Their face",
-    title: "Drawn the way they look",
-    body: "One photo becomes an illustrated Avatar that stays the same on every page.",
-    tone: "ink",
-    lift: 0,
-  },
-  {
-    tag: "Their language",
-    title: "French, English or Arabic",
-    body: "Each Story is written in the language your family speaks at home.",
-    tone: "image",
-    image: "languages",
-    lift: 1,
-  },
-  {
-    tag: "Their people",
-    title: "A cat, a grandma, a best friend",
-    body: "Add the characters who matter to them, described in a few words.",
-    tone: "image",
-    image: "together",
-    lift: 0,
-  },
-  {
-    tag: "Their pace",
-    title: "Words that fit their age",
-    body: "Pick a reading level so early readers can follow along on their own.",
-    tone: "soft",
-    lift: 1,
-  },
+// In the same order as `statement.cards` in the dictionaries.
+const LOOKS: FeatureCardLook[] = [
+  { tone: "ink", lift: 0 },
+  { tone: "image", image: "languages", lift: 1 },
+  { tone: "image", image: "together", lift: 0 },
+  { tone: "soft", lift: 1 },
 ];
+
+type FeatureCard = FeatureCardLook & { tag: string; title: string; body: string };
 
 interface CardProps {
   card: FeatureCard;
@@ -75,6 +51,7 @@ interface CardProps {
 }
 
 function Card({ card, index, drift }: CardProps) {
+  const { statement } = useMessages();
   const reduced = useReducedMotion();
   const tiltX = useMotionValue(0);
   const tiltY = useMotionValue(0);
@@ -131,7 +108,7 @@ function Card({ card, index, drift }: CardProps) {
             ) : null}
             <span
               className={cx(
-                "absolute top-4 left-4 rounded-full px-2.5 py-1 text-[12px] font-medium sm:top-5 sm:left-5 sm:px-3",
+                "absolute start-4 top-4 rounded-full px-2.5 py-1 text-[12px] font-medium sm:start-5 sm:top-5 sm:px-3",
                 onDark
                   ? "bg-white/12 text-white backdrop-blur-md"
                   : "bg-foreground/[0.06] text-foreground",
@@ -160,8 +137,8 @@ function Card({ card, index, drift }: CardProps) {
           </NotchCard>
           <a
             href="#how-it-works"
-            aria-label={`${card.tag}: see how it works`}
-            className="absolute top-0 right-0 grid size-14 place-items-center rounded-full bg-foreground text-background transition-[rotate,scale] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:rotate-45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:scale-95"
+            aria-label={format(statement.cardLink, { tag: card.tag })}
+            className="absolute end-0 top-0 grid size-14 place-items-center rounded-full bg-foreground text-background transition-[rotate,scale] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:rotate-45 rtl:group-hover:-rotate-45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:scale-95"
           >
             <ArrowUpRight />
           </a>
@@ -172,6 +149,8 @@ function Card({ card, index, drift }: CardProps) {
 }
 
 export function Statement() {
+  const { statement } = useMessages();
+  const cards = statement.cards.map((text, index) => ({ ...LOOKS[index], ...text }));
   const gridRef = useRef<HTMLDivElement>(null);
   const { scrollYProgress: progress } = useScroll({
     target: gridRef,
@@ -183,31 +162,28 @@ export function Statement() {
       <div className={CONTAINER}>
         <div className="mx-auto max-w-[1180px] text-center">
           <h2 id="story-title" className="sr-only">
-            What makes the story theirs
+            {statement.title}
           </h2>
           <RevealText
             className="font-display text-[clamp(34px,5.2vw,82px)] leading-[1.06] font-medium tracking-[-0.03em] text-balance"
             segments={[
-              "A bedtime story where your child holds the",
+              statement.lineStart,
               <Pill key="p1" name="pill-lantern" />,
-              "lantern,",
-              { text: "crosses the forest and comes home under the", muted: true },
+              statement.lineLantern,
+              { text: statement.lineMuted, muted: true },
               <Pill key="p2" name="pill-stars" />,
-              { text: "stars.", muted: true },
+              { text: statement.lineStars, muted: true },
             ]}
           />
           <Reveal delay={0.2} className="mx-auto mt-10 max-w-[28rem]">
-            <p className="text-[15.5px] leading-relaxed text-muted-foreground">
-              Stories Book writes and illustrates a new Story around the children you describe, so
-              the one listening is the one on every page.
-            </p>
+            <p className="text-[15.5px] leading-relaxed text-muted-foreground">{statement.lead}</p>
           </Reveal>
         </div>
         <div
           ref={gridRef}
           className="mt-20 grid grid-cols-2 gap-2 sm:mt-28 sm:gap-3 lg:grid-cols-4"
         >
-          {CARDS.map((card, index) => (
+          {cards.map((card, index) => (
             <Card key={card.tag} card={card} index={index} drift={drift} />
           ))}
         </div>

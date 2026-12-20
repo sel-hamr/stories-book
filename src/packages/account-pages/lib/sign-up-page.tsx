@@ -1,5 +1,6 @@
 "use client";
 
+import { useMessages } from "../../i18n/client";
 import { authClient } from "../../identity/client";
 import { AuthShell, TextLink } from "./auth-shell";
 import { Divider, Field, FormMessage, SubmitButton } from "./fields";
@@ -7,6 +8,8 @@ import { GoogleButton } from "./sign-in-page";
 import { useSubmit } from "./use-submit";
 
 export function SignUpPage({ google }: { google: boolean }) {
+  const { auth } = useMessages();
+  const text = auth.signUp;
   const { busy, error, onSubmit } = useSubmit(
     ({ name, email, password }) =>
       authClient.signUp.email({
@@ -19,12 +22,12 @@ export function SignUpPage({ google }: { google: boolean }) {
   );
   return (
     <AuthShell
-      title="Create your"
-      accent="Account."
-      lead="One Account for the whole family. Your children never need one."
+      title={text.title}
+      accent={text.accent}
+      lead={text.lead}
       footer={
         <>
-          Already have an Account? <TextLink href="/sign-in">Sign in</TextLink>
+          {text.haveAccount} <TextLink href="/sign-in">{text.signIn}</TextLink>
         </>
       }
     >
@@ -35,18 +38,18 @@ export function SignUpPage({ google }: { google: boolean }) {
         </>
       )}
       <form onSubmit={onSubmit} className="space-y-5">
-        <Field label="Your name" name="name" autoComplete="name" />
-        <Field label="Email" name="email" type="email" autoComplete="email" />
+        <Field label={text.name} name="name" autoComplete="name" />
+        <Field label={auth.email} name="email" type="email" autoComplete="email" />
         <Field
-          label="Password"
+          label={auth.password}
           name="password"
           type="password"
           autoComplete="new-password"
           minLength={8}
-          hint="At least 8 characters."
+          hint={auth.passwordHint}
         />
         <FormMessage tone="error">{error}</FormMessage>
-        <SubmitButton busy={busy}>Create my Account</SubmitButton>
+        <SubmitButton busy={busy}>{text.submit}</SubmitButton>
       </form>
     </AuthShell>
   );

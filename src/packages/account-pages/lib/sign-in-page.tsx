@@ -1,17 +1,16 @@
 "use client";
 
 import { useState } from "react";
-import { authClient, authErrorMessage } from "../../identity/client";
+import { useMessages } from "../../i18n/client";
+import { authClient } from "../../identity/client";
+import { useAuthErrorMessage } from "./auth-error";
 import { AuthShell, TextLink } from "./auth-shell";
 import { Divider, Field, FormMessage, GoogleMark, SecondaryButton, SubmitButton } from "./fields";
 import { useSubmit } from "./use-submit";
 
-const NOTICES: Record<string, string> = {
-  "password-reset": "Your password is changed. Sign in with the new one.",
-  "signed-out": "You are signed out.",
-};
-
 export function GoogleButton() {
+  const { auth } = useMessages();
+  const authErrorMessage = useAuthErrorMessage();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const onClick = async () => {
@@ -26,7 +25,7 @@ export function GoogleButton() {
     <div className="space-y-3">
       <SecondaryButton onClick={onClick} busy={busy}>
         <GoogleMark />
-        Continue with Google
+        {auth.google}
       </SecondaryButton>
       <FormMessage tone="error">{error}</FormMessage>
     </div>
@@ -41,6 +40,13 @@ interface SignInPageProps {
 }
 
 export function SignInPage({ google, linkError, notice }: SignInPageProps) {
+  const { auth } = useMessages();
+  const text = auth.signIn;
+  const authErrorMessage = useAuthErrorMessage();
+  const notices: Record<string, string> = {
+    "password-reset": text.passwordReset,
+    "signed-out": text.signedOut,
+  };
   const { busy, error, onSubmit } = useSubmit(
     ({ email, password }) =>
       authClient.signIn.email({
@@ -52,17 +58,17 @@ export function SignInPage({ google, linkError, notice }: SignInPageProps) {
   );
   return (
     <AuthShell
-      title="Welcome"
-      accent="back."
-      lead="Sign in to read your Stories and start the next one."
+      title={text.title}
+      accent={text.accent}
+      lead={text.lead}
       footer={
         <>
-          New to Stories Book? <TextLink href="/sign-up">Create an Account</TextLink>
+          {text.newHere} <TextLink href="/sign-up">{text.createAccount}</TextLink>
         </>
       }
     >
       <div className="space-y-5">
-        <FormMessage tone="info">{notice && NOTICES[notice]}</FormMessage>
+        <FormMessage tone="info">{notice && notices[notice]}</FormMessage>
         <FormMessage tone="error">{linkError && authErrorMessage({ code: linkError })}</FormMessage>
         {google && (
           <>
@@ -71,13 +77,18 @@ export function SignInPage({ google, linkError, notice }: SignInPageProps) {
           </>
         )}
         <form onSubmit={onSubmit} className="space-y-5">
-          <Field label="Email" name="email" type="email" autoComplete="email" />
-          <Field label="Password" name="password" type="password" autoComplete="current-password" />
+          <Field label={auth.email} name="email" type="email" autoComplete="email" />
+          <Field
+            label={auth.password}
+            name="password"
+            type="password"
+            autoComplete="current-password"
+          />
           <FormMessage tone="error">{error}</FormMessage>
-          <SubmitButton busy={busy}>Sign in</SubmitButton>
+          <SubmitButton busy={busy}>{text.submit}</SubmitButton>
         </form>
         <p className="text-center text-[14px]">
-          <TextLink href="/forgot-password">Forgot your password?</TextLink>
+          <TextLink href="/forgot-password">{text.forgot}</TextLink>
         </p>
       </div>
     </AuthShell>

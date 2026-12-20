@@ -1,13 +1,18 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
+import { LocaleProvider } from "../packages/i18n/client";
+import { directionOf, getMessages } from "../packages/i18n/index";
+import { getLocale } from "../packages/i18n/server";
 import "./globals.css";
 
-export const metadata: Metadata = {
-  title: "Stories Book: your child is the hero of the story",
-  description:
-    "Personalised illustrated stories starring your own children, in French, English or Arabic. Read them on screen, listen to them, or get them printed and delivered in Morocco.",
-  icons: { icon: { url: "/favicon.svg", type: "image/svg+xml" } },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { common } = getMessages(await getLocale());
+  return {
+    title: common.metaTitle,
+    description: common.metaDescription,
+    icons: { icon: { url: "/favicon.svg", type: "image/svg+xml" } },
+  };
+}
 
 export const viewport: Viewport = {
   themeColor: [
@@ -29,15 +34,21 @@ const COLOR_MODE_SCRIPT = `(() => {
   document.documentElement.style.colorScheme = mode;
 })();`;
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  // The UI language comes from the locale cookie, else Accept-Language, else French.
+  const locale = await getLocale();
   return (
     // The pre-paint script sets the colour-mode class before React hydrates.
-    <html lang="en" suppressHydrationWarning>
+    <html lang={locale} dir={directionOf(locale)} suppressHydrationWarning>
       <head>
         {/* biome-ignore lint/security/noDangerouslySetInnerHtml: static, trusted pre-paint script */}
         <script dangerouslySetInnerHTML={{ __html: COLOR_MODE_SCRIPT }} />
       </head>
-      <body>{children}</body>
+      <body>
+        <LocaleProvider locale={locale} messages={getMessages(locale)}>
+          {children}
+        </LocaleProvider>
+      </body>
     </html>
   );
 }

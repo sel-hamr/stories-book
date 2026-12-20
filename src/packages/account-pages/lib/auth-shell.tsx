@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { ColorModeSwitch } from "../../color-mode/index";
+import { LanguageSwitch, useMessages } from "../../i18n/client";
 import { Reveal } from "../../motion-kit/index";
 import { cx, Logo, NotchCard } from "../../ui/index";
 
@@ -16,16 +17,18 @@ interface AuthShellProps {
 
 /** The frame of every Account page: the logo home link and one card in the middle of the page. */
 export function AuthShell({ title, accent, lead, children, footer }: AuthShellProps) {
+  const { common } = useMessages();
   return (
     <div className="flex min-h-svh flex-col px-4 pb-16 sm:px-6">
-      <header className="mx-auto flex h-[84px] w-full max-w-[1440px] items-center sm:px-4">
+      <header className="mx-auto flex h-[84px] w-full max-w-[1440px] items-center justify-between sm:px-4">
         <a
           href="/"
-          aria-label="Stories Book home"
+          aria-label={common.home}
           className="group flex h-12 items-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
         >
-          <Logo className="text-[19px] transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-[2px]" />
+          <Logo className="text-[19px] transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-[2px] rtl:group-hover:-translate-x-[2px]" />
         </a>
+        <LanguageSwitch />
       </header>
       <main id="main-content" className="flex flex-1 items-start justify-center pt-[6vh]">
         <Reveal y={20} blur={8} amount={0} className="w-full max-w-[460px]">

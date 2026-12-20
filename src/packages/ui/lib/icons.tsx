@@ -10,9 +10,10 @@ const STROKE = {
   strokeLinejoin: "round",
 } as const;
 
+// Direction icons mirror under dir="rtl": "forward" points left in Arabic.
 export function ArrowUpRight({ className }: { className?: string }) {
   return (
-    <svg {...STROKE} className={cx("size-4", className)}>
+    <svg {...STROKE} className={cx("size-4 rtl:-scale-x-100", className)}>
       <path d="M4.5 11.5l7-7M6 4.5h5.5V10" />
     </svg>
   );
@@ -20,7 +21,7 @@ export function ArrowUpRight({ className }: { className?: string }) {
 
 export function Chevron({ flip = false }: { flip?: boolean }) {
   return (
-    <svg {...STROKE} className={cx("size-4", flip && "rotate-180")}>
+    <svg {...STROKE} className={cx("size-4 rtl:-scale-x-100", flip && "rotate-180")}>
       <path d="M6 3.5l4.5 4.5L6 12.5" />
     </svg>
   );
@@ -55,7 +56,11 @@ export function Logo({ className }: { className?: string }) {
   return (
     <span className={cx("inline-flex items-center gap-[0.4em] text-[20px]", className)}>
       <LogoMark className="h-[1.45em] -translate-y-[0.06em]" />
-      <span className="font-display leading-none font-semibold tracking-[-0.02em] whitespace-nowrap">
+      {/* The brand name stays in Latin type, even on Arabic pages. */}
+      <span
+        lang="en"
+        className="font-display leading-none font-semibold tracking-[-0.02em] whitespace-nowrap"
+      >
         Stories Book
       </span>
     </span>

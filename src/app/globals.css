@@ -118,6 +118,29 @@
   }
 }
 
+/*
+ * Arabic: IBM Plex Sans Arabic leads for body and titles (Fraunces has no Arabic glyphs).
+ * Arabic has no italic and is never letter-spaced, and its tall letters need looser leading.
+ * `:lang(ar)` skips elements marked lang="en" inside, like the Latin brand name.
+ * Unlayered, so these win over the Tailwind utilities they correct.
+ */
+:lang(ar) {
+  font-family:
+    "IBM Plex Sans Arabic", "Hanken Grotesk Variable", "Hanken Grotesk Fallback", system-ui,
+    sans-serif;
+  letter-spacing: 0 !important;
+}
+
+:lang(ar) :is(h1, h2, h3, .font-display) {
+  font-family: "IBM Plex Sans Arabic", "Fraunces Variable", "Fraunces Fallback", Georgia, serif;
+  line-height: 1.25;
+}
+
+:lang(ar).italic,
+:lang(ar) .italic {
+  font-style: normal;
+}
+
 @utility text-gold {
   background-image: linear-gradient(100deg, var(--gold-from), var(--gold-to));
   -webkit-background-clip: text;
@@ -155,7 +178,7 @@
 .skip-to-content {
   position: absolute;
   top: 1rem;
-  left: -9999px;
+  inset-inline-start: -9999px;
   z-index: 9999;
   padding: 0.75rem 1.25rem;
   border-radius: 999px;
@@ -167,5 +190,5 @@
 }
 
 .skip-to-content:focus {
-  left: 1rem;
+  inset-inline-start: 1rem;
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { ColorModeSwitch } from "../../color-mode/index";
+import { useMessages } from "../../i18n/client";
 import { useSmoothScroll } from "../../motion-kit/index";
 import { Questions } from "./faq";
 import { FinalCta } from "./final-cta";
@@ -17,10 +18,11 @@ import { UseCases } from "./use-cases";
 
 export function HomePage() {
   useSmoothScroll();
+  const { common } = useMessages();
   return (
     <>
       <a href="#main-content" className="skip-to-content">
-        Skip to main content
+        {common.skipToContent}
       </a>
       <span id="top" className="sr-only" />
       <Nav />

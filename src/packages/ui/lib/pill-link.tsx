@@ -14,7 +14,7 @@ function Arrows() {
       strokeWidth="1.9"
       strokeLinecap="round"
       strokeLinejoin="round"
-      className="h-4 w-[30px]"
+      className="h-4 w-[30px] rtl:-scale-x-100"
     >
       <path
         d="M3.5 2.5l5.5 5.5-5.5 5.5"
@@ -42,7 +42,7 @@ export function PillLink({ href, children, className }: PillLinkProps) {
         "group inline-flex items-center rounded-full font-medium whitespace-nowrap transition-[scale] duration-300 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring active:scale-[0.97]",
         EASE_OUT,
         "bg-background text-foreground shadow-[0_10px_30px_-18px_rgb(0_0_0/0.35)]",
-        "h-14 gap-4 p-1.5 pr-7 text-[15px]",
+        "h-14 gap-4 p-1.5 pe-7 text-[15px]",
         className,
       )}
     >

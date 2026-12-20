@@ -1,3 +1,4 @@
+import { useMessages } from "../../i18n/client";
 import { useColorMode } from "./store";
 
 const MOON = (
@@ -13,13 +14,14 @@ const SUN = (
 
 export function ColorModeSwitch() {
   const { mode, setColorMode } = useColorMode();
+  const { common } = useMessages();
   const dark = mode === "dark";
   return (
     <button
       type="button"
       onClick={() => setColorMode(dark ? "light" : "dark")}
-      aria-label={dark ? "Switch to light theme" : "Switch to dark theme"}
-      className="fixed right-5 bottom-5 z-40 grid size-11 place-items-center rounded-full bg-glass text-foreground backdrop-blur-xl transition-[scale,background-color] duration-300 hover:bg-foreground/10 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring active:scale-95 sm:right-6 sm:bottom-6"
+      aria-label={dark ? common.toLight : common.toDark}
+      className="fixed end-5 bottom-5 z-40 grid size-11 place-items-center rounded-full bg-glass text-foreground backdrop-blur-xl transition-[scale,background-color] duration-300 hover:bg-foreground/10 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring active:scale-95 sm:end-6 sm:bottom-6"
     >
       <svg
         viewBox="0 0 24 24"

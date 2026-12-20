@@ -1,7 +1,7 @@
 import { type FormEvent, useState } from "react";
-import { authErrorMessage } from "../../identity/client";
+import { type AuthError, useAuthErrorMessage } from "./auth-error";
 
-type AuthResult = { error: { code?: string; message?: string } | null };
+type AuthResult = { error: AuthError };
 
 /**
  * Form submit state for one auth call: reads the form fields, shows a busy state and turns a
@@ -11,6 +11,7 @@ export function useSubmit(
   action: (fields: Record<string, string>) => Promise<AuthResult>,
   onSuccess: (fields: Record<string, string>) => void,
 ) {
+  const authErrorMessage = useAuthErrorMessage();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const onSubmit = async (event: FormEvent<HTMLFormElement>) => {

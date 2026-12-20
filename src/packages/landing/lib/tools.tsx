@@ -1,12 +1,12 @@
 import { animate, motion, useMotionTemplate, useMotionValue, useTransform } from "motion/react";
 import { type PointerEvent, useCallback, useEffect, useRef, useState } from "react";
+import { useLocale, useMessages } from "../../i18n/client";
 import { Reveal, useReducedMotion } from "../../motion-kit/index";
 import { Chevron, CONTAINER, cx, LEAD, NotchCard, Picture } from "../../ui/index";
 
+// Picture and icon of each tool, in the same order as `tools.items` in the dictionaries.
 const TOOLS = [
   {
-    title: "Three languages",
-    body: "Write every Story in French, English or Arabic, right to left included.",
     name: "lake-book",
     icon: (
       <>
@@ -16,8 +16,6 @@ const TOOLS = [
     ),
   },
   {
-    title: "Narration",
-    body: "A warm voice reads the Story aloud, page by page. Included in Pro.",
     name: "narration",
     icon: (
       <>
@@ -26,8 +24,6 @@ const TOOLS = [
     ),
   },
   {
-    title: "PDF to keep",
-    body: "Download a clean PDF to read on any screen or print at home.",
     name: "pdf",
     icon: (
       <>
@@ -37,8 +33,6 @@ const TOOLS = [
     ),
   },
   {
-    title: "Printed Books",
-    body: "Order a real printed copy, delivered to your door anywhere in Morocco.",
     name: "printed",
     icon: (
       <>
@@ -48,8 +42,6 @@ const TOOLS = [
     ),
   },
   {
-    title: "Series and Chapters",
-    body: "Continue a Story in a new Chapter with the same heroes and style.",
     name: "series",
     icon: (
       <>
@@ -60,8 +52,6 @@ const TOOLS = [
     ),
   },
   {
-    title: "Public Stories and Remix",
-    body: "Publish a Story under a Pseudonym, or remix one with your own children.",
     name: "public",
     icon: (
       <>
@@ -77,6 +67,9 @@ function clamp(value: number, min: number, max: number) {
 }
 
 export function Tools() {
+  const { common, tools: text } = useMessages();
+  // `x` is measured in reading direction; Arabic moves the track the other way on screen.
+  const side = useLocale().rtl ? -1 : 1;
   const reduced = useReducedMotion();
   const viewportRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
@@ -93,12 +86,14 @@ export function Tools() {
     velocity: 0,
   });
   const x = useMotionValue(0);
+  const trackX = useTransform(x, (value) => side * value);
   const [rail, setRail] = useState({ min: 0, targets: [0], fadeLeft: 64, fadeRight: 120 });
   const [hovered, setHovered] = useState<number | null>(null);
   const [dragging, setDragging] = useState(false);
   const fadeLeft = useTransform(x, (value) => clamp(-(0.6 * value), 0, rail.fadeLeft));
   const fadeRight = useTransform(x, (value) => clamp((value - rail.min) * 0.6, 0, rail.fadeRight));
-  const mask = useMotionTemplate`linear-gradient(to right, transparent 0px, black ${fadeLeft}px, black calc(100% - ${fadeRight}px), transparent 100%)`;
+  const towards = side === 1 ? "right" : "left";
+  const mask = useMotionTemplate`linear-gradient(to ${towards}, transparent 0px, black ${fadeLeft}px, black calc(100% - ${fadeRight}px), transparent 100%)`;
   const nearest = useCallback(
     (value: number) => {
       let best = 0;
@@ -134,7 +129,7 @@ export function Tools() {
       const min = Math.min(0, width - track.offsetWidth);
       const card = track.querySelector<HTMLElement>("[data-tool]");
       const step = (card?.offsetWidth ?? 320) + 12;
-      const padding = parseFloat(getComputedStyle(track).paddingLeft) || 0;
+      const padding = parseFloat(getComputedStyle(track).paddingInlineStart) || 0;
       const fadeLeft = Math.round(Math.min(96, 0.13 * width));
       const inset = Math.max(0, fadeLeft - padding);
       const targets = [0];
@@ -163,7 +158,7 @@ export function Tools() {
         event.preventDefault();
         event.stopPropagation();
         x.stop();
-        x.set(clamp(x.get() - event.deltaX, rail.min, 0));
+        x.set(clamp(x.get() - side * event.deltaX, rail.min, 0));
         window.clearTimeout(timer);
         timer = window.setTimeout(() => snapTo(nearest(x.get())), 140);
       }
@@ -173,7 +168,7 @@ export function Tools() {
       window.clearTimeout(timer);
       viewport.removeEventListener("wheel", onWheel);
     };
-  }, [snapTo, nearest, rail, x]);
+  }, [snapTo, nearest, rail, x, side]);
   const release = (event: PointerEvent) => {
     const state = drag.current;
     if (!state.active) return;
@@ -200,20 +195,19 @@ export function Tools() {
                 id="features-title"
                 className="font-display text-[clamp(40px,4.6vw,72px)] leading-[0.98] font-medium tracking-[-0.035em] text-balance"
               >
-                A Story that keeps <span className="italic text-gold">growing</span>
+                {text.titleStart} <span className="italic text-gold">{text.titleAccent}</span>
               </h2>
             </Reveal>
             <Reveal delay={0.06}>
               <p className={cx(LEAD, "mt-6")}>
-                Read it, hear it, hold it,{" "}
-                <span className="sm:block">and come back for the next Chapter.</span>
+                {text.leadStart} <span className="sm:block">{text.leadEnd}</span>
               </p>
             </Reveal>
             <div className="mt-10 flex gap-2 lg:mt-auto">
               <button
                 type="button"
                 onClick={() => go(-1)}
-                aria-label="Previous feature"
+                aria-label={text.previous}
                 className="grid size-14 place-items-center rounded-full bg-foreground text-background transition-[scale] duration-300 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring active:scale-95"
               >
                 <Chevron flip />
@@ -221,18 +215,18 @@ export function Tools() {
               <button
                 type="button"
                 onClick={() => go(1)}
-                aria-label="Next feature"
+                aria-label={text.next}
                 className="grid size-14 place-items-center rounded-full bg-foreground text-background transition-[scale] duration-300 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring active:scale-95"
               >
                 <Chevron />
               </button>
             </div>
           </div>
-          <div className="group/rail relative -mx-6 min-w-0 overflow-x-clip sm:-mx-10 lg:col-span-8 lg:mr-[-3.5rem] lg:ml-[-2rem]">
+          <div className="group/rail relative -mx-6 min-w-0 overflow-x-clip sm:-mx-10 lg:col-span-8 lg:ms-[-2rem] lg:me-[-3.5rem]">
             <motion.div
               ref={viewportRef}
               role="region"
-              aria-label="Features"
+              aria-label={text.region}
               onPointerDown={(event) => {
                 if (event.button === 0) {
                   x.stop();
@@ -257,7 +251,7 @@ export function Tools() {
                 }
                 const state = drag.current;
                 if (!state.active || event.pointerId !== state.id) return;
-                const travel = event.clientX - state.origin;
+                const travel = side * (event.clientX - state.origin);
                 if (!state.moved) {
                   if (Math.abs(travel) < 5) return;
                   state.moved = true;
@@ -268,7 +262,7 @@ export function Tools() {
                 const now = performance.now();
                 const elapsed = Math.max(1, now - state.time);
                 state.velocity =
-                  ((event.clientX - state.last) / elapsed) * 0.7 + 0.3 * state.velocity;
+                  ((side * (event.clientX - state.last)) / elapsed) * 0.7 + 0.3 * state.velocity;
                 state.last = event.clientX;
                 state.time = now;
                 let next = state.start + travel;
@@ -291,12 +285,12 @@ export function Tools() {
             >
               <motion.div
                 ref={trackRef}
-                style={{ x }}
-                className="flex w-max gap-3 px-6 sm:px-10 lg:pr-14 lg:pl-8"
+                style={{ x: trackX }}
+                className="flex w-max gap-3 px-6 sm:px-10 lg:ps-8 lg:pe-14"
               >
                 {TOOLS.map((tool, index) => (
                   <article
-                    key={tool.title}
+                    key={tool.name}
                     data-tool
                     onPointerEnter={() => {
                       if (!(drag.current.moved && drag.current.active)) {
@@ -322,14 +316,14 @@ export function Tools() {
                       />
                       <span className="absolute inset-x-3 bottom-3 rounded-[18px] bg-[#0b1d16]/60 p-4 text-white backdrop-blur-xl">
                         <span className="block font-display text-[19px] font-medium tracking-[-0.01em]">
-                          {tool.title}
+                          {text.items[index]?.title}
                         </span>
                         <span className="mt-1 block text-[13px] leading-snug text-white/85">
-                          {tool.body}
+                          {text.items[index]?.body}
                         </span>
                       </span>
                     </NotchCard>
-                    <span className="absolute top-0 left-0 grid h-[44px] w-[68px] place-items-center rounded-full bg-background text-foreground/75">
+                    <span className="absolute start-0 top-0 grid h-[44px] w-[68px] place-items-center rounded-full bg-background text-foreground/75">
                       <svg
                         viewBox="0 0 20 20"
                         aria-hidden
@@ -355,7 +349,7 @@ export function Tools() {
                 dragging && "scale-90",
               )}
             >
-              Drag
+              {common.drag}
             </span>
           </div>
         </div>

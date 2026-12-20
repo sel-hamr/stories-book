@@ -1,14 +1,8 @@
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
+import { LanguageSwitch, useLocale, useMessages } from "../../i18n/client";
 import { EASE, lockScroll, useIntroStarted, useReducedMotion } from "../../motion-kit/index";
 import { cx, Logo } from "../../ui/index";
-
-const LINKS = [
-  { label: "How it works", href: "#how-it-works" },
-  { label: "Styles", href: "#styles" },
-  { label: "Pricing", href: "#pricing" },
-  { label: "Questions", href: "#faq" },
-];
 
 // Stacked backdrop blurs, each masked to a band: the page gets softer towards the top edge.
 const BLUR_STEPS = [0.5, 1, 2, 4, 8, 16];
@@ -16,6 +10,14 @@ const CTA =
   "inline-flex h-12 items-center rounded-full bg-forest px-6 text-[14px] font-medium whitespace-nowrap text-[#f8f4ec] transition-[background-color,scale] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-forest/85 dark:bg-sun dark:text-[#14342a] dark:hover:bg-sun/85 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring active:scale-[0.97]";
 
 export function Nav() {
+  const { nav, common } = useMessages();
+  const { rtl } = useLocale();
+  const links = [
+    { label: nav.howItWorks, href: "#how-it-works" },
+    { label: nav.styles, href: "#styles" },
+    { label: nav.pricing, href: "#pricing" },
+    { label: nav.questions, href: "#faq" },
+  ];
   const started = useIntroStarted();
   const reduced = useReducedMotion();
   const [hovered, setHovered] = useState<number | null>(null);
@@ -44,7 +46,8 @@ export function Nav() {
         menuButton.current?.focus();
       }
     };
-    const desktop = window.matchMedia("(min-width: 768px)");
+    // The inline links take over from the menu at the `lg` breakpoint.
+    const desktop = window.matchMedia("(min-width: 1024px)");
     const onDesktop = () => {
       if (desktop.matches) {
         setOpen(false);
@@ -98,24 +101,24 @@ export function Nav() {
         />
       </div>
       <nav
-        aria-label="Main"
+        aria-label={nav.label}
         className="relative z-10 mx-auto flex h-[84px] max-w-[1440px] items-center justify-between px-5 sm:px-8 lg:px-10"
       >
         <div className="flex items-center">
           <motion.a
             {...entrance(0.55)}
             href="#top"
-            aria-label="Stories Book home"
+            aria-label={common.home}
             className="group flex h-12 items-center rounded-full text-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
           >
-            <Logo className="text-[19px] transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-[2px]" />
+            <Logo className="text-[19px] transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-[2px] rtl:group-hover:-translate-x-[2px]" />
           </motion.a>
           <motion.ul
             {...entrance(0.65)}
-            className="ml-[clamp(40px,9vw,140px)] hidden items-center gap-1 md:flex"
+            className="ms-[clamp(40px,9vw,140px)] hidden items-center gap-1 lg:flex"
             onMouseLeave={() => setHovered(null)}
           >
-            {LINKS.map((link, index) => {
+            {links.map((link, index) => {
               const dimmed = hovered !== null && hovered !== index;
               return (
                 <li key={link.href}>
@@ -125,7 +128,7 @@ export function Nav() {
                     onFocus={() => setHovered(index)}
                     onBlur={() => setHovered(null)}
                     className={cx(
-                      "relative flex h-10 items-center rounded-full px-4 text-[14px] font-medium transition-[filter,opacity,color] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                      "relative flex h-10 items-center rounded-full px-4 text-[14px] font-medium whitespace-nowrap transition-[filter,opacity,color] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
                       dimmed ? "text-foreground/40 blur-[1.5px]" : "text-foreground/80",
                       hovered === index && "text-foreground",
                     )}
@@ -138,18 +141,21 @@ export function Nav() {
           </motion.ul>
         </div>
         <div className="flex items-center gap-2">
+          <motion.div {...entrance(0.72)} className="hidden sm:block">
+            <LanguageSwitch />
+          </motion.div>
           <motion.div {...entrance(0.75)} className="hidden sm:block">
             <a href="#start" className={CTA}>
-              Create a story
+              {nav.createStory}
             </a>
           </motion.div>
-          <motion.div {...entrance(0.7)} className="md:hidden">
+          <motion.div {...entrance(0.7)} className="lg:hidden">
             <button
               ref={menuButton}
               type="button"
               aria-expanded={open}
               aria-controls="mobile-menu"
-              aria-label={open ? "Close menu" : "Open menu"}
+              aria-label={open ? nav.closeMenu : nav.openMenu}
               onClick={() => setOpen((value) => !value)}
               className="relative grid size-12 place-items-center rounded-full bg-forest text-[#f8f4ec] transition-[background-color,scale] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-forest/85 dark:bg-sun dark:text-[#14342a] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring active:scale-[0.95]"
             >
@@ -179,13 +185,13 @@ export function Nav() {
             animate={{ opacity: 1, backdropFilter: "blur(24px)" }}
             exit={{ opacity: 0, backdropFilter: "blur(0px)" }}
             transition={{ duration: reduced ? 0 : 0.5, ease: EASE }}
-            className="fixed inset-0 z-0 flex flex-col bg-background/80 px-5 pt-[120px] pb-8 sm:px-8 md:hidden"
+            className="fixed inset-0 z-0 flex flex-col bg-background/80 px-5 pt-[120px] pb-8 sm:px-8 lg:hidden"
           >
             <ul className="flex flex-col gap-1">
-              {LINKS.map((link, index) => (
+              {links.map((link, index) => (
                 <motion.li
                   key={link.href}
-                  initial={{ opacity: 0, x: -24, filter: "blur(10px)" }}
+                  initial={{ opacity: 0, x: rtl ? 24 : -24, filter: "blur(10px)" }}
                   animate={{ opacity: 1, x: 0, filter: "blur(0px)" }}
                   transition={{
                     duration: reduced ? 0 : 0.7,
@@ -203,13 +209,16 @@ export function Nav() {
                 </motion.li>
               ))}
             </ul>
-            <a
-              href="#start"
-              onClick={() => setOpen(false)}
-              className={cx(CTA, "mt-auto h-14 self-start px-7 text-[15px]")}
-            >
-              Create a story
-            </a>
+            <div className="mt-auto flex flex-wrap items-center justify-between gap-4">
+              <a
+                href="#start"
+                onClick={() => setOpen(false)}
+                className={cx(CTA, "h-14 px-7 text-[15px]")}
+              >
+                {nav.createStory}
+              </a>
+              <LanguageSwitch />
+            </div>
           </motion.div>
         ) : null}
       </AnimatePresence>

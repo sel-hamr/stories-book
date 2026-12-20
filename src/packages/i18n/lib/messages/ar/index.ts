@@ -1,0 +1,14 @@
+import type { Messages } from "../en/index";
+import { accountAr } from "./account";
+import { commonAr } from "./common";
+import { landingEndAr } from "./landing-end";
+import { landingStoryAr } from "./landing-story";
+import { landingTrustAr } from "./landing-trust";
+
+export const ar: Messages = {
+  ...commonAr,
+  ...landingStoryAr,
+  ...landingTrustAr,
+  ...landingEndAr,
+  ...accountAr,
+};

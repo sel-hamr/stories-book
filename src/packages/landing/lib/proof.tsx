@@ -7,37 +7,11 @@ import {
   useTransform,
 } from "motion/react";
 import { useEffect, useRef, useState } from "react";
+import { useMessages } from "../../i18n/client";
 import { EASE, Reveal, RevealText, useReducedMotion } from "../../motion-kit/index";
 import { Check, Chevron, CONTAINER, cx, NotchCard, TITLE } from "../../ui/index";
 
 const PROMISE_SECONDS = 7;
-
-const PROMISES = [
-  {
-    promise:
-      "Your child's photo is used once, to draw the Avatar, and deleted as soon as the Avatar is made.",
-    name: "Photo deleted",
-    detail: "Only the illustrated Avatar is kept",
-  },
-  {
-    promise:
-      "Nothing is sent to an illustration provider without your express consent, asked every time you upload a photo.",
-    name: "Consent first",
-    detail: "Each consent is recorded with its date",
-  },
-  {
-    promise:
-      "Your Stories stay private. A Story becomes public only when you publish it, and real names can be swapped for a Pseudonym.",
-    name: "Private by default",
-    detail: "Any reader can report a Public Story",
-  },
-  {
-    promise:
-      "Stories Book follows Moroccan law 09-08 on personal data, with its processing declared to the CNDP.",
-    name: "CNDP and law 09-08",
-    detail: "Delete your Account and its data at any time",
-  },
-];
 
 interface CountUpProps {
   to: number;
@@ -61,6 +35,9 @@ function CountUp({ to, decimals = 0, suffix = "" }: CountUpProps) {
 }
 
 export function Proof() {
+  const { proof } = useMessages();
+  const promises = proof.promises;
+  const count = promises.length;
   const reduced = useReducedMotion();
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -75,13 +52,13 @@ export function Proof() {
     const controls = animate(progress, 1, {
       duration: (1 - progress.get()) * PROMISE_SECONDS,
       ease: "linear",
-      onComplete: () => setIndex((current) => (current + 1) % PROMISES.length),
+      onComplete: () => setIndex((current) => (current + 1) % count),
     });
     return () => controls.stop();
-  }, [index, paused, progress, reduced, inView]);
+  }, [index, paused, progress, reduced, inView, count]);
   const go = (delta: number) =>
-    setIndex((current) => (current + delta + PROMISES.length) % PROMISES.length);
-  const active = PROMISES[index];
+    setIndex((current) => (current + delta + promises.length) % promises.length);
+  const active = promises[index];
   return (
     <section
       ref={sectionRef}
@@ -94,7 +71,7 @@ export function Proof() {
           as="h2"
           id="trust-title"
           className={cx(TITLE, "max-w-[16ch]")}
-          segments={["Their photo stays", { text: "theirs.", muted: true }]}
+          segments={[proof.titleStart, { text: proof.titleMuted, muted: true }]}
         />
         <div className="mt-14 grid gap-3 lg:mt-20 lg:grid-cols-12">
           <Reveal className="relative lg:col-span-8">
@@ -112,14 +89,14 @@ export function Proof() {
               >
                 <AnimatePresence mode="wait" initial={false}>
                   <motion.figure
-                    key={active.name}
+                    key={index}
                     initial={!reduced && { opacity: 0, filter: "blur(14px)", y: 12 }}
                     animate={{ opacity: 1, filter: "blur(0px)", y: 0 }}
                     exit={reduced ? { opacity: 1 } : { opacity: 0, filter: "blur(14px)", y: -12 }}
                     transition={{ duration: 0.7, ease: EASE }}
                     className="flex h-full flex-1 flex-col justify-between gap-12"
                   >
-                    <blockquote className="max-w-[26ch] pr-0 font-display text-[clamp(24px,2.7vw,40px)] leading-[1.16] font-medium tracking-[-0.02em] text-balance sm:pr-24">
+                    <blockquote className="max-w-[26ch] pe-0 font-display text-[clamp(24px,2.7vw,40px)] leading-[1.16] font-medium tracking-[-0.02em] text-balance sm:pe-24">
                       {active.promise}
                     </blockquote>
                     <figcaption className="flex items-center gap-4">
@@ -139,11 +116,11 @@ export function Proof() {
                   </motion.figure>
                 </AnimatePresence>
               </NotchCard>
-              <div className="absolute top-0 right-0 flex h-14 w-[188px] items-center justify-between gap-3">
+              <div className="absolute end-0 top-0 flex h-14 w-[188px] items-center justify-between gap-3">
                 <button
                   type="button"
                   onClick={() => go(-1)}
-                  aria-label="Previous promise"
+                  aria-label={proof.previous}
                   className="grid size-14 place-items-center rounded-full bg-foreground text-background transition-[scale] duration-300 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring active:scale-95"
                 >
                   <Chevron flip />
@@ -151,13 +128,13 @@ export function Proof() {
                 <span className="relative h-1 flex-1 overflow-hidden rounded-full bg-foreground/10">
                   <motion.span
                     style={{ scaleX: reduced ? 1 : progress }}
-                    className="absolute inset-0 origin-left rounded-full bg-foreground"
+                    className="absolute inset-0 origin-left rounded-full bg-foreground rtl:origin-right"
                   />
                 </span>
                 <button
                   type="button"
                   onClick={() => go(1)}
-                  aria-label="Next promise"
+                  aria-label={proof.next}
                   className="grid size-14 place-items-center rounded-full bg-foreground text-background transition-[scale] duration-300 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring active:scale-95"
                 >
                   <Chevron />
@@ -170,17 +147,17 @@ export function Proof() {
               <div className="group relative flex h-full min-h-[220px] flex-col justify-between overflow-hidden rounded-[40px] bg-ink p-7 text-ink-foreground sm:p-8">
                 <span
                   aria-hidden
-                  className="pointer-events-none absolute -top-1/3 -right-1/4 aspect-square w-[90%] rounded-full border border-sun/25 transition-transform duration-[1.2s] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-110"
+                  className="pointer-events-none absolute -end-1/4 -top-1/3 aspect-square w-[90%] rounded-full border border-sun/25 transition-transform duration-[1.2s] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-110"
                 />
                 <span
                   aria-hidden
-                  className="pointer-events-none absolute -top-1/4 -right-[12%] aspect-square w-[60%] rounded-full border border-sun/25 transition-transform duration-[1.2s] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-110"
+                  className="pointer-events-none absolute -end-[12%] -top-1/4 aspect-square w-[60%] rounded-full border border-sun/25 transition-transform duration-[1.2s] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-110"
                 />
                 <p className="relative font-display text-[clamp(56px,6vw,88px)] leading-none font-medium tracking-[-0.04em] text-sun">
                   <CountUp to={0} />
                 </p>
                 <p className="relative max-w-[16rem] text-[15px] leading-snug text-ink-foreground/75">
-                  Children's photos kept after their Avatar is drawn
+                  {proof.photosKept}
                 </p>
               </div>
             </Reveal>
@@ -190,7 +167,7 @@ export function Proof() {
                   <CountUp to={3} />
                 </p>
                 <p className="mt-2 text-[13.5px] leading-snug text-muted-foreground">
-                  Consents, each one recorded
+                  {proof.consents}
                 </p>
               </div>
             </Reveal>
@@ -200,7 +177,7 @@ export function Proof() {
                   <CountUp to={30} />
                 </p>
                 <p className="mt-2 text-[13.5px] leading-snug text-muted-foreground">
-                  Days to purge backups once you delete your Account
+                  {proof.purgeDays}
                 </p>
               </div>
             </Reveal>

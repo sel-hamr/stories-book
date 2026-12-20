@@ -1,4 +1,5 @@
 import { FlowField } from "../../flow-field/index";
+import { useMessages } from "../../i18n/client";
 import { Reveal, RevealText } from "../../motion-kit/index";
 import { CONTAINER, cx, Picture, PillLink } from "../../ui/index";
 
@@ -8,6 +9,7 @@ const SOURCES = {
   mask: "/media/hero-mask.png",
 };
 export function FinalCta() {
+  const { finalCta } = useMessages();
   return (
     <section
       id="start"
@@ -44,20 +46,20 @@ export function FinalCta() {
             as="h2"
             id="start-title"
             className="max-w-[12ch] font-display text-[clamp(48px,7.4vw,124px)] leading-[0.96] font-medium tracking-[-0.04em]"
-            segments={["Tonight's story", { text: "stars them.", muted: true }]}
+            segments={[finalCta.titleStart, { text: finalCta.titleMuted, muted: true }]}
           />
           <Reveal delay={0.15}>
             <p className="mt-6 max-w-[22rem] text-[16px] leading-[1.6] text-pretty text-foreground sm:text-[17px]">
-              Add your child, pick a Theme and read your first Story together, free.
+              {finalCta.lead}
             </p>
           </Reveal>
           <Reveal delay={0.25} className="mt-9 flex flex-wrap items-center gap-4">
-            <PillLink href="#pricing">Create a free story</PillLink>
+            <PillLink href="#pricing">{finalCta.cta}</PillLink>
             <a
               href="#how-it-works"
               className="inline-flex h-14 items-center rounded-full px-5 text-[15px] font-medium transition-colors duration-300 hover:bg-foreground/[0.06] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
             >
-              See how it works
+              {finalCta.secondary}
             </a>
           </Reveal>
         </div>

@@ -1,7 +1,12 @@
 import type { Metadata } from "next";
 import { ResetPasswordPage } from "../../packages/account-pages/index";
+import { getMessages } from "../../packages/i18n/index";
+import { getLocale } from "../../packages/i18n/server";
 
-export const metadata: Metadata = { title: "Choose a new password · Stories Book" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { auth } = getMessages(await getLocale());
+  return { title: `${auth.reset.metaTitle} · Stories Book` };
+}
 
 type Search = Promise<{ token?: string; error?: string }>;
 

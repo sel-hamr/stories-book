@@ -1,6 +1,7 @@
 import { motion, useInView } from "motion/react";
 import { type ReactNode, useRef } from "react";
 import { FlowField } from "../../flow-field/index";
+import { useLocale, useMessages } from "../../i18n/client";
 import { EASE, useIntroStarted, useReducedMotion } from "../../motion-kit/index";
 import { cx, Picture, PillLink } from "../../ui/index";
 
@@ -66,6 +67,7 @@ function Entrance({ children, delay, x = 0, y = 14, className }: EntranceProps) 
 }
 
 function ScrollCue() {
+  const { hero } = useMessages();
   const started = useIntroStarted();
   const reduced = useReducedMotion();
   const ref = useRef<HTMLDivElement>(null);
@@ -80,7 +82,7 @@ function ScrollCue() {
     >
       <motion.a
         href="#story"
-        aria-label="Scroll to the next section"
+        aria-label={hero.scrollCue}
         initial={!reduced && { opacity: 0, y: -6 }}
         animate={started || reduced ? { opacity: 1, y: 0 } : { opacity: 0, y: -6 }}
         transition={{ duration: 1, delay: reduced ? 0 : 1.6, ease: EASE }}
@@ -106,6 +108,10 @@ function ScrollCue() {
 }
 
 export function Hero() {
+  const { hero } = useMessages();
+  const { rtl } = useLocale();
+  // Entrances slide in from the reading start: from the right in Arabic.
+  const fromStart = rtl ? 24 : -24;
   return (
     <>
       <section
@@ -131,6 +137,8 @@ export function Hero() {
         </div>
         <p
           aria-hidden
+          lang="en"
+          dir="ltr"
           data-fade-into
           className="pointer-events-none absolute inset-x-0 bottom-0 z-0 translate-y-[0.16em] text-center font-display text-[16.4vw] leading-[0.8] font-semibold tracking-[-0.045em] whitespace-nowrap text-white mix-blend-overlay select-none"
         >
@@ -142,24 +150,23 @@ export function Hero() {
               id="hero-title"
               className="font-display text-[clamp(44px,5vw,80px)] leading-[0.98] font-medium tracking-[-0.035em]"
             >
-              <Entrance delay={0.35} x={-24} y={0}>
-                Your child is
+              <Entrance delay={0.35} x={fromStart} y={0}>
+                {hero.titleStart}
               </Entrance>{" "}
-              <Entrance delay={0.45} x={-24} y={0} className="pb-[0.08em] italic text-gold">
-                the hero of the story.
+              <Entrance delay={0.45} x={fromStart} y={0} className="pb-[0.08em] italic text-gold">
+                {hero.titleAccent}
               </Entrance>
             </h1>
             <Entrance delay={0.6}>
               <p className="mt-5 max-w-[27rem] text-[16px] leading-[1.55] text-pretty text-foreground">
-                Illustrated stories starring your own children, drawn the way they look, in French,
-                English or Arabic.
+                {hero.lead}
               </p>
             </Entrance>
             <Entrance delay={0.72} className="mt-7">
-              <PillLink href="#start">Create a story</PillLink>
+              <PillLink href="#start">{hero.cta}</PillLink>
             </Entrance>
           </div>
-          <Entrance delay={0.85} x={24} y={0} className="hidden md:block">
+          <Entrance delay={0.85} x={-fromStart} y={0} className="hidden md:block">
             <a
               href="#how-it-works"
               className="group relative block w-[clamp(270px,21vw,316px)] rounded-[28px] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
@@ -175,16 +182,14 @@ export function Hero() {
                     className="origin-[52%_62%] scale-[2.6] object-cover [filter:url(#card-duotone)] transition-transform duration-[1.2s] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[2.8]"
                   />
                   <span className="absolute inset-0 bg-[linear-gradient(to_top,rgb(8_26_19/0.88)_8%,rgb(8_26_19/0.35)_55%,rgb(8_26_19/0.08))]" />
-                  <span className="absolute top-3.5 left-3.5 rounded-full bg-white/14 px-2.5 py-1 text-[12px] font-medium text-white backdrop-blur-md">
-                    Chapter 2
+                  <span className="absolute start-3.5 top-3.5 rounded-full bg-white/14 px-2.5 py-1 text-[12px] font-medium text-white backdrop-blur-md">
+                    {hero.cardChapter}
                   </span>{" "}
                   <span className="absolute inset-x-4 bottom-3.5">
                     <span className="block font-display text-[20px] leading-tight font-medium tracking-[-0.02em] text-white">
-                      Adam and the lantern
+                      {hero.cardTitle}
                     </span>{" "}
-                    <span className="mt-0.5 block text-[13px] text-white/70">
-                      12 illustrated pages, bedtime tone
-                    </span>
+                    <span className="mt-0.5 block text-[13px] text-white/70">{hero.cardMeta}</span>
                   </span>
                 </span>
               </span>

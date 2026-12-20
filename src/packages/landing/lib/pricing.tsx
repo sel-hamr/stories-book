@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 import { FlowField } from "../../flow-field/index";
+import { useMessages } from "../../i18n/client";
 import { EASE, Reveal, RevealText, useReducedMotion } from "../../motion-kit/index";
 import { Check, CONTAINER, cx, LEAD, NotchCard, Picture, PillLink, TITLE } from "../../ui/index";
 
@@ -13,55 +14,11 @@ const PERIODS = ["monthly", "yearly"] as const;
 type Period = (typeof PERIODS)[number];
 
 // Starting values from the spec: an Admin edits Plans without a deploy, so the page says "from".
+// In the same order as `pricing.plans` in the dictionaries.
 const PLANS = [
-  {
-    name: "Free",
-    blurb: "To meet Stories Book with one child.",
-    monthly: 0,
-    yearly: 0,
-    unit: "to start",
-    cta: "Start free",
-    href: "#start",
-    featured: false,
-    features: [
-      "2 welcome Credits, about 2 short Stories",
-      "1 Child Profile",
-      "Every Theme, Style and Tone",
-      "PDF with a watermark",
-    ],
-  },
-  {
-    name: "Pro",
-    blurb: "For a new Story every week.",
-    monthly: 99,
-    yearly: 83,
-    unit: "MAD a month",
-    cta: "Go Pro",
-    href: "#start",
-    featured: true,
-    features: [
-      "8 Credits a month, about 8 Stories",
-      "Up to 4 Child Profiles",
-      "HD illustrations and narration",
-      "Clean PDF, 15% off Printed Books",
-    ],
-  },
-  {
-    name: "Printed Book",
-    blurb: "A real book of any Story, for the shelf.",
-    monthly: 249,
-    yearly: 249,
-    unit: "MAD + delivery",
-    cta: "See how printing works",
-    href: "#faq",
-    featured: false,
-    features: [
-      "Printed and bound in Morocco",
-      "Delivered to your door",
-      "Pay by card, transfer or on delivery",
-      "Several Chapters in one book",
-    ],
-  },
+  { monthly: 0, yearly: 0, href: "#start", featured: false },
+  { monthly: 99, yearly: 83, href: "#start", featured: true },
+  { monthly: 249, yearly: 249, href: "#faq", featured: false },
 ];
 
 /** Rolls to the new amount when the billing period changes. */
@@ -86,6 +43,8 @@ function Price({ value }: { value: number }) {
 }
 
 export function Pricing() {
+  const { pricing } = useMessages();
+  const plans = PLANS.map((look, index) => ({ ...look, ...pricing.plans[index] }));
   const [billing, setBilling] = useState<Period>("yearly");
   const reduced = useReducedMotion();
   return (
@@ -97,19 +56,16 @@ export function Pricing() {
               as="h2"
               id="pricing-title"
               className={cx(TITLE, "max-w-[14ch]")}
-              segments={["Simple plans,", { text: "paid in dirhams", muted: true }]}
+              segments={[pricing.titleStart, { text: pricing.titleMuted, muted: true }]}
             />
             <Reveal delay={0.1}>
-              <p className={cx(LEAD, "mt-6 max-w-[26rem]")}>
-                Start free, go Pro when bedtime asks for a new Story every week. Prices are starting
-                prices in MAD and may change.
-              </p>
+              <p className={cx(LEAD, "mt-6 max-w-[26rem]")}>{pricing.lead}</p>
             </Reveal>
           </div>
           <Reveal delay={0.15}>
             <div
               role="group"
-              aria-label="Billing period"
+              aria-label={pricing.period}
               className="flex rounded-full bg-muted p-1.5"
             >
               {PERIODS.map((period) => (
@@ -133,13 +89,13 @@ export function Pricing() {
                     />
                   ) : null}
                   <span className="relative">
-                    {period === "monthly" ? "Monthly" : "Yearly"}
+                    {period === "monthly" ? pricing.monthly : pricing.yearly}
                     {period === "yearly" ? (
                       <>
-                        <span aria-hidden className="ml-2 text-muted-foreground">
+                        <span aria-hidden dir="ltr" className="ms-2 text-muted-foreground">
                           -17%
                         </span>
-                        <span className="sr-only">, save 17%</span>
+                        <span className="sr-only">{pricing.save}</span>
                       </>
                     ) : null}
                   </span>
@@ -149,7 +105,7 @@ export function Pricing() {
           </Reveal>
         </div>
         <div className="mt-14 grid gap-3 lg:mt-20 lg:grid-cols-3">
-          {PLANS.map((plan, index) => {
+          {plans.map((plan, index) => {
             const price = billing === "monthly" ? plan.monthly : plan.yearly;
             const featured = plan.featured;
             return (
@@ -210,7 +166,7 @@ export function Pricing() {
                               featured ? "text-white/70" : "text-muted-foreground",
                             )}
                           >
-                            Starting at
+                            {pricing.startingAt}
                           </span>
                         ) : null}
                         <span className="font-display text-[clamp(52px,5vw,68px)] leading-none font-medium tracking-[-0.04em]">
@@ -223,7 +179,7 @@ export function Pricing() {
                           )}
                         >
                           {plan.unit}
-                          {plan.featured && billing === "yearly" ? ", 990 MAD billed yearly" : ""}
+                          {plan.featured && billing === "yearly" ? pricing.billedYearly : ""}
                         </span>
                       </p>
                       <ul className="mt-10 flex flex-col gap-3">
@@ -258,8 +214,8 @@ export function Pricing() {
                     </div>
                   </NotchCard>
                   {plan.featured ? (
-                    <span className="absolute top-0 right-0 flex h-[50px] w-[142px] items-center justify-center rounded-full bg-sun text-[13px] font-medium text-[#14342a]">
-                      Most loved
+                    <span className="absolute end-0 top-0 flex h-[50px] w-[142px] items-center justify-center rounded-full bg-sun text-[13px] font-medium text-[#14342a]">
+                      {pricing.mostLoved}
                     </span>
                   ) : null}
                 </div>

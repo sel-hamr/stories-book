@@ -1,22 +1,24 @@
 "use client";
 
+import { useMessages } from "../../i18n/client";
 import { AuthShell, TextLink } from "./auth-shell";
 
 export function VerifyEmailPage({ email }: { email?: string }) {
+  const text = useMessages().auth.verify;
   return (
     <AuthShell
-      title="Check your"
-      accent="inbox."
+      title={text.title}
+      accent={text.accent}
       lead={
         <>
-          We sent a link to <strong className="text-foreground">{email || "your email"}</strong>.
-          Open it to verify your email and you are in. The link works for one hour.
+          {text.sentTo}{" "}
+          <strong className="text-foreground">{email ? <bdi>{email}</bdi> : text.yourEmail}</strong>
+          . {text.leadEnd}
         </>
       }
       footer={
         <>
-          No email? Check your spam folder, or <TextLink href="/sign-in">sign in</TextLink> to get a
-          new link.
+          {text.noEmail} <TextLink href="/sign-in">{text.signIn}</TextLink> {text.newLink}
         </>
       }
     >

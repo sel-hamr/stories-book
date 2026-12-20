@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { useMessages } from "../../i18n/client";
 import { cx } from "../../ui/index";
 
 const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring";
@@ -34,7 +35,9 @@ export function Field({
         minLength={minLength}
         defaultValue={defaultValue}
         aria-describedby={hintId}
-        className="mt-2 block h-12 w-full rounded-2xl border border-foreground/15 bg-background px-4 text-[16px] text-foreground transition-[border-color,box-shadow] duration-300 outline-none placeholder:text-muted-foreground focus:border-ring focus:shadow-[0_0_0_3px_color-mix(in_srgb,var(--ring)_18%,transparent)]"
+        // Addresses and passwords are Latin text: keep them left to right, aligned with the label.
+        dir={type === "text" ? undefined : "ltr"}
+        className="rtl:text-right mt-2 block h-12 w-full rounded-2xl border border-foreground/15 bg-background px-4 text-[16px] text-foreground transition-[border-color,box-shadow] duration-300 outline-none placeholder:text-muted-foreground focus:border-ring focus:shadow-[0_0_0_3px_color-mix(in_srgb,var(--ring)_18%,transparent)]"
       />
       {hint && (
         <span id={hintId} className="mt-1.5 block text-[13px] text-muted-foreground">
@@ -51,6 +54,7 @@ const BUTTON = cx(
 );
 
 export function SubmitButton({ busy, children }: { busy: boolean; children: ReactNode }) {
+  const { auth } = useMessages();
   return (
     <button
       type="submit"
@@ -61,7 +65,7 @@ export function SubmitButton({ busy, children }: { busy: boolean; children: Reac
         "bg-forest text-[#f8f4ec] hover:bg-forest/85 dark:bg-sun dark:text-[#14342a] dark:hover:bg-sun/85",
       )}
     >
-      {busy ? "One moment…" : children}
+      {busy ? auth.busy : children}
     </button>
   );
 }
@@ -105,10 +109,11 @@ export function FormMessage({ tone, children }: { tone: "error" | "info"; childr
 }
 
 export function Divider() {
+  const { auth } = useMessages();
   return (
     <div className="my-6 flex items-center gap-4 text-[13px] text-muted-foreground" aria-hidden>
       <span className="h-px flex-1 bg-foreground/12" />
-      or
+      {auth.or}
       <span className="h-px flex-1 bg-foreground/12" />
     </div>
   );
