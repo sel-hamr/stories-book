@@ -1,23 +1,14 @@
-import { motion, useInView } from "motion/react";
-import { type ReactNode, useRef } from "react";
+import { AnimatePresence, motion, useInView } from "motion/react";
+import { type ReactNode, useRef, useState } from "react";
 import { FlowField } from "../../flow-field/index";
 import { useLocale, useMessages } from "../../i18n/client";
+import { format } from "../../i18n/index";
 import { EASE, useIntroStarted, useReducedMotion } from "../../motion-kit/index";
-import { cx, Picture, PillLink } from "../../ui/index";
-
-const SOURCES = {
-  light: "/media/hero-light.jpg",
-  dark: "/media/hero-dark.jpg",
-  mask: "/media/hero-mask.png",
-};
-function HeroImage({ sizes, className }: { sizes: string; className?: string }) {
-  return (
-    <>
-      <Picture name="hero-light" sizes={sizes} className={cx("dark:hidden", className)} />
-      <Picture name="hero-dark" sizes={sizes} className={cx("hidden dark:block", className)} />
-    </>
-  );
-}
+import { cx, PillLink } from "../../ui/index";
+import { CardStack } from "./card-stack";
+import { useCardStack } from "./card-stack-state";
+import { STORY_IMAGES, storySources, useStoryRotation } from "./hero-rotation";
+import { StoryCard, StoryDots, StoryImage } from "./hero-stories";
 
 /** The oversized name behind the subject; letters surface one by one. */
 function Wordmark({ text }: { text: string }) {
@@ -108,32 +99,52 @@ function ScrollCue() {
 }
 
 export function Hero() {
-  const { hero } = useMessages();
+  const { common, hero } = useMessages();
   const { rtl } = useLocale();
+  const started = useIntroStarted();
+  const reduced = useReducedMotion();
+  const sectionRef = useRef<HTMLElement>(null);
+  const visible = useInView(sectionRef);
+  const count = STORY_IMAGES.length;
+  const stack = useCardStack(count);
+  const auto = started && !reduced;
+  const rotation = useStoryRotation({ stack, auto, visible });
+  const index = stack.active;
+  // Only a change the visitor asked for is announced; the automatic rotation stays quiet.
+  const [announce, setAnnounce] = useState("");
+  const select = (next: number) => {
+    stack.select(next);
+    setAnnounce(
+      format(hero.storyAnnounce, { title: hero.stories[next].title, index: next + 1, count }),
+    );
+  };
   // Entrances slide in from the reading start: from the right in Arabic.
   const fromStart = rtl ? 24 : -24;
   return (
     <>
       <section
+        ref={sectionRef}
         aria-labelledby="hero-title"
         className="group/hero relative isolate flex h-[calc(100svh-72px)] max-h-[64vw] min-h-[600px] flex-col overflow-hidden rounded-b-[32px] bg-muted max-sm:max-h-none sm:rounded-b-[44px]"
       >
-        <svg aria-hidden className="absolute size-0">
-          <filter id="card-duotone" colorInterpolationFilters="sRGB">
-            <feColorMatrix
-              type="matrix"
-              values="0.3 0.59 0.11 0 0 0.3 0.59 0.11 0 0 0.3 0.59 0.11 0 0 0 0 0 1 0"
-            />
-            <feComponentTransfer>
-              <feFuncR type="table" tableValues="0.04 0.36 1" />
-              <feFuncG type="table" tableValues="0.11 0.3 0.83" />
-              <feFuncB type="table" tableValues="0.08 0.16 0.46" />
-            </feComponentTransfer>
-          </filter>
-        </svg>
-        <FlowField sources={SOURCES} className="-z-10" />
+        <FlowField sources={storySources(index)} next={storySources(index + 1)} className="-z-10" />
         <div className="absolute inset-0 -z-20 opacity-0 group-has-[[data-failed]]/hero:opacity-100">
-          <HeroImage sizes="(max-width: 1440px) 100vw, 1440px" className="object-cover" />
+          <AnimatePresence initial={false}>
+            <motion.div
+              key={index}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: reduced ? 0 : 1.2, ease: EASE }}
+              className="absolute inset-0"
+            >
+              <StoryImage
+                index={index}
+                sizes="(max-width: 1440px) 100vw, 1440px"
+                className="object-cover"
+              />
+            </motion.div>
+          </AnimatePresence>
         </div>
         <p
           aria-hidden
@@ -167,34 +178,30 @@ export function Hero() {
             </Entrance>
           </div>
           <Entrance delay={0.85} x={-fromStart} y={0} className="hidden md:block">
-            <a
-              href="#how-it-works"
-              className="group relative block w-[clamp(270px,21vw,316px)] rounded-[28px] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
-            >
-              <span
-                aria-hidden
-                className="absolute inset-x-[8%] -bottom-[14px] h-10 rounded-b-[24px] bg-[#e8dfcc] transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-y-1 dark:bg-[#0a1a14]"
+            <div {...rotation.holdProps} className="w-[clamp(220px,18vw,280px)]">
+              <CardStack
+                count={count}
+                stack={stack}
+                renderCard={(at, caption) => <StoryCard index={at} caption={caption} />}
+                dragLabel={common.drag}
+                tilt={rtl ? 4 : -4}
+                aspectClassName="aspect-[4/5]"
               />
-              <span className="relative block rounded-[28px] bg-[#fffdf8] p-[5px] shadow-[0_24px_48px_-28px_rgb(20_52_42/0.45)] dark:bg-[#163329] dark:shadow-[0_24px_48px_-28px_rgb(0_0_0/0.9)]">
-                <span className="relative block aspect-[16/10] overflow-hidden rounded-[23px] bg-[#0b1d16]">
-                  <HeroImage
-                    sizes="480px"
-                    className="origin-[52%_62%] scale-[2.6] object-cover [filter:url(#card-duotone)] transition-transform duration-[1.2s] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[2.8]"
-                  />
-                  <span className="absolute inset-0 bg-[linear-gradient(to_top,rgb(8_26_19/0.88)_8%,rgb(8_26_19/0.35)_55%,rgb(8_26_19/0.08))]" />
-                  <span className="absolute start-3.5 top-3.5 rounded-full bg-white/14 px-2.5 py-1 text-[12px] font-medium text-white backdrop-blur-md">
-                    {hero.cardChapter}
-                  </span>{" "}
-                  <span className="absolute inset-x-4 bottom-3.5">
-                    <span className="block font-display text-[20px] leading-tight font-medium tracking-[-0.02em] text-white">
-                      {hero.cardTitle}
-                    </span>{" "}
-                    <span className="mt-0.5 block text-[13px] text-white/70">{hero.cardMeta}</span>
-                  </span>
-                </span>
-              </span>
-            </a>
+              <StoryDots
+                titles={hero.stories.map((item) => item.title)}
+                index={index}
+                progress={rotation.progress}
+                auto={auto}
+                label={hero.storiesLabel}
+                showStory={hero.showStory}
+                onSelect={select}
+                className="mt-8 justify-center text-foreground/70"
+              />
+            </div>
           </Entrance>
+          <p aria-live="polite" className="sr-only">
+            {announce}
+          </p>
         </div>
       </section>
       <ScrollCue />

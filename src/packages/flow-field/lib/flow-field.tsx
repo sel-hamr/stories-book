@@ -13,7 +13,10 @@ function defaultFit(): Fit {
 }
 
 interface FlowFieldProps {
+  /** May change after mount: the field then dissolves into the new image once it has loaded. */
   sources: Sources;
+  /** The image likely to be shown next, loaded ahead so the change starts without a wait. */
+  next?: Sources;
   /** Crop of the image. Defaults to a centred cover that backs off on portrait screens. */
   fit?: Fit;
   /** Play the opening smear and start the page's entrance. Otherwise load when nearly in view. */
@@ -26,29 +29,30 @@ interface FlowFieldProps {
  * into its floor colour. When WebGL is unavailable the element gets `data-failed`, so a parent
  * can show a plain image with `group-has-[[data-failed]]`.
  */
-export function FlowField({ sources, fit, intro = true, className }: FlowFieldProps) {
+export function FlowField({ sources, next, fit, intro = true, className }: FlowFieldProps) {
   const host = useRef<HTMLDivElement>(null);
   const renderer = useRef<Renderer | null>(null);
   const reduced = useReducedMotion();
   const { mode } = useColorMode();
   const [failed, setFailed] = useState(false);
-  // Only the values from mount matter: the effect below runs once and setters handle changes.
-  const initial = useRef({ sources, fit, intro, reduced });
+  // The effect below runs once; setters handle later changes, and `initial` follows the latest
+  // values so a renderer mounted late (when scrolled near) starts from them.
+  const initial = useRef({ sources, next, fit, intro, reduced });
 
   useEffect(() => {
     const element = host.current;
     if (!element) return;
-    const { sources, fit, intro, reduced } = initial.current;
+    const { fit, intro } = initial.current;
 
     const mount = () => {
       const canvas = document.createElement("canvas");
       canvas.className = "absolute inset-0 size-full";
       element.appendChild(canvas);
       const created = createRenderer(canvas, {
-        sources,
+        sources: initial.current.sources,
         dark: document.documentElement.classList.contains("dark"),
         fit: fit ?? defaultFit(),
-        reducedMotion: reduced,
+        reducedMotion: initial.current.reduced,
         intro,
       });
       renderer.current = created;
@@ -63,6 +67,8 @@ export function FlowField({ sources, fit, intro = true, className }: FlowFieldPr
 
       created.ready.then(
         () => {
+          created.setSources(initial.current.sources);
+          created.preload(initial.current.next ?? null);
           if (!intro) return;
           created.startIntro(performance.now());
           startIntro();
@@ -133,6 +139,24 @@ export function FlowField({ sources, fit, intro = true, className }: FlowFieldPr
   useEffect(() => {
     renderer.current?.setDark(mode === "dark");
   }, [mode]);
+
+  // Compare by URL so callers may pass fresh objects each render.
+  const { light, dark, mask } = sources;
+  const { light: nextLight, dark: nextDark, mask: nextMask } = next ?? {};
+  useEffect(() => {
+    const current = { light, dark, mask };
+    initial.current.sources = current;
+    renderer.current?.setSources(current);
+  }, [light, dark, mask]);
+
+  useEffect(() => {
+    const ahead =
+      nextLight && nextDark && nextMask
+        ? { light: nextLight, dark: nextDark, mask: nextMask }
+        : null;
+    initial.current.next = ahead ?? undefined;
+    renderer.current?.preload(ahead);
+  }, [nextLight, nextDark, nextMask]);
 
   return (
     <div

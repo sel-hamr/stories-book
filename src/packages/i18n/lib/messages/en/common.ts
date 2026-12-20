@@ -26,9 +26,36 @@ export const commonEn = {
     titleAccent: "the hero of the story.",
     lead: "Illustrated stories starring your own children, drawn the way they look, in French, English or Arabic.",
     cta: "Create a story",
-    cardChapter: "Chapter 2",
-    cardTitle: "Adam and the lantern",
-    cardMeta: "12 illustrated pages, bedtime tone",
+    storiesLabel: "Sample Stories",
+    showStory: "Show {title}",
+    storyAnnounce: "{title}, Story {index} of {count}",
+    stories: [
+      {
+        chapter: "Chapter 2",
+        title: "Adam and the lantern",
+        meta: "12 illustrated pages, bedtime tone",
+      },
+      {
+        chapter: "Chapter 1",
+        title: "Yasmine and the fallen star",
+        meta: "16 illustrated pages, adventure tone",
+      },
+      {
+        chapter: "Chapter 4",
+        title: "Salma and the talking dog",
+        meta: "8 illustrated pages, funny tone",
+      },
+      {
+        chapter: "Chapter 3",
+        title: "Ilyas and the secret map",
+        meta: "12 illustrated pages, adventure tone",
+      },
+      {
+        chapter: "Chapter 1",
+        title: "Noah and the sleepy moon",
+        meta: "8 illustrated pages, bedtime tone",
+      },
+    ],
     scrollCue: "Scroll to the next section",
   },
 };

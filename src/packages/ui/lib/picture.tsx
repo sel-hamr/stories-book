@@ -3,8 +3,6 @@ const DEFAULT_WIDTHS = [256, 384, 640, 750, 828, 1080, 1200];
 const FULL_BLEED_WIDTHS = [384, 640, 750, 828, 1080, 1200, 1920];
 const THUMBNAIL_WIDTHS = [128, 256, 384];
 const WIDTHS: Record<string, number[]> = {
-  "hero-light": FULL_BLEED_WIDTHS,
-  "hero-dark": FULL_BLEED_WIDTHS,
   storybook: FULL_BLEED_WIDTHS,
   "pill-lantern": THUMBNAIL_WIDTHS,
   "pill-stars": THUMBNAIL_WIDTHS,
@@ -18,11 +16,14 @@ interface PictureProps {
   alt?: string;
   className?: string;
   draggable?: boolean;
+  /** CSS object-position of the crop. */
+  position?: string;
 }
 
 /** A responsive image that fills its positioned parent. */
-export function Picture({ name, sizes, alt = "", className, draggable }: PictureProps) {
-  const widths = WIDTHS[name] ?? DEFAULT_WIDTHS;
+export function Picture({ name, sizes, alt = "", className, draggable, position }: PictureProps) {
+  // Every hero image (`hero-light`, `hero-lamp-dark`, ...) is full bleed.
+  const widths = WIDTHS[name] ?? (name.startsWith("hero-") ? FULL_BLEED_WIDTHS : DEFAULT_WIDTHS);
   return (
     <img
       loading="lazy"
@@ -39,6 +40,7 @@ export function Picture({ name, sizes, alt = "", className, draggable }: Picture
         width: "100%",
         height: "100%",
         color: "transparent",
+        objectPosition: position,
       }}
     />
   );

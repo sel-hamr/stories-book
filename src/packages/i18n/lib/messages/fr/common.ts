@@ -28,9 +28,36 @@ export const commonFr: Pick<Messages, "common" | "nav" | "hero"> = {
     titleAccent: "le héros de l'histoire.",
     lead: "Des histoires illustrées dont vos enfants sont les héros, dessinés tels qu'ils sont, en français, en anglais ou en arabe.",
     cta: "Créer une histoire",
-    cardChapter: "Chapitre 2",
-    cardTitle: "Adam et la lanterne",
-    cardMeta: "12 pages illustrées, ton du coucher",
+    storiesLabel: "Exemples d'Histoires",
+    showStory: "Afficher {title}",
+    storyAnnounce: "{title}, Histoire {index} sur {count}",
+    stories: [
+      {
+        chapter: "Chapitre 2",
+        title: "Adam et la lanterne",
+        meta: "12 pages illustrées, ton du coucher",
+      },
+      {
+        chapter: "Chapitre 1",
+        title: "Yasmine et l'étoile tombée",
+        meta: "16 pages illustrées, ton aventure",
+      },
+      {
+        chapter: "Chapitre 4",
+        title: "Salma et le chien qui parle",
+        meta: "8 pages illustrées, ton drôle",
+      },
+      {
+        chapter: "Chapitre 3",
+        title: "Ilyas et la carte secrète",
+        meta: "12 pages illustrées, ton aventure",
+      },
+      {
+        chapter: "Chapitre 1",
+        title: "Noah et la lune endormie",
+        meta: "8 pages illustrées, ton du coucher",
+      },
+    ],
     scrollCue: "Aller à la section suivante",
   },
 };

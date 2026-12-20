@@ -27,7 +27,9 @@ function uploadStrip(gl: WebGL2RenderingContext, texture: WebGLTexture, data: Ui
   smoothClamp(gl);
 }
 
-/** The textures of both modes. `onChange` runs after each one arrives. */
+export type Images = ReturnType<typeof createImages>;
+
+/** The textures of both modes of one image. Each mode loads on first request; `onChange` runs after each one arrives. */
 export function createImages(gl: WebGL2RenderingContext, sources: Sources, onChange: () => void) {
   const create = () => ({
     texture: gl.createTexture(),
@@ -46,20 +48,28 @@ export function createImages(gl: WebGL2RenderingContext, sources: Sources, onCha
   uploadStrip(gl, dark.floor, new Uint8Array(1024).fill(20));
 
   const maskImage = new Image();
-  maskImage.onload = () => {
-    if (destroyed) return;
-    upload(gl, mask, gl.RGBA, maskImage);
-    onChange();
-  };
+  const maskLoaded = new Promise<void>((resolve) => {
+    maskImage.onload = () => {
+      if (destroyed) return;
+      upload(gl, mask, gl.RGBA, maskImage);
+      onChange();
+      resolve();
+    };
+    // Without its mask the image still shows, just with no dithered cells.
+    maskImage.onerror = () => resolve();
+  });
   maskImage.src = sources.mask;
+  const loads: Partial<Record<Mode, Promise<void>>> = {};
 
   return {
+    sources,
     light,
     dark,
     mask,
     size,
+    maskLoaded,
     load(mode: Mode) {
-      return new Promise<void>((resolve, reject) => {
+      loads[mode] ??= new Promise<void>((resolve, reject) => {
         const image = new Image();
         image.decoding = "async";
         const use = () => {
@@ -80,6 +90,7 @@ export function createImages(gl: WebGL2RenderingContext, sources: Sources, onCha
         image.onerror = () => reject(new Error(`Could not load ${sources[mode]}`));
         image.src = sources[mode];
       });
+      return loads[mode];
     },
     destroy() {
       destroyed = true;

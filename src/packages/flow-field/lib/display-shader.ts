@@ -1,4 +1,7 @@
-/** Draws the image: smeared along the flow, dithered over the mask, fading into its own floor colour. */
+/**
+ * Draws the image: smeared along the flow, dithered over the mask, fading into its own floor colour.
+ * While `uBlend` < 1 the previous image (`uFrom*`) dissolves into the current one through soft noise.
+ */
 export const DISPLAY_FRAGMENT = `#version 300 es
 precision highp float;
 out vec4 outColor;
@@ -21,6 +24,15 @@ uniform sampler2D uFloorLight;
 uniform sampler2D uFloorDark;
 uniform vec2 uFade;
 uniform sampler2D uMask;
+uniform sampler2D uFromLight;
+uniform sampler2D uFromDark;
+uniform sampler2D uFromFloorLight;
+uniform sampler2D uFromFloorDark;
+uniform sampler2D uFromMask;
+uniform vec2 uFromImageSize;
+uniform vec3 uFromTopLight;
+uniform vec3 uFromTopDark;
+uniform float uBlend;
 uniform float uTime;
 uniform vec2 uPointer;
 uniform float uPointerActive;
@@ -49,10 +61,10 @@ float noise(vec2 x) {
   return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
 }
 
-vec2 coverUv(vec2 p) {
+vec2 coverUv(vec2 p, vec2 imageSize) {
   vec2 uv = p / uSize;
   float sa = uSize.x / uSize.y;
-  float ia = uImageSize.x / uImageSize.y;
+  float ia = imageSize.x / imageSize.y;
   vec2 scale = sa > ia ? vec2(1.0, ia / sa) : vec2(sa / ia, 1.0);
   vec2 window = scale / (uZoom * (1.0 + 0.06 * (1.0 - uIntro)));
   vec2 center = vec2(
@@ -62,17 +74,34 @@ vec2 coverUv(vec2 p) {
   return center + (uv - 0.5) * window + uParallax * min(window, vec2(1.0));
 }
 
-vec3 sampleImage(vec2 p) {
-  vec2 uv = coverUv(p);
+vec3 sampleScene(vec2 p, vec2 imageSize, sampler2D lightImage, sampler2D darkImage, vec3 topLight, vec3 topDark) {
+  vec2 uv = coverUv(p, imageSize);
   vec2 safe = clamp(uv, vec2(0.001), vec2(0.999));
-  vec3 light = textureLod(uLight, safe, 0.0).rgb;
-  vec3 dark = textureLod(uDark, safe, 0.0).rgb;
+  vec3 light = textureLod(lightImage, safe, 0.0).rgb;
+  vec3 dark = textureLod(darkImage, safe, 0.0).rgb;
   vec3 color = mix(light, dark, uMix);
   float above = smoothstep(0.03, -0.06, uv.y);
   if (above > 0.0) {
-    vec3 top = mix(uTopLight, uTopDark, uMix);
+    vec3 top = mix(topLight, topDark, uMix);
     float grain = (hash(floor(p * uDpr) + 0.5) - 0.5) * mix(0.022, 0.012, uMix);
     color = mix(color, top + grain, above);
+  }
+  return color;
+}
+
+/** How much of the current image shows at p: 0 before the change, 1 after, a soft noisy front between. */
+float reveal(vec2 p) {
+  if (uBlend >= 1.0) return 1.0;
+  float n = noise(p * 0.0045) * 0.65 + noise(p * 0.019 + 3.1) * 0.35;
+  float front = uBlend * 1.5 - 0.25;
+  return smoothstep(n - 0.25, n + 0.25, front);
+}
+
+vec3 sampleImage(vec2 p) {
+  vec3 color = sampleScene(p, uImageSize, uLight, uDark, uTopLight, uTopDark);
+  if (uBlend < 1.0) {
+    vec3 from = sampleScene(p, uFromImageSize, uFromLight, uFromDark, uFromTopLight, uFromTopDark);
+    color = mix(from, color, reveal(p));
   }
   return color;
 }
@@ -151,7 +180,11 @@ void main() {
   vec2 cid = floor(grid / cell);
   vec2 f = fract(grid / cell) - 0.5;
   vec2 center = (cid + 0.5) * cell - uDepth;
-  float mask = textureLod(uMask, clamp(coverUv(center), 0.0, 1.0), 0.0).r;
+  float mask = textureLod(uMask, clamp(coverUv(center, uImageSize), 0.0, 1.0), 0.0).r;
+  if (uBlend < 1.0) {
+    float fromMask = textureLod(uFromMask, clamp(coverUv(center, uFromImageSize), 0.0, 1.0), 0.0).r;
+    mask = mix(fromMask, mask, reveal(center));
+  }
   if (mask > 0.01) {
     vec2 at = center - shift;
     vec3 src = (sampleImage(at + vec2(-1.75, -1.75)) + sampleImage(at + vec2(1.75, 1.75))) * 0.5;
@@ -191,12 +224,21 @@ void main() {
 
   float fade = smoothstep(uFade.x, uFade.y, p.y);
   if (fade > 0.0) {
-    float u = clamp(coverUv(p).x, 0.0, 1.0);
+    float u = clamp(coverUv(p, uImageSize).x, 0.0, 1.0);
     vec3 floorColor = mix(
       textureLod(uFloorLight, vec2(u, 0.5), 0.0).rgb,
       textureLod(uFloorDark, vec2(u, 0.5), 0.0).rgb,
       uMix
     );
+    if (uBlend < 1.0) {
+      float v = clamp(coverUv(p, uFromImageSize).x, 0.0, 1.0);
+      vec3 fromFloor = mix(
+        textureLod(uFromFloorLight, vec2(v, 0.5), 0.0).rgb,
+        textureLod(uFromFloorDark, vec2(v, 0.5), 0.0).rgb,
+        uMix
+      );
+      floorColor = mix(fromFloor, floorColor, reveal(p));
+    }
     color = mix(color, floorColor, fade * fade * (3.0 - 2.0 * fade));
   }
 

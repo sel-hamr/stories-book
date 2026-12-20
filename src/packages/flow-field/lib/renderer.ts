@@ -1,7 +1,8 @@
 import { DISPLAY_FRAGMENT } from "./display-shader";
 import { bindTexture, compile, link } from "./gl";
-import { createImages, type Mode, type Sources } from "./images";
+import type { Images, Mode, Sources } from "./images";
 import { createPointer, type Size } from "./pointer";
+import { createScenes } from "./scenes";
 import { createSimulation } from "./simulation";
 import { QUAD_VERTEX } from "./simulation-shaders";
 
@@ -62,7 +63,16 @@ export function createRenderer(canvas: HTMLCanvasElement, options: RendererOptio
   const mix = { value: Number(options.dark), from: 0, to: Number(options.dark), at: -1 };
 
   const pointer = createPointer(canvas, size);
-  const images = createImages(gl, options.sources, () => redrawIfStill());
+  let ownMode: Mode = options.dark ? "dark" : "light";
+  const scenes = createScenes(gl, options.sources, {
+    mode: () => ownMode,
+    instant: () => reducedMotion,
+    onChange: () => {
+      redrawIfStill();
+      if (scenes.previous) play();
+    },
+    onSettled: () => scheduleOtherMode(),
+  });
 
   /** Progress of a light/dark change. `swap` peaks halfway and adds the smear. */
   const modeChange = (now: number) => {
@@ -81,6 +91,21 @@ export function createRenderer(canvas: HTMLCanvasElement, options: RendererOptio
     return Math.min(1, Math.max(0, (now - introAt) / INTRO_MS));
   };
 
+  /** Binds light, dark and light floor to three units from `unit`. Until a mode has loaded, the other stands in for it. */
+  const bindImages = (
+    images: Images,
+    unit: number,
+    at: Record<"light" | "dark" | "floorLight", WebGLUniformLocation | null>,
+  ) => {
+    const { light, dark } = images;
+    bindTexture(gl, unit, light.loaded ? light.texture : dark.texture);
+    bindTexture(gl, unit + 1, dark.loaded ? dark.texture : light.texture);
+    bindTexture(gl, unit + 2, light.floor);
+    gl.uniform1i(at.light, unit);
+    gl.uniform1i(at.dark, unit + 1);
+    gl.uniform1i(at.floorLight, unit + 2);
+  };
+
   const paint = (now: number) => {
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, canvas.width, canvas.height);
@@ -92,23 +117,28 @@ export function createRenderer(canvas: HTMLCanvasElement, options: RendererOptio
     }
     const { value, swap } = modeChange(now);
     mix.value = value;
-    const { light, dark } = images;
+    const change = scenes.progress(now);
+    const images = scenes.current;
+    const from = scenes.previous ?? images;
     const { parallax, state } = pointer;
     const u = display.uniforms;
     gl.useProgram(display.program);
-    // Until the second mode has loaded, the first one stands in for it.
-    bindTexture(gl, 0, light.loaded ? light.texture : dark.texture);
-    bindTexture(gl, 1, dark.loaded ? dark.texture : light.texture);
-    bindTexture(gl, 2, flow);
-    bindTexture(gl, 3, light.floor);
-    bindTexture(gl, 4, dark.floor);
+    bindImages(images, 0, { light: u.uLight, dark: u.uDark, floorLight: u.uFloorLight });
+    bindImages(from, 6, { light: u.uFromLight, dark: u.uFromDark, floorLight: u.uFromFloorLight });
+    bindTexture(gl, 3, flow);
+    bindTexture(gl, 4, images.dark.floor);
     bindTexture(gl, 5, images.mask);
-    gl.uniform1i(u.uLight, 0);
-    gl.uniform1i(u.uDark, 1);
-    gl.uniform1i(u.uFlow, 2);
-    gl.uniform1i(u.uFloorLight, 3);
+    bindTexture(gl, 9, from.dark.floor);
+    bindTexture(gl, 10, from.mask);
+    gl.uniform1i(u.uFlow, 3);
     gl.uniform1i(u.uFloorDark, 4);
     gl.uniform1i(u.uMask, 5);
+    gl.uniform1i(u.uFromFloorDark, 9);
+    gl.uniform1i(u.uFromMask, 10);
+    gl.uniform2f(u.uFromImageSize, from.size.width, from.size.height);
+    gl.uniform3fv(u.uFromTopLight, from.light.top);
+    gl.uniform3fv(u.uFromTopDark, from.dark.top);
+    gl.uniform1f(u.uBlend, change.blend);
     gl.uniform1f(u.uTime, time);
     gl.uniform2f(u.uPointer, state.x, state.y);
     gl.uniform1f(u.uPointerActive, state.presence);
@@ -123,9 +153,9 @@ export function createRenderer(canvas: HTMLCanvasElement, options: RendererOptio
     gl.uniform2f(u.uParallax, parallax.x, parallax.y);
     gl.uniform1f(u.uIntro, introProgress(now));
     gl.uniform1f(u.uMix, value);
-    gl.uniform1f(u.uSwap, swap);
-    gl.uniform3f(u.uTopLight, light.top[0], light.top[1], light.top[2]);
-    gl.uniform3f(u.uTopDark, dark.top[0], dark.top[1], dark.top[2]);
+    gl.uniform1f(u.uSwap, Math.max(swap, change.swap));
+    gl.uniform3fv(u.uTopLight, images.light.top);
+    gl.uniform3fv(u.uTopDark, images.dark.top);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   };
 
@@ -144,12 +174,15 @@ export function createRenderer(canvas: HTMLCanvasElement, options: RendererOptio
   };
   const loop = (now: number) => {
     request = requestAnimationFrame(loop);
+    // Reduced motion only runs the loop to finish an image change, then stops.
+    if (reducedMotion && !scenes.previous) pause();
     const dt = Math.min((now - lastFrame) / 1000, 1 / 30);
     lastFrame = now;
     render(dt);
   };
   const play = () => {
-    if (running || reducedMotion || !ready || !onScreen || !pageVisible || destroyed) return;
+    if (running || !ready || !onScreen || !pageVisible || destroyed) return;
+    if (reducedMotion && !scenes.previous) return;
     running = true;
     lastFrame = performance.now();
     request = requestAnimationFrame(loop);
@@ -189,29 +222,30 @@ export function createRenderer(canvas: HTMLCanvasElement, options: RendererOptio
   resize();
 
   // Load the current mode first; the other one waits for an idle moment or a switch.
-  const first: Mode = options.dark ? "dark" : "light";
-  const second: Mode = options.dark ? "light" : "dark";
-  let secondRequested = false;
-  const loadSecond = () => {
-    if (secondRequested || destroyed) return;
-    secondRequested = true;
-    images.load(second).catch(() => undefined);
+  let idle = 0;
+  const scheduleOtherMode = () => {
+    if (destroyed || idle) return;
+    const load = () => {
+      idle = 0;
+      if (!destroyed) scenes.current.load(ownMode === "dark" ? "light" : "dark").catch(() => {});
+    };
+    idle =
+      typeof window.requestIdleCallback === "function"
+        ? window.requestIdleCallback(load, { timeout: 4000 })
+        : window.setTimeout(load, 2500);
   };
 
   return {
-    ready: images.load(first).then(() => {
+    ready: scenes.ready().then(() => {
       if (destroyed) return;
       ready = true;
       render(0);
       play();
-      if (typeof window.requestIdleCallback === "function") {
-        window.requestIdleCallback(loadSecond, { timeout: 4000 });
-      } else {
-        window.setTimeout(loadSecond, 2500);
-      }
+      scheduleOtherMode();
     }),
     setDark(isDark: boolean) {
-      if ((isDark ? "dark" : "light") === second) loadSecond();
+      ownMode = isDark ? "dark" : "light";
+      scenes.loadMode(ownMode);
       const to = Number(isDark);
       if (to === mix.to) return;
       mix.from = mix.value;
@@ -235,6 +269,14 @@ export function createRenderer(canvas: HTMLCanvasElement, options: RendererOptio
         render(0);
       } else play();
     },
+    /** Dissolve into another image once it has loaded. */
+    setSources(sources: Sources) {
+      scenes.show(sources);
+    },
+    /** Load the image likely to come next, so the change starts without a wait. */
+    preload(sources: Sources | null) {
+      scenes.preload(sources);
+    },
     startIntro(at: number) {
       introAt = at;
       redrawIfStill();
@@ -246,7 +288,7 @@ export function createRenderer(canvas: HTMLCanvasElement, options: RendererOptio
       screenObserver.disconnect();
       document.removeEventListener("visibilitychange", onVisibility);
       pointer.destroy();
-      images.destroy();
+      scenes.destroy();
       simulation.destroy();
       gl.deleteBuffer(quad);
       gl.deleteVertexArray(vao);
