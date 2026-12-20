@@ -22,7 +22,7 @@ npm run dev                  # http://localhost:3000
 | `npm run db:migrate`              | Applies migrations to `DATABASE_URL` (read from `.env.local`).                                             |
 | `npm run db:seed`                 | Creates the seeded test Accounts. Refused when `NODE_ENV=production`.                                      |
 | `npm run build` / `npm run start` | `npm run check`, then `next build`; serve the production build.                                            |
-| `scripts/setup-wizard.sh`         | Interactive setup of real credentials (see below).                                                         |
+| `npm run setup`                   | Interactive setup of real credentials (see below).                                                         |
 
 Tests run on PGlite (in-memory Postgres) by default. Set `TEST_DATABASE_URL` to run them on a real
 Postgres instead: each test gets a throwaway database there (the role needs `CREATEDB`).
@@ -34,8 +34,11 @@ All settings are env vars, documented in [.env.example](./.env.example) and kept
 `.env.local` for you:
 
 ```bash
-bash scripts/setup-wizard.sh
+npm run setup
 ```
+
+This runs `scripts/setup-wizard.sh` with Git Bash on Windows, because plain `bash` there can start
+WSL instead, which fails with `execvpe /bin/bash failed`.
 
 It covers, in order: a Neon project and `DATABASE_URL` (then runs migrations and the seed),
 `BETTER_AUTH_URL` and a generated `BETTER_AUTH_SECRET`, the Google OAuth client (redirect URI
