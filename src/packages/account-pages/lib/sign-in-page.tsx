@@ -17,7 +17,12 @@ export function GoogleButton() {
   const [error, setError] = useState("");
   const onClick = async () => {
     setBusy(true);
-    const result = await authClient.signIn.social({ provider: "google", callbackURL: "/account" });
+    const result = await authClient.signIn.social({
+      provider: "google",
+      callbackURL: "/account",
+      // Google errors come back here as `?error=<code>` instead of Better Auth's own error page.
+      errorCallbackURL: "/sign-in",
+    });
     if (result.error) {
       setError(authErrorMessage(result.error));
       setBusy(false);

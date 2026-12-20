@@ -101,6 +101,10 @@ export const accountFr: Pick<Messages, "auth"> = {
       INVALID_TOKEN: "Ce lien n'est plus valable. Demandez-en un nouveau.",
       TOKEN_EXPIRED: "Ce lien a expiré. Demandez-en un nouveau.",
       USER_ALREADY_EXISTS: "Un Compte utilise déjà cet e-mail.",
+      account_not_linked:
+        "Un Compte utilise déjà cet email. Connectez-vous avec votre mot de passe et vérifiez votre email grâce au lien envoyé, puis vous pourrez aussi utiliser Google.",
+      invalid_code: "La connexion avec Google n'a pas abouti. Veuillez réessayer.",
+      state_mismatch: "La connexion avec Google n'a pas abouti. Veuillez réessayer.",
       fallback: "Un problème est survenu. Veuillez réessayer.",
     },
   },

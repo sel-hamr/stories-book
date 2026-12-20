@@ -93,6 +93,10 @@ export const accountEn = {
       INVALID_TOKEN: "This link is no longer valid. Ask for a new one.",
       TOKEN_EXPIRED: "This link has expired. Ask for a new one.",
       USER_ALREADY_EXISTS: "An Account already uses this email.",
+      account_not_linked:
+        "This email already has an Account. Sign in with your password, verify your email from the link we sent, then you can use Google too.",
+      invalid_code: "Google sign-in did not finish. Please try again.",
+      state_mismatch: "Google sign-in did not finish. Please try again.",
       fallback: "Something went wrong. Please try again.",
     },
   },
