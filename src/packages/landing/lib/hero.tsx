@@ -130,7 +130,7 @@ export function Hero() {
           data-fade-into
           className="pointer-events-none absolute inset-x-0 bottom-0 h-[13vw]"
         />
-        <div className="relative z-10 mx-auto flex w-full max-w-[1440px] flex-1 items-start justify-between px-5 pt-[118px] sm:px-8 lg:px-10 lg:pt-[128px]">
+        <div className="relative z-10 mx-auto flex w-full max-w-[1440px] flex-1 items-start justify-between px-5 pt-[118px] pb-10 sm:px-8 md:items-center md:pt-[96px] md:pb-[8vw] lg:px-10">
           <div className="max-w-[34rem]">
             <h1
               id="hero-title"
