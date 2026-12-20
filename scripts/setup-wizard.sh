@@ -283,7 +283,13 @@ note "Add http://localhost:3000 and http://localhost:3000/api/auth/callback/goog
 step "Click Create, then copy the Client ID and the Client secret from the dialog."
 note "While the app is in Testing, add your Google account under Audience → Test users."
 ask GOOGLE_CLIENT_ID "Paste the Client ID (…apps.googleusercontent.com, Enter to skip):"
-ask_secret GOOGLE_CLIENT_SECRET "Paste the Client secret (Enter to skip):"
+while :; do
+  ask_secret GOOGLE_CLIENT_SECRET "Paste the Client secret (Enter to skip):"
+  # A secret is GOCSPX- followed by 28 characters; a double paste is the usual mistake.
+  [[ -z "$GOOGLE_CLIENT_SECRET" || "$GOOGLE_CLIENT_SECRET" =~ ^GOCSPX-[A-Za-z0-9_-]{28}$ ]] && break
+  warn "that isn't one Client secret (GOCSPX- then 28 characters). Was it pasted twice? Copy it again."
+  GOOGLE_CLIENT_SECRET=""
+done
 write_env GOOGLE_CLIENT_ID "$GOOGLE_CLIENT_ID"
 write_env GOOGLE_CLIENT_SECRET "$GOOGLE_CLIENT_SECRET"
 pause
