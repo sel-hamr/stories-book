@@ -10,10 +10,11 @@ interface StackCardProps {
   count: number;
   position: MotionValue<number>;
   size: { w: number; h: number };
+  notched: boolean;
   children: (caption: MotionValue<number>) => ReactNode;
 }
 
-function StackCard({ index, count, position, size, children }: StackCardProps) {
+function StackCard({ index, count, position, size, notched, children }: StackCardProps) {
   // The stack is drawn for left-to-right reading; Arabic mirrors where cards fan out and fly.
   const side = useLocale().rtl ? -1 : 1;
   const offset = useTransform(position, (value) => wrap(index - value, count));
@@ -32,7 +33,7 @@ function StackCard({ index, count, position, size, children }: StackCardProps) {
     >
       <NotchCard
         radius={30}
-        notch={{ corner: "tl", width: 70, height: 58, radius: 20 }}
+        notch={notched ? { corner: "tl", width: 70, height: 58, radius: 20 } : undefined}
         className="absolute inset-0 bg-[#0b1d16] shadow-[0_30px_60px_-30px_rgb(20_52_42/0.5)]"
       >
         {children(caption)}
@@ -59,6 +60,8 @@ interface CardStackProps {
   /** Shape of one card. */
   aspectClassName?: string;
   onDragStart?: () => void;
+  /** Cut a notch into each card's top corner. */
+  notched?: boolean;
 }
 
 /** A looping stack of cards: drag sideways to throw the front card to the back. */
@@ -71,6 +74,7 @@ export function CardStack({
   className,
   aspectClassName = "aspect-[4/5]",
   onDragStart,
+  notched = true,
 }: CardStackProps) {
   const { rtl } = useLocale();
   const reduced = useReducedMotion();
@@ -156,7 +160,14 @@ export function CardStack({
       >
         {Array.from({ length: count }, (_, index) => (
           // biome-ignore lint/suspicious/noArrayIndexKey: the cards are a fixed, ordered set
-          <StackCard key={index} index={index} count={count} position={position} size={size}>
+          <StackCard
+            key={index}
+            index={index}
+            count={count}
+            position={position}
+            size={size}
+            notched={notched}
+          >
             {(caption) => renderCard(index, caption)}
           </StackCard>
         ))}

@@ -10,28 +10,6 @@ import { useCardStack } from "./card-stack-state";
 import { STORY_IMAGES, storySources, useStoryRotation } from "./hero-rotation";
 import { StoryCard, StoryDots, StoryImage } from "./hero-stories";
 
-/** The oversized name behind the subject; letters surface one by one. */
-function Wordmark({ text }: { text: string }) {
-  const started = useIntroStarted();
-  const reduced = useReducedMotion();
-  const hidden = { opacity: 0, y: "55%", filter: "blur(24px)" };
-  return (
-    <>
-      {Array.from(text).map((letter, index) => (
-        <motion.span
-          key={`${letter}-${index}`}
-          initial={!reduced && hidden}
-          animate={started || reduced ? { opacity: 1, y: "0%", filter: "blur(0px)" } : hidden}
-          transition={{ duration: 1.7, delay: reduced ? 0 : 0.55 + 0.07 * index, ease: EASE }}
-          className="inline-block"
-        >
-          {letter === " " ? "\u00a0" : letter}
-        </motion.span>
-      ))}
-    </>
-  );
-}
-
 interface EntranceProps {
   children: ReactNode;
   delay: number;
@@ -146,15 +124,12 @@ export function Hero() {
             </motion.div>
           </AnimatePresence>
         </div>
-        <p
+        {/* Marks the band where the image dissolves into its floor colour. */}
+        <span
           aria-hidden
-          lang="en"
-          dir="ltr"
           data-fade-into
-          className="pointer-events-none absolute inset-x-0 bottom-0 z-0 translate-y-[0.16em] text-center font-display text-[16.4vw] leading-[0.8] font-semibold tracking-[-0.045em] whitespace-nowrap text-white mix-blend-overlay select-none"
-        >
-          <Wordmark text="Stories Book" />
-        </p>
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-[13vw]"
+        />
         <div className="relative z-10 mx-auto flex w-full max-w-[1440px] flex-1 items-start justify-between px-5 pt-[118px] sm:px-8 lg:px-10 lg:pt-[128px]">
           <div className="max-w-[34rem]">
             <h1
@@ -186,6 +161,7 @@ export function Hero() {
                 dragLabel={common.drag}
                 tilt={rtl ? 4 : -4}
                 aspectClassName="aspect-[4/5]"
+                notched={false}
               />
               <StoryDots
                 titles={hero.stories.map((item) => item.title)}
