@@ -23,6 +23,8 @@ const IGNORE = [
   /(^|\/)dist\//,
   /(^|\/)\.next\//,
   /(^|\/)next-env\.d\.ts$/,
+  // drizzle-kit snapshots: generated, and each one holds the whole schema.
+  /(^|\/)migrations\/meta\/\d+_snapshot\.json$/,
   /\.(png|jpe?g|gif|webp|ico|svg|woff2?|ttf|otf|mp4|webm|pdf|zip)$/i,
 ];
 

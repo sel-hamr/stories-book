@@ -3,6 +3,7 @@ import { accountAr } from "./account";
 import { accountEmailsAr } from "./account-emails";
 import { commonAr } from "./common";
 import { devCheckoutAr } from "./dev-checkout";
+import { familyAr } from "./family";
 import { landingEndAr } from "./landing-end";
 import { landingStoryAr } from "./landing-story";
 import { landingTrustAr } from "./landing-trust";
@@ -15,4 +16,5 @@ export const ar: Messages = {
   ...accountAr,
   ...accountEmailsAr,
   ...devCheckoutAr,
+  ...familyAr,
 };

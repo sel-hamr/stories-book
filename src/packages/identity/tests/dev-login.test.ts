@@ -1,4 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createBilling } from "../../billing/index";
+import { createChildren } from "../../children/index";
+import { createFakeClock } from "../../clock/testing";
 import { createTestDatabase, type TestDatabase } from "../../db/testing";
 import { createFakeEmail } from "../../email/testing";
 import { devLoginEnabled, listTestAccounts, seedTestAccounts } from "../dev-login";
@@ -31,8 +34,24 @@ describe("dev-login: sign in as a seeded test Account without a password", () =>
     await seedTestAccounts(database.db);
     await seedTestAccounts(database.db);
     expect(await listTestAccounts(database.db)).toEqual([
-      { email: "parent@test.storiesbook.local", name: "Test Parent", role: "Parent" },
+      { email: "parent@test.storiesbook.local", name: "Test Parent", role: "FreeParent" },
     ]);
+  });
+
+  it("the Free Parent is on Free with its welcome Credits and one Child Profile", async () => {
+    await seedTestAccounts(database.db);
+    await seedTestAccounts(database.db);
+    const browser = createBrowser(identity);
+    await browser.post("/dev-login/sign-in", { email: "parent@test.storiesbook.local" });
+    const id = await browser.signedInId();
+    if (!id) throw new Error("not signed in");
+
+    const clock = createFakeClock();
+    const billing = createBilling({ db: database.db, clock });
+    const children = createChildren({ db: database.db, clock, billing });
+    expect((await billing.entitlements(id)).plan.id).toBe("free");
+    expect(await billing.balance(id)).toEqual({ plan: 2, pack: 0, total: 2 });
+    expect(await children.list(id)).toMatchObject([{ firstName: "Adam", readOnly: false }]);
   });
 
   it("signs in as a test Account with no password", async () => {

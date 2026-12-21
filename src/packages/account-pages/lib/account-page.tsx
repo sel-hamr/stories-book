@@ -1,16 +1,26 @@
 "use client";
 
 import { useState } from "react";
+import type { Balance } from "../../billing/index";
+import type { ChildProfile } from "../../children/index";
 import { useMessages } from "../../i18n/client";
 import { format } from "../../i18n/index";
 import { authClient } from "../../identity/client";
 import { AuthShell } from "./auth-shell";
+import { type ChildProfileActions, ChildProfiles } from "./child-profiles";
+import { CreditsBalance } from "./credits-balance";
 import { Field, FormMessage, SecondaryButton, SubmitButton } from "./fields";
 import { useSubmit } from "./use-submit";
 
 interface AccountPageProps {
   name: string;
   email: string;
+  planName: string;
+  balance: Balance;
+  shortStoryCost: number;
+  childProfiles: ChildProfile[];
+  childProfileCap: number;
+  childProfileActions: ChildProfileActions;
 }
 
 function ChangeEmailForm({ email }: { email: string }) {
@@ -38,7 +48,16 @@ function ChangeEmailForm({ email }: { email: string }) {
   );
 }
 
-export function AccountPage({ name, email }: AccountPageProps) {
+export function AccountPage({
+  name,
+  email,
+  planName,
+  balance,
+  shortStoryCost,
+  childProfiles,
+  childProfileCap,
+  childProfileActions,
+}: AccountPageProps) {
   const text = useMessages().auth.account;
   const [signingOut, setSigningOut] = useState(false);
   const signOut = async () => {
@@ -49,6 +68,13 @@ export function AccountPage({ name, email }: AccountPageProps) {
   return (
     <AuthShell title={text.title} accent={`${name}.`} lead={format(text.signedInAs, { email })}>
       <div className="space-y-10">
+        <CreditsBalance balance={balance} planName={planName} shortStoryCost={shortStoryCost} />
+        <ChildProfiles
+          profiles={childProfiles}
+          cap={childProfileCap}
+          planName={planName}
+          actions={childProfileActions}
+        />
         <ChangeEmailForm email={email} />
         <SecondaryButton onClick={signOut} busy={signingOut}>
           {text.signOut}

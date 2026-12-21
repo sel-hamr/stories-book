@@ -3,11 +3,14 @@ import { APIError, createAuthEndpoint } from "better-auth/api";
 import { setSessionCookie } from "better-auth/cookies";
 import { inArray } from "drizzle-orm";
 import * as z from "zod";
+import { createBilling } from "../../billing/index";
+import { type ChildProfileInput, createChildren } from "../../children/index";
+import { systemClock } from "../../clock/index";
 import type { Database } from "../../db/index";
 import { authUser } from "../../db/schema";
 
 /** What a test Account stands for in the Test accounts box. Later tickets add Admin, Pro Parent… */
-export type TestAccountRole = "Parent";
+export type TestAccountRole = "FreeParent";
 
 export interface TestAccount {
   email: string;
@@ -15,9 +18,18 @@ export interface TestAccount {
   role: TestAccountRole;
 }
 
+interface TestAccountSeed extends TestAccount {
+  children: ChildProfileInput[];
+}
+
 // The seeded test Accounts. Emails live on a reserved domain so they never collide with real ones.
-const TEST_ACCOUNTS: readonly TestAccount[] = [
-  { email: "parent@test.storiesbook.local", name: "Test Parent", role: "Parent" },
+const TEST_ACCOUNTS: readonly TestAccountSeed[] = [
+  {
+    email: "parent@test.storiesbook.local",
+    name: "Test Parent",
+    role: "FreeParent",
+    children: [{ firstName: "Adam", birthDate: "2020-04-12", preferences: "dinosaurs, the sea" }],
+  },
 ];
 
 type DevLoginEnv = Partial<Record<"DEV_LOGIN" | "NODE_ENV", string>>;
@@ -27,7 +39,10 @@ export function devLoginEnabled(env: DevLoginEnv = process.env): boolean {
   return env.DEV_LOGIN === "true" && env.NODE_ENV !== "production";
 }
 
-/** Creates the test Accounts that do not exist yet: verified, with no password. */
+/**
+ * Creates the test Accounts that do not exist yet (verified, with no password), enrolls them in
+ * billing and gives each its Child Profiles. Running it again changes nothing.
+ */
 export async function seedTestAccounts(db: Database): Promise<void> {
   const now = new Date();
   await db
@@ -43,6 +58,25 @@ export async function seedTestAccounts(db: Database): Promise<void> {
       })),
     )
     .onConflictDoNothing({ target: authUser.email });
+
+  const billing = createBilling({ db, clock: systemClock });
+  const children = createChildren({ db, clock: systemClock, billing });
+  const rows = await db
+    .select({ id: authUser.id, email: authUser.email })
+    .from(authUser)
+    .where(
+      inArray(
+        authUser.email,
+        TEST_ACCOUNTS.map((account) => account.email),
+      ),
+    );
+  for (const { id, email } of rows) {
+    const seed = TEST_ACCOUNTS.find((account) => account.email === email);
+    if (!seed) continue;
+    await billing.enroll(id);
+    if ((await children.list(id)).length > 0) continue;
+    for (const child of seed.children) await children.create(id, child);
+  }
 }
 
 /** The test Accounts present in the database, in catalogue order. */
@@ -57,7 +91,9 @@ export async function listTestAccounts(db: Database): Promise<TestAccount[]> {
       ),
     );
   const seeded = new Set(rows.map((row) => row.email));
-  return TEST_ACCOUNTS.filter((account) => seeded.has(account.email));
+  return TEST_ACCOUNTS.filter((account) => seeded.has(account.email)).map(
+    ({ email, name, role }) => ({ email, name, role }),
+  );
 }
 
 /** Better Auth plugin: `POST /dev-login/sign-in { email }` signs in as a test Account. */

@@ -10,6 +10,8 @@ export interface Browser {
   get(pathOrUrl: string): Promise<Response>;
   /** The signed-in Account's email, or null when signed out. */
   signedInEmail(): Promise<string | null>;
+  /** The signed-in Account's id, or null when signed out. */
+  signedInId(): Promise<string | null>;
 }
 
 /**
@@ -41,6 +43,11 @@ export function createBrowser(
   };
   const toUrl = (pathOrUrl: string) =>
     pathOrUrl.startsWith("http") ? pathOrUrl : `${BASE_URL}/api/auth${pathOrUrl}`;
+  const signedInUser = async () => {
+    const response = await send(toUrl("/get-session"), { method: "GET" });
+    const session = (await response.json()) as { user: { id: string; email: string } } | null;
+    return session?.user ?? null;
+  };
   return {
     post: (path, body) =>
       send(toUrl(path), {
@@ -50,9 +57,10 @@ export function createBrowser(
       }),
     get: (pathOrUrl) => send(toUrl(pathOrUrl), { method: "GET" }),
     async signedInEmail() {
-      const response = await send(toUrl("/get-session"), { method: "GET" });
-      const session = (await response.json()) as { user: { email: string } } | null;
-      return session?.user.email ?? null;
+      return (await signedInUser())?.email ?? null;
+    },
+    async signedInId() {
+      return (await signedInUser())?.id ?? null;
     },
   };
 }

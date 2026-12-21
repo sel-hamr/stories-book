@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { createBilling } from "../../billing/index";
+import { createFakeClock } from "../../clock/testing";
 import { createTestDatabase, type TestDatabase } from "../../db/testing";
 import { createFakeEmail, type FakeEmail } from "../../email/testing";
 import { createIdentity, type Identity } from "../index";
@@ -52,6 +54,20 @@ describe("identity: Accounts with Better Auth on Postgres", () => {
     const signIn = await fresh.post("/sign-in/email", PARENT);
     expect(signIn.status).toBe(200);
     expect(await fresh.signedInEmail()).toBe(PARENT.email);
+  });
+
+  it("a new Account starts on Free with 2 welcome Credits", async () => {
+    const browser = createBrowser(identity, ENGLISH);
+    const signUp = await browser.post("/sign-up/email", { ...PARENT, callbackURL: "/account" });
+    const { user } = (await signUp.json()) as { user: { id: string } };
+
+    const billing = createBilling({ db: database.db, clock: createFakeClock() });
+    expect(await billing.balance(user.id)).toEqual({ plan: 2, pack: 0, total: 2 });
+    expect((await billing.entitlements(user.id)).plan).toEqual({
+      id: "free",
+      name: "Free",
+      version: 1,
+    });
   });
 
   it("signs the Account in when the verification link is followed", async () => {

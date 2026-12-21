@@ -93,6 +93,12 @@ _Avoid_: Membership
 The single unit an **Account** spends to generate; each action (a Story of a given length, narration) costs a number of Credits an admin sets.
 _Avoid_: Token, point, quota (for the unit)
 
+**Plan Credits**:
+The **Credits** an **Account** gets from its **Plan Version** (Free's welcome Credits, Pro's monthly ones); spent first, reset monthly, forfeited on downgrade.
+
+**Pack Credits**:
+The **Credits** from **Credit Packs** and Admin gifts; spent after **Plan Credits**, never reset.
+
 **Credit Pack**:
 Credits bought once, outside any **Subscription**; they never reset and are spent after the **Plan**'s monthly Credits.
 _Avoid_: Top-up (in UI), bundle

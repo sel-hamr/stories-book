@@ -3,6 +3,7 @@ import { accountFr } from "./account";
 import { accountEmailsFr } from "./account-emails";
 import { commonFr } from "./common";
 import { devCheckoutFr } from "./dev-checkout";
+import { familyFr } from "./family";
 import { landingEndFr } from "./landing-end";
 import { landingStoryFr } from "./landing-story";
 import { landingTrustFr } from "./landing-trust";
@@ -15,4 +16,5 @@ export const fr: Messages = {
   ...accountFr,
   ...accountEmailsFr,
   ...devCheckoutFr,
+  ...familyFr,
 };

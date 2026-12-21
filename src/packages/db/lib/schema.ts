@@ -1,5 +1,16 @@
 // The whole Drizzle schema. drizzle-kit reads this file to generate migrations (see drizzle.config.ts).
-import { boolean, index, integer, pgTable, serial, text, timestamp } from "drizzle-orm/pg-core";
+import {
+  boolean,
+  date,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  serial,
+  text,
+  timestamp,
+  uniqueIndex,
+} from "drizzle-orm/pg-core";
 
 /** Rows of the `example` package: the copy-me sample of a module backed by Postgres. */
 export const exampleNote = pgTable("example_note", {
@@ -106,4 +117,109 @@ export const paymentEvent = pgTable(
     receivedAt: timestamp("received_at", { withTimezone: true }).notNull(),
   },
   (table) => [index("payment_event_reference_idx").on(table.reference)],
+);
+
+// Billing package. Plans are data: each Plan has numbered Plan Versions (draft, then published);
+// an Account sits on one Plan Version until migrated. Credits are a ledger of signed entries in two
+// buckets (plan, pack); a debit and its refund share a spend id.
+
+export const plan = pgTable("plan", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+});
+
+export const planVersion = pgTable(
+  "plan_version",
+  {
+    id: serial("id").primaryKey(),
+    planId: text("plan_id")
+      .notNull()
+      .references(() => plan.id),
+    version: integer("version").notNull(),
+    status: text("status", { enum: ["draft", "published"] }).notNull(),
+    publishedAt: timestamp("published_at", { withTimezone: true }),
+    priceMonthlyMinor: integer("price_monthly_minor").notNull(),
+    priceYearlyMinor: integer("price_yearly_minor").notNull(),
+    welcomeCredits: integer("welcome_credits").notNull(),
+    monthlyCredits: integer("monthly_credits").notNull(),
+    hd: boolean("hd").notNull(),
+    narration: boolean("narration").notNull(),
+    cleanPdf: boolean("clean_pdf").notNull(),
+    childProfileCap: integer("child_profile_cap").notNull(),
+    storyLengths: text("story_lengths").array().notNull(),
+    printedBookDiscountPercent: integer("printed_book_discount_percent").notNull(),
+  },
+  (table) => [uniqueIndex("plan_version_plan_id_version_idx").on(table.planId, table.version)],
+);
+
+/** Credits each action costs: story-short, story-medium, story-long, narration. */
+export const creditCost = pgTable("credit_cost", {
+  action: text("action").primaryKey(),
+  credits: integer("credits").notNull(),
+});
+
+export const creditPack = pgTable("credit_pack", {
+  id: text("id").primaryKey(),
+  credits: integer("credits").notNull(),
+  priceMinor: integer("price_minor").notNull(),
+  active: boolean("active").notNull().default(true),
+});
+
+export const billingAccount = pgTable("billing_account", {
+  accountId: text("account_id")
+    .primaryKey()
+    .references(() => authUser.id, { onDelete: "cascade" }),
+  planVersionId: integer("plan_version_id")
+    .notNull()
+    .references(() => planVersion.id),
+  enrolledAt: timestamp("enrolled_at", { withTimezone: true }).notNull(),
+});
+
+/** An Admin's departure from one Account's Plan Version: only the features it sets. */
+export const billingOverride = pgTable("billing_override", {
+  accountId: text("account_id")
+    .primaryKey()
+    .references(() => authUser.id, { onDelete: "cascade" }),
+  features: jsonb("features").notNull(),
+  reason: text("reason").notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull(),
+});
+
+export const creditEntry = pgTable(
+  "credit_entry",
+  {
+    id: serial("id").primaryKey(),
+    accountId: text("account_id")
+      .notNull()
+      .references(() => authUser.id, { onDelete: "cascade" }),
+    kind: text("kind", { enum: ["grant", "debit", "refund", "forfeit"] }).notNull(),
+    bucket: text("bucket", { enum: ["plan", "pack"] }).notNull(),
+    /** Signed: grants and refunds add, debits and forfeits subtract. */
+    credits: integer("credits").notNull(),
+    reason: text("reason").notNull(),
+    spendId: text("spend_id"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    index("credit_entry_account_id_idx").on(table.accountId),
+    uniqueIndex("credit_entry_spend_idx").on(table.spendId, table.kind, table.bucket),
+  ],
+);
+
+// Children package: a Child Profile belongs to one Account and goes with it.
+
+export const childProfile = pgTable(
+  "child_profile",
+  {
+    id: text("id").primaryKey(),
+    accountId: text("account_id")
+      .notNull()
+      .references(() => authUser.id, { onDelete: "cascade" }),
+    firstName: text("first_name").notNull(),
+    birthDate: date("birth_date", { mode: "string" }).notNull(),
+    preferences: text("preferences").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull(),
+  },
+  (table) => [index("child_profile_account_id_idx").on(table.accountId)],
 );

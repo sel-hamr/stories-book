@@ -1,5 +1,7 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import { createBilling } from "../../billing/index";
+import { type Clock, systemClock } from "../../clock/index";
 import type { Database } from "../../db/index";
 import { authAccount, authSession, authUser, authVerification } from "../../db/schema";
 import type { Email } from "../../email/index";
@@ -26,13 +28,24 @@ export interface IdentityDependencies {
   secret: string;
   /** Google sign-in is offered only when credentials are given. */
   google?: GoogleCredentials;
+  /** Stamps billing records (enrolment on sign-up). Defaults to the system clock. */
+  clock?: Clock;
 }
 
 /**
  * Accounts: email+password with required email verification, password reset, email change
- * (approved from the old address, then verified from the new one) and Google sign-in.
+ * (approved from the old address, then verified from the new one) and Google sign-in. A new
+ * Account is enrolled in billing on the Free Plan.
  */
-export function createIdentity({ db, email, baseURL, secret, google }: IdentityDependencies) {
+export function createIdentity({
+  db,
+  email,
+  baseURL,
+  secret,
+  google,
+  clock = systemClock,
+}: IdentityDependencies) {
+  const billing = createBilling({ db, clock });
   return betterAuth({
     appName: "Stories Book",
     baseURL,
@@ -79,6 +92,10 @@ export function createIdentity({ db, email, baseURL, secret, google }: IdentityD
       },
     },
     socialProviders: google ? { google } : {},
+    // Every new Account (password or Google) joins the current Free Plan Version with its welcome Credits.
+    databaseHooks: {
+      user: { create: { after: (user) => billing.enroll(user.id) } },
+    },
     // Always registered; the route refuses unless dev login is enabled (never in production).
     plugins: [devLogin()],
   });
