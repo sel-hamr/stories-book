@@ -14,10 +14,19 @@ interface AuthShellProps {
   lead?: ReactNode;
   children: ReactNode;
   footer?: ReactNode;
+  /** The photos beside the form. Off for pages with real content, like the Account page. */
+  showcase?: boolean;
 }
 
 /** The frame of every Account page: photos of children reading beside the form. */
-export function AuthShell({ title, accent, lead, children, footer }: AuthShellProps) {
+export function AuthShell({
+  title,
+  accent,
+  lead,
+  children,
+  footer,
+  showcase = true,
+}: AuthShellProps) {
   const { common } = useMessages();
   return (
     <div className="flex min-h-svh flex-col px-4 pb-6 sm:px-6">
@@ -33,16 +42,24 @@ export function AuthShell({ title, accent, lead, children, footer }: AuthShellPr
       </header>
       <main
         id="main-content"
-        className="mx-auto grid w-full max-w-[1440px] flex-1 items-stretch gap-10 pt-2 sm:px-4 lg:grid-cols-[1.1fr_1fr] lg:gap-16 xl:gap-24"
+        className={cx(
+          "mx-auto grid w-full max-w-[1440px] flex-1 items-stretch gap-10 pt-2 sm:px-4",
+          showcase && "lg:grid-cols-[1.1fr_1fr] lg:gap-16 xl:gap-24",
+        )}
       >
-        <Reveal y={20} blur={8} amount={0} className="hidden lg:block">
-          <AuthShowcase />
-        </Reveal>
+        {showcase && (
+          <Reveal y={20} blur={8} amount={0} className="hidden lg:block">
+            <AuthShowcase />
+          </Reveal>
+        )}
         <Reveal
           y={20}
           blur={8}
           amount={0}
-          className="mx-auto flex w-full max-w-[440px] flex-col justify-center py-8 lg:py-12"
+          className={cx(
+            "mx-auto flex w-full flex-col py-8 lg:py-12",
+            showcase ? "max-w-[440px] justify-center" : "max-w-[640px]",
+          )}
         >
           <h1 className="font-display text-[clamp(36px,4.4vw,56px)] leading-[1.02] font-medium tracking-[-0.035em] text-balance">
             {title}

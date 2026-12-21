@@ -66,7 +66,12 @@ export function AccountPage({
     window.location.assign("/sign-in?notice=signed-out");
   };
   return (
-    <AuthShell title={text.title} accent={`${name}.`} lead={format(text.signedInAs, { email })}>
+    <AuthShell
+      title={text.title}
+      accent={`${name}.`}
+      lead={format(text.signedInAs, { email })}
+      showcase={false}
+    >
       <div className="space-y-10">
         <CreditsBalance balance={balance} planName={planName} shortStoryCost={shortStoryCost} />
         <ChildProfiles
