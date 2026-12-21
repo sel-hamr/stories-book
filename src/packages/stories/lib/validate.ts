@@ -1,5 +1,4 @@
 // Checks on what a Parent submits, shared by a new Story and a next Chapter.
-import type { StoryLength } from "../../billing/index";
 import type { Children } from "../../children/index";
 import type { CastMember } from "./enqueue";
 import { imageTypeOf } from "./files";
@@ -41,33 +40,29 @@ export function cleanStart(
   return null;
 }
 
-export function startOf(row: { mode: StoryStart["mode"]; theme: string | null; prompt: string }) {
-  if (row.mode === "theme") return { mode: "theme", theme: row.theme as Theme } as const;
-  if (row.mode === "own-text") return { mode: "own-text", text: row.prompt } as const;
-  return { mode: "prompt", prompt: row.prompt } as const;
-}
-
 const photoOk = (photo: Uint8Array | undefined): photo is Uint8Array =>
   photo instanceof Uint8Array && photo.byteLength <= MAX_PHOTO_BYTES && imageTypeOf(photo) !== null;
 
+/** Children joining a cast, each with a photo, and the consent to send those photos abroad. */
+export interface Newcomers {
+  childIds: string[];
+  photos?: Record<string, Uint8Array>;
+  transferConsent?: boolean;
+}
+
 /**
- * Children joining the cast, each with a valid photo and the transfer consent. They must be the
- * Account's, starrable and new to the cast.
+ * The newcomers as cast members, each with a valid photo and the transfer consent. They must be
+ * the Account's and starrable. None is fine for a Chapter; the caller checks a new Story has one.
  */
 export async function newCast(
   children: Children,
   accountId: string,
-  childIds: string[],
-  photos: Record<string, Uint8Array> | undefined,
-  transferConsent: boolean | undefined,
+  { childIds, photos, transferConsent }: Newcomers,
   today: Date,
-  allowEmpty = false,
 ): Promise<CastMember[] | Invalid> {
   const ids = [...new Set(childIds)];
-  if (ids.length > 0 || !allowEmpty) {
-    if (!(await children.canStar(accountId, ids))) return invalid("children");
-  }
   if (ids.length === 0) return [];
+  if (!(await children.canStar(accountId, ids))) return invalid("children");
   const chosen = ids.map((id) => photos?.[id]);
   if (!chosen.every(photoOk)) return invalid("photos");
   if (transferConsent !== true) return invalid("consent");
@@ -85,12 +80,8 @@ export async function newCast(
   });
 }
 
-export function checkLength(allowed: StoryLength[], length: StoryLength): boolean {
-  return allowed.includes(length);
-}
-
 /** The chosen reading level, or the one fitting the youngest of the cast; null when unknown. */
-export function readingLevelOf(
+export function pickReadingLevel(
   chosen: ReadingLevel | undefined,
   cast: { age: number }[],
 ): ReadingLevel | null {

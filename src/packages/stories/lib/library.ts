@@ -1,7 +1,7 @@
 // Reading the library (grouped by Series) and deleting Stories. Deleting never refunds Credits.
 import { and, asc, desc, eq, inArray, max } from "drizzle-orm";
 import { story, storyChild, storyPage, storySeries } from "../../db/schema";
-import type { StoryRow } from "./enqueue";
+import { lockAccount, type StoryRow } from "./enqueue";
 import { imageTypeOf } from "./files";
 import { PAGE_COUNTS } from "./options";
 import type {
@@ -9,13 +9,20 @@ import type {
   RemoveStoryResult,
   SeriesSummary,
   StoriesDependencies,
+  StoryStart,
   StorySummary,
   StoryView,
 } from "./types";
-import { startOf } from "./validate";
+
+/** The stored story material as the Parent gave it. */
+function storedStart(row: StoryRow): StoryStart {
+  if (row.mode === "theme") return { mode: "theme", theme: row.theme as never };
+  if (row.mode === "own-text") return { mode: "own-text", text: row.prompt };
+  return { mode: "prompt", prompt: row.prompt };
+}
 
 export function createLibrary({ db, storage }: Pick<StoriesDependencies, "db" | "storage">) {
-  async function starringOf(storyIds: string[]): Promise<Map<string, string[]>> {
+  async function starringNames(storyIds: string[]): Promise<Map<string, string[]>> {
     const names = new Map<string, string[]>();
     if (storyIds.length === 0) return names;
     const rows = await db
@@ -48,7 +55,7 @@ export function createLibrary({ db, storage }: Pick<StoriesDependencies, "db" | 
       .from(story)
       .where(eq(story.accountId, accountId))
       .orderBy(desc(story.createdAt), desc(story.id));
-    const names = await starringOf(rows.map((row) => row.id));
+    const names = await starringNames(rows.map((row) => row.id));
     return rows.map((row) => summaryOf(row, names.get(row.id) ?? []));
   }
 
@@ -90,9 +97,18 @@ export function createLibrary({ db, storage }: Pick<StoriesDependencies, "db" | 
     for (const key of avatars) if (!kept.has(key)) await storage.delete(key);
   }
 
+  /** The starring children of a Story, in order, with their Avatars. */
+  const castOf = (storyId: string) =>
+    db
+      .select()
+      .from(storyChild)
+      .where(eq(storyChild.storyId, storyId))
+      .orderBy(asc(storyChild.position));
+
   return {
     own,
     isContinuable,
+    castOf,
 
     list: summaries,
 
@@ -112,7 +128,7 @@ export function createLibrary({ db, storage }: Pick<StoriesDependencies, "db" | 
       const row = await own(accountId, storyId);
       if (!row) return null;
       const [names, pages, continuable] = await Promise.all([
-        starringOf([row.id]),
+        starringNames([row.id]),
         db
           .select()
           .from(storyPage)
@@ -122,7 +138,7 @@ export function createLibrary({ db, storage }: Pick<StoriesDependencies, "db" | 
       ]);
       return {
         ...summaryOf(row, names.get(row.id) ?? []),
-        start: startOf(row),
+        start: storedStart(row),
         readingLevel: row.readingLevel,
         length: row.length,
         illustrationStyle: row.illustrationStyle,
@@ -164,6 +180,8 @@ export function createLibrary({ db, storage }: Pick<StoriesDependencies, "db" | 
         db.select().from(storyPage).where(eq(storyPage.storyId, row.id)),
       ]);
       await db.transaction(async (tx) => {
+        // Not while a next Chapter is being queued from this one with its Avatars.
+        await lockAccount(tx, accountId);
         await tx.delete(story).where(eq(story.id, row.id));
         const [left] = await tx
           .select({ id: story.id })

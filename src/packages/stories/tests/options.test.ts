@@ -1,14 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import type { AiCall } from "../../ai/testing";
-import { createWorld, type World } from "./setup";
-
-const textOf = (calls: readonly AiCall[]) => {
-  const call = calls.find((c) => c.step === "text");
-  if (call?.step !== "text") throw new Error("no text call");
-  return call.request.prompt;
-};
-const imagesOf = (calls: readonly AiCall[]) =>
-  calls.flatMap((call) => (call.step === "image" ? [call.request] : []));
+import { createWorld, imagesOf, PHOTO, storyJson, textOf, type World } from "./setup";
 
 describe("stories: every creation option reaches generation", () => {
   let world: World;
@@ -71,12 +62,12 @@ describe("stories: every creation option reaches generation", () => {
     await world.billing.setOverride(world.accountId, { childProfileCap: 2 }, "test");
     const lina = await world.addChild("Lina", "2023-01-05");
     await world.billing.grantPackCredits(world.accountId, 10, "gift");
-    world.setAiText(JSON.stringify({ title: "T", pages: pages(16) }));
+    world.setAiText(storyJson(16));
     const storyId = await world.ready(
       world.input({
         length: "long",
         childIds: [world.adamId, lina],
-        photos: { [world.adamId]: photo(), [lina]: photo() },
+        photos: { [world.adamId]: PHOTO, [lina]: PHOTO },
       }),
     );
 
@@ -107,14 +98,3 @@ describe("stories: every creation option reaches generation", () => {
     expect(hd).toEqual(Array(9).fill("hd"));
   });
 });
-
-function pages(count: number) {
-  return Array.from({ length: count }, (_, i) => ({
-    text: `P${i + 1}`,
-    illustration: `S${i + 1}`,
-  }));
-}
-
-function photo() {
-  return Uint8Array.from([0xff, 0xd8, 0xff, 0xe0, 0x00]);
-}

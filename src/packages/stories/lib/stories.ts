@@ -1,6 +1,6 @@
-import { asc, eq, inArray } from "drizzle-orm";
-import { story, storyChild } from "../../db/schema";
-import { createEnqueue } from "./enqueue";
+import { asc, inArray } from "drizzle-orm";
+import { story } from "../../db/schema";
+import { type CastMember, createEnqueue, type Queued } from "./enqueue";
 import { createGeneration } from "./generation";
 import { createLibrary } from "./library";
 import {
@@ -11,14 +11,58 @@ import {
   STORY_LANGUAGES,
   TONES,
 } from "./options";
-import type { Stories, StoriesDependencies } from "./types";
-import { checkLength, cleanStart, invalid, newCast, readingLevelOf } from "./validate";
+import type { CreateStoryResult, Stories, StoriesDependencies, StoryInput } from "./types";
+import { cleanStart, invalid, newCast, pickReadingLevel } from "./validate";
+
+/** What both a new Story and a next Chapter settle before queuing. */
+interface Draft {
+  accountId: string;
+  after?: Queued["after"];
+  start: Pick<Queued["fields"], "mode" | "theme" | "prompt">;
+  cast: CastMember[];
+  length: StoryInput["length"];
+  readingLevel?: StoryInput["readingLevel"];
+  /** Already validated against the lists. */
+  illustrationStyle: string;
+  tone: string;
+  language: StoryInput["language"];
+  secondaryCharacters?: string[];
+  inheritedSecondaryCharacters?: string[];
+}
 
 export function createStories(deps: StoriesDependencies): Stories {
   const { db, clock, billing, children } = deps;
   const generation = createGeneration(deps);
   const { enqueue, quote } = createEnqueue(deps);
   const library = createLibrary(deps);
+
+  /** The Plan checks, the cleaned extras and the queue, shared by `create` and `continue`. */
+  async function queue(draft: Draft): Promise<CreateStoryResult | { kind: "not-continuable" }> {
+    const { storyLengths, hd } = await billing.entitlements(draft.accountId);
+    if (!storyLengths.includes(draft.length)) return invalid("length");
+    const secondaryCharacters = cleanSecondaryCharacters(
+      draft.secondaryCharacters,
+      draft.inheritedSecondaryCharacters,
+    );
+    if (!secondaryCharacters) return invalid("secondary-characters");
+    const readingLevel = pickReadingLevel(draft.readingLevel, draft.cast);
+    if (!readingLevel) return invalid("options");
+    return enqueue({
+      accountId: draft.accountId,
+      after: draft.after,
+      length: draft.length,
+      cast: draft.cast,
+      fields: {
+        ...draft.start,
+        readingLevel,
+        illustrationStyle: draft.illustrationStyle,
+        tone: draft.tone,
+        language: draft.language,
+        secondaryCharacters,
+        hd,
+      },
+    });
+  }
 
   return {
     quote,
@@ -44,40 +88,18 @@ export function createStories(deps: StoriesDependencies): Stories {
     async create(accountId, input) {
       const start = cleanStart(input.start);
       if (!start) return invalid("prompt");
-      const cast = await newCast(
-        children,
-        accountId,
-        input.childIds,
-        input.photos,
-        input.transferConsent,
-        clock.now(),
-      );
+      if (input.childIds.length === 0) return invalid("children");
+      const cast = await newCast(children, accountId, input, clock.now());
       if ("kind" in cast) return cast;
-      const { storyLengths, hd } = await billing.entitlements(accountId);
-      if (!checkLength(storyLengths, input.length)) return invalid("length");
-      const secondaryCharacters = cleanSecondaryCharacters(input.secondaryCharacters);
-      if (!secondaryCharacters) return invalid("secondary-characters");
-      const readingLevel = readingLevelOf(input.readingLevel, cast);
       const optionsOk =
-        readingLevel !== null &&
         isOneOf(ILLUSTRATION_STYLES, input.illustrationStyle) &&
         isOneOf(TONES, input.tone) &&
         isOneOf(STORY_LANGUAGES, input.language);
       if (!optionsOk) return invalid("options");
-      return enqueue({
-        accountId,
-        length: input.length,
-        cast,
-        fields: {
-          ...start,
-          readingLevel,
-          illustrationStyle: input.illustrationStyle,
-          tone: input.tone,
-          language: input.language,
-          secondaryCharacters,
-          hd,
-        },
-      });
+      const queued = await queue({ ...input, accountId, start, cast });
+      // Only a Chapter can find its Series moved on.
+      if (queued.kind === "not-continuable") throw new Error("A new Series can't be continued");
+      return queued;
     },
 
     async continue(accountId, storyId, input) {
@@ -91,34 +113,25 @@ export function createStories(deps: StoriesDependencies): Stories {
       if (changed) return invalid("options");
       const start = cleanStart({ mode: "prompt", prompt: input.prompt });
       if (!start) return invalid("prompt");
-      const inherited = await db
-        .select()
-        .from(storyChild)
-        .where(eq(storyChild.storyId, previous.id))
-        .orderBy(asc(storyChild.position));
+      const inherited = await library.castOf(previous.id);
+      const inheritedIds = inherited.map((child) => child.childProfileId);
       const addIds = [...new Set(input.addChildIds ?? [])];
-      const already = new Set(inherited.map((child) => child.childProfileId));
-      if (addIds.some((id) => already.has(id))) return invalid("children");
+      if (addIds.some((id) => inheritedIds.includes(id))) return invalid("children");
+      // The whole cast stars in a new Story: every profile still exists and isn't read-only.
+      const ids = inheritedIds.filter((id): id is string => id !== null);
+      if (ids.length < inheritedIds.length || !(await children.canStar(accountId, ids))) {
+        return invalid("children");
+      }
+      const today = clock.now();
       const added = await newCast(
         children,
         accountId,
-        addIds,
-        input.photos,
-        input.transferConsent,
-        clock.now(),
-        true,
+        { childIds: addIds, photos: input.photos, transferConsent: input.transferConsent },
+        today,
       );
       if ("kind" in added) return added;
-      const { storyLengths, hd } = await billing.entitlements(accountId);
-      if (!checkLength(storyLengths, input.length)) return invalid("length");
-      const secondaryCharacters = cleanSecondaryCharacters(
-        input.secondaryCharacters,
-        previous.secondaryCharacters,
-      );
-      if (!secondaryCharacters) return invalid("secondary-characters");
-      // The inherited children keep their name and Avatar; age and preferences follow the profile.
+      // Inherited children keep their name and Avatar; age and preferences follow the profile.
       const profiles = await children.list(accountId);
-      const today = clock.now();
       const cast = [
         ...inherited.map((child) => {
           const profile = profiles.find((p) => p.id === child.childProfileId);
@@ -132,22 +145,18 @@ export function createStories(deps: StoriesDependencies): Stories {
         }),
         ...added,
       ];
-      const readingLevel = readingLevelOf(input.readingLevel, cast);
-      if (!readingLevel) return invalid("options");
-      return enqueue({
+      return queue({
         accountId,
-        seriesId: previous.seriesId,
-        length: input.length,
+        after: { seriesId: previous.seriesId, chapter: previous.chapter },
+        start,
         cast,
-        fields: {
-          ...start,
-          readingLevel,
-          illustrationStyle: previous.illustrationStyle,
-          tone: previous.tone,
-          language: previous.language,
-          secondaryCharacters,
-          hd,
-        },
+        length: input.length,
+        readingLevel: input.readingLevel,
+        illustrationStyle: previous.illustrationStyle,
+        tone: previous.tone,
+        language: previous.language,
+        secondaryCharacters: input.secondaryCharacters,
+        inheritedSecondaryCharacters: previous.secondaryCharacters,
       });
     },
 

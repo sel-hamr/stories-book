@@ -1,15 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import type { AiCall } from "../../ai/testing";
 import type { ChapterInput } from "../index";
-import { createWorld, PHOTO, type World } from "./setup";
-
-const textOf = (calls: readonly AiCall[]) => {
-  const call = calls.find((c) => c.step === "text");
-  if (call?.step !== "text") throw new Error("no text call");
-  return call.request.prompt;
-};
-const imagesOf = (calls: readonly AiCall[]) =>
-  calls.flatMap((call) => (call.step === "image" ? [call.request] : []));
+import { createWorld, imagesOf, PHOTO, textOf, type World } from "./setup";
 
 describe("stories: the library, deletion and Chapters", () => {
   let world: World;
@@ -143,6 +134,23 @@ describe("stories: the library, deletion and Chapters", () => {
     });
   });
 
+  it("a child gone read-only after a downgrade can't star in the next Chapter", async () => {
+    await world.billing.setOverride(world.accountId, { childProfileCap: 2 }, "test");
+    const lina = await world.addChild("Lina", "2021-03-02");
+    const first = await world.ready(
+      world.input({
+        childIds: [world.adamId, lina],
+        photos: { [world.adamId]: PHOTO, [lina]: PHOTO },
+      }),
+    );
+    await world.billing.setOverride(world.accountId, { childProfileCap: 1 }, "test");
+
+    expect(await world.stories.continue(world.accountId, first, next())).toEqual({
+      kind: "invalid",
+      field: "children",
+    });
+  });
+
   it("continues only the latest Chapter, once it is ready", async () => {
     const created = await world.stories.create(world.accountId, world.input());
     if (created.kind !== "created") throw new Error("not created");
@@ -157,6 +165,23 @@ describe("stories: the library, deletion and Chapters", () => {
     expect(await world.stories.continue("someone-else", second, next())).toEqual({
       kind: "not-found",
     });
+  });
+
+  it("two tabs continuing the same Chapter queue one next Chapter and charge once", async () => {
+    const first = await world.ready();
+    const balance = await world.billing.balance(world.accountId);
+
+    const results = await Promise.all([
+      world.stories.continue(world.accountId, first, next()),
+      world.stories.continue(world.accountId, first, next()),
+    ]);
+
+    expect(results.map((result) => result.kind).sort()).toEqual(["created", "not-continuable"]);
+    expect(await world.billing.balance(world.accountId)).toMatchObject({
+      total: balance.total - 1,
+    });
+    const [series] = await world.stories.library(world.accountId);
+    expect(series?.chapters.map((chapter) => chapter.chapter)).toEqual([1, 2]);
   });
 
   it("a Chapter costs Credits by its length", async () => {

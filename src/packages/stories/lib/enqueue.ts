@@ -23,8 +23,8 @@ export interface CastMember {
 
 export interface Queued {
   accountId: string;
-  /** Continue this Series, or start a new one. */
-  seriesId?: string;
+  /** Continue the Series after this Chapter, which must still be its latest; or start a new one. */
+  after?: { seriesId: string; chapter: number };
   length: StoryLength;
   fields: Pick<
     StoryRow,
@@ -40,6 +40,13 @@ export interface Queued {
   >;
   cast: CastMember[];
 }
+
+/** One Story write at a time per Account: creating, continuing and deleting take this lock. */
+export async function lockAccount(tx: Pick<Database, "execute">, accountId: string) {
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`stories:${accountId}`}))`);
+}
+
+type Outcome = "inserted" | "too-many-in-progress" | "not-continuable";
 
 export function createEnqueue(deps: StoriesDependencies) {
   const { db, clock, billing, storage } = deps;
@@ -61,7 +68,7 @@ export function createEnqueue(deps: StoriesDependencies) {
     return { cost, balance, enough: balance.total >= cost };
   }
 
-  async function enqueue(queued: Queued): Promise<CreateStoryResult> {
+  async function enqueue(queued: Queued): Promise<CreateStoryResult | { kind: "not-continuable" }> {
     const { accountId } = queued;
     if ((await inProgress(accountId)) >= MAX_IN_PROGRESS) {
       return { kind: "too-many-in-progress", limit: MAX_IN_PROGRESS };
@@ -73,12 +80,12 @@ export function createEnqueue(deps: StoriesDependencies) {
       return { kind: "insufficient-credits", cost, balance: spent.balance };
     }
     const now = clock.now();
-    const seriesId = queued.seriesId ?? crypto.randomUUID();
+    const seriesId = queued.after?.seriesId ?? crypto.randomUUID();
     const photoKeys = queued.cast.map((child, position) =>
       child.photo ? storageKeys.photo(storyId, position) : null,
     );
     const undo = async (reason: string) => {
-      if (queued.seriesId) await db.delete(story).where(eq(story.id, storyId));
+      if (queued.after) await db.delete(story).where(eq(story.id, storyId));
       else await db.delete(storySeries).where(eq(storySeries.id, seriesId));
       await Promise.all(photoKeys.map((key) => key && storage.delete(key)));
       await billing.refund(spent.spendId, `story:${storyId}:${reason}`);
@@ -90,17 +97,19 @@ export function createEnqueue(deps: StoriesDependencies) {
           return key && child.photo ? storage.put(key, child.photo) : undefined;
         }),
       );
-      const inserted = await db.transaction(async (tx) => {
-        // One create at a time per Account, so two tabs can't both slip under the limit.
-        await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`stories:${accountId}`}))`);
-        if ((await inProgress(accountId, tx)) >= MAX_IN_PROGRESS) return false;
+      const outcome = await db.transaction(async (tx): Promise<Outcome> => {
+        // So two tabs can't both slip under the limit, or both continue the same Chapter.
+        await lockAccount(tx, accountId);
+        if ((await inProgress(accountId, tx)) >= MAX_IN_PROGRESS) return "too-many-in-progress";
         let chapter = 1;
-        if (queued.seriesId) {
+        if (queued.after) {
           const [last] = await tx
             .select({ chapter: max(story.chapter) })
             .from(story)
             .where(eq(story.seriesId, seriesId));
-          chapter = (last?.chapter ?? 0) + 1;
+          // Deleted or already continued since it was read: its Avatars may be gone.
+          if (last?.chapter !== queued.after.chapter) return "not-continuable";
+          chapter = last.chapter + 1;
         } else {
           await tx.insert(storySeries).values({ id: seriesId, accountId, createdAt: now });
         }
@@ -125,11 +134,13 @@ export function createEnqueue(deps: StoriesDependencies) {
             avatarKey: child.avatarKey ?? null,
           })),
         );
-        return true;
+        return "inserted";
       });
-      if (!inserted) {
-        await undo("too-many-in-progress");
-        return { kind: "too-many-in-progress", limit: MAX_IN_PROGRESS };
+      if (outcome !== "inserted") {
+        await undo(outcome);
+        return outcome === "not-continuable"
+          ? { kind: outcome }
+          : { kind: outcome, limit: MAX_IN_PROGRESS };
       }
       const photographed = queued.cast.filter((child) => child.photo);
       if (photographed.length > 0) {

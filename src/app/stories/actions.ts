@@ -7,8 +7,10 @@ import type { StoryLength } from "../../packages/billing/index";
 import { currentAccount } from "../../packages/identity/server";
 import { getNotifications } from "../../packages/notifications/server";
 import type {
-  CreateStoryResult,
+  ContinueResult,
+  InvalidField,
   ReadingLevel,
+  RemoveStoryResult,
   StoryLanguage,
   StoryStart,
 } from "../../packages/stories/index";
@@ -56,19 +58,21 @@ function startOf(field: (name: string) => string): StoryStart {
   return { mode: "prompt", prompt: field("prompt") };
 }
 
-/** Generates a queued Story after the response and opens it, or answers why it wasn't queued. */
-function queued(result: CreateStoryResult | { kind: "not-found" | "not-continuable" }) {
-  if (result.kind === "created") {
-    after(() => runGeneration(result.storyId));
-    redirect(`/stories/${result.storyId}`);
-  }
-  if (result.kind === "not-found" || result.kind === "not-continuable") {
-    return { error: "options" } as const;
-  }
-  const error = result.kind === "invalid" ? result.field : result.kind;
-  // Older forms have no message for Secondary Characters: the options one covers it.
-  return { error: error === "secondary-characters" ? "options" : error } satisfies NewStoryState;
+/** Generates a queued Story in the background after the response, and opens it. */
+function open(storyId: string): never {
+  after(() => runGeneration(storyId));
+  redirect(`/stories/${storyId}`);
 }
+
+type NotQueued = Exclude<ContinueResult, { kind: "created" }>;
+type ContinueError = InvalidField | Exclude<NotQueued["kind"], "invalid">;
+
+/** Why a Story wasn't queued. */
+const errorOf = (result: NotQueued): ContinueError =>
+  result.kind === "invalid" ? result.field : result.kind;
+
+/** What the continue action answers when it does not open the new Chapter. */
+export type ContinueStoryState = { error?: ContinueError };
 
 /** Creates a Story from the form, then generates it in the background after the response. */
 export async function createStory(
@@ -90,7 +94,10 @@ export async function createStory(
     language: field("language") as StoryLanguage,
     secondaryCharacters: secondaryOf(formData),
   });
-  return queued(result);
+  if (result.kind === "created") open(result.storyId);
+  const error = result.kind === "invalid" ? result.field : result.kind;
+  // The create form has no message of its own for Secondary Characters yet.
+  return { error: error === "secondary-characters" ? "options" : error };
 }
 
 /**
@@ -99,9 +106,9 @@ export async function createStory(
  */
 export async function continueStory(
   storyId: string,
-  _state: NewStoryState,
+  _state: ContinueStoryState,
   formData: FormData,
-): Promise<NewStoryState> {
+): Promise<ContinueStoryState> {
   const accountId = await signedInId();
   const field = fieldsOf(formData);
   const addChildIds = formData.getAll("addChildIds").map(String);
@@ -114,13 +121,17 @@ export async function continueStory(
     transferConsent: field("transferConsent") === "yes",
     secondaryCharacters: secondaryOf(formData),
   });
-  return queued(result);
+  if (result.kind === "created") open(result.storyId);
+  return { error: errorOf(result) };
 }
 
-/** Deletes a finished Story (never refunded) and goes back to the library. */
-export async function deleteStory(storyId: string): Promise<void> {
-  await getStories().remove(await signedInId(), storyId);
-  redirect("/stories");
+/** Deletes a finished Story (never refunded) and goes back to the library, or says why not. */
+export async function deleteStory(
+  storyId: string,
+): Promise<Exclude<RemoveStoryResult, { kind: "removed" }>> {
+  const result = await getStories().remove(await signedInId(), storyId);
+  if (result.kind === "removed") redirect("/stories");
+  return result;
 }
 
 /** Marks the signed-in Parent's notifications read. */

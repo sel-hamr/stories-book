@@ -24,6 +24,17 @@ export function storyJson(pages = 8): string {
   });
 }
 
+/** The prompt of the first text call. */
+export function textOf(calls: readonly AiCall[]): string {
+  const call = calls.find((c) => c.step === "text");
+  if (call?.step !== "text") throw new Error("no text call");
+  return call.request.prompt;
+}
+
+/** The image requests, in order. */
+export const imagesOf = (calls: readonly AiCall[]) =>
+  calls.flatMap((call) => (call.step === "image" ? [call.request] : []));
+
 export interface World {
   database: TestDatabase;
   clock: FakeClock;
