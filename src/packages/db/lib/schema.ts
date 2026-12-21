@@ -265,6 +265,8 @@ export const story = pgTable(
     failure: text("failure"),
     /** While set and in the future, one runner owns the generation; others leave it alone. */
     leaseUntil: timestamp("lease_until", { withTimezone: true }),
+    /** Which runner holds the lease: only it may write the generation's progress and outcome. */
+    leaseToken: text("lease_token"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
     finishedAt: timestamp("finished_at", { withTimezone: true }),
   },

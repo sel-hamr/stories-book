@@ -2,9 +2,16 @@
 
 import { useActionState, useMemo, useState } from "react";
 import { FormMessage } from "../../account-pages/shell";
+import type { StoryLength } from "../../billing/index";
 import { useMessages } from "../../i18n/client";
 import { format, LANGUAGE_NAMES, type Messages } from "../../i18n/index";
-import { ILLUSTRATION_STYLES, READING_LEVELS, STORY_LANGUAGES, TONES } from "../../stories/index";
+import {
+  ILLUSTRATION_STYLES,
+  READING_LEVELS,
+  STORY_LANGUAGES,
+  type StoryLanguage,
+  TONES,
+} from "../../stories/index";
 import { INPUT, PRIMARY } from "./styles";
 
 type Errors = Messages["stories"]["create"]["errors"];
@@ -21,9 +28,9 @@ export interface NewStoryFormProps {
   action: (state: NewStoryState, formData: FormData) => Promise<NewStoryState>;
   starrable: StarrableChild[];
   /** Credits each allowed length costs. */
-  costs: { length: "short" | "medium" | "long"; cost: number }[];
+  costs: { length: StoryLength; cost: number }[];
   balance: number;
-  language: "fr" | "en" | "ar";
+  language: StoryLanguage;
   provider: { name: string; country: string };
 }
 

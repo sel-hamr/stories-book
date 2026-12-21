@@ -1,0 +1,1 @@
+ALTER TABLE "story" ADD COLUMN "lease_token" text;

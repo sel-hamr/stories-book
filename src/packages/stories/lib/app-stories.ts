@@ -7,16 +7,17 @@ import { getChildren } from "../../children/server";
 import { systemClock } from "../../clock/index";
 import { getDatabase } from "../../db/index";
 import { emailFromEnv } from "../../email/index";
-import { createNotifications, type Notifications } from "../../notifications/index";
 import { storageFromEnv } from "../../storage/index";
 import { createStories, type Stories } from "./stories";
 
 let appStories: Stories | undefined;
-let appNotifications: Notifications | undefined;
 
 /** The app's Stories, built on first use. */
 export function getStories(): Stories {
-  appStories ??= createStories({
+  if (appStories) return appStories;
+  const appUrl = process.env.BETTER_AUTH_URL;
+  if (!appUrl) throw new Error("BETTER_AUTH_URL must be set: Story emails link to the app.");
+  appStories = createStories({
     db: getDatabase(),
     clock: systemClock,
     billing: getBilling(),
@@ -24,15 +25,9 @@ export function getStories(): Stories {
     ai: aiFromEnv(),
     storage: storageFromEnv(),
     email: emailFromEnv(),
-    appUrl: process.env.BETTER_AUTH_URL ?? "http://localhost:3000",
+    appUrl,
   });
   return appStories;
-}
-
-/** The app's in-app notifications. */
-export function getNotifications(): Notifications {
-  appNotifications ??= createNotifications({ db: getDatabase(), clock: systemClock });
-  return appNotifications;
 }
 
 /** Runs one Story's generation, logging instead of throwing (it runs with no one waiting). */

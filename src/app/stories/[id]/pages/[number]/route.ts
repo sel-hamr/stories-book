@@ -9,7 +9,9 @@ export async function GET(
   const account = await currentAccount();
   if (!account) return new Response(null, { status: 401 });
   const { id, number } = await params;
-  const image = await getStories().pageImage(account.id, id, Number(number));
+  const page = Number(number);
+  if (!Number.isInteger(page) || page < 1) return new Response(null, { status: 404 });
+  const image = await getStories().pageImage(account.id, id, page);
   if (!image) return new Response(null, { status: 404 });
   return new Response(new Blob([new Uint8Array(image.bytes)]), {
     headers: {

@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, inArray } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, sql } from "drizzle-orm";
 import type { Ai } from "../../ai/index";
 import type { Balance, Billing, StoryLength } from "../../billing/index";
 import type { Children } from "../../children/index";
@@ -62,6 +62,15 @@ export interface Quote {
   enough: boolean;
 }
 
+/** What the "new Story" form offers this Parent now. */
+export interface StoryChoices {
+  /** Child Profiles that may star (not read-only), oldest first. */
+  starrable: { id: string; firstName: string }[];
+  /** The lengths the Plan allows, with what each costs. */
+  lengths: { length: StoryLength; cost: number }[];
+  balance: Balance;
+}
+
 export interface StoryPage {
   number: number;
   text: string;
@@ -110,6 +119,7 @@ export interface StoriesDependencies {
 }
 
 export interface Stories {
+  choices(accountId: string): Promise<StoryChoices>;
   quote(accountId: string, length: StoryLength): Promise<Quote>;
   /** Debits the Credits, records the transfer consents and queues the generation. */
   create(accountId: string, input: StoryInput): Promise<CreateStoryResult>;
@@ -183,8 +193,8 @@ export function createStories(deps: StoriesDependencies): Stories {
     } as const;
   }
 
-  async function inProgress(accountId: string): Promise<number> {
-    const [row] = await db
+  async function inProgress(accountId: string, tx: Pick<Database, "select"> = db): Promise<number> {
+    const [row] = await tx
       .select({ total: count() })
       .from(story)
       .where(and(eq(story.accountId, accountId), inArray(story.status, ["queued", "generating"])));
@@ -219,6 +229,24 @@ export function createStories(deps: StoriesDependencies): Stories {
   return {
     quote,
 
+    async choices(accountId) {
+      const [{ storyLengths }, balance, profiles] = await Promise.all([
+        billing.entitlements(accountId),
+        billing.balance(accountId),
+        children.list(accountId),
+      ]);
+      const lengths = await Promise.all(
+        storyLengths.map(async (length) => ({
+          length,
+          cost: await billing.costOf([`story-${length}`]),
+        })),
+      );
+      const starrable = profiles
+        .filter((child) => !child.readOnly)
+        .map((child) => ({ id: child.id, firstName: child.firstName }));
+      return { starrable, lengths, balance };
+    },
+
     async create(accountId, input) {
       const valid = await validate(accountId, input);
       if (valid.kind === "invalid") return valid;
@@ -232,15 +260,23 @@ export function createStories(deps: StoriesDependencies): Stories {
         return { kind: "insufficient-credits", cost, balance: spent.balance };
       }
       const now = clock.now();
+      const seriesId = crypto.randomUUID();
       const photoKeys = valid.starring.map((child) => storageKeys.photo(storyId, child.position));
+      const undo = async (reason: string) => {
+        await db.delete(storySeries).where(eq(storySeries.id, seriesId));
+        await Promise.all(photoKeys.map((key) => storage.delete(key)));
+        await billing.refund(spent.spendId, `story:${storyId}:${reason}`);
+      };
       try {
         await Promise.all(
           valid.starring.map((child, index) =>
             storage.put(photoKeys[index] as string, child.photo),
           ),
         );
-        await db.transaction(async (tx) => {
-          const seriesId = crypto.randomUUID();
+        const inserted = await db.transaction(async (tx) => {
+          // One create at a time per Account, so two tabs can't both slip under the limit.
+          await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`stories:${accountId}`}))`);
+          if ((await inProgress(accountId, tx)) >= MAX_IN_PROGRESS) return false;
           await tx.insert(storySeries).values({ id: seriesId, accountId, createdAt: now });
           await tx.insert(story).values({
             id: storyId,
@@ -266,7 +302,12 @@ export function createStories(deps: StoriesDependencies): Stories {
               photoKey: photoKeys[index] as string,
             })),
           );
+          return true;
         });
+        if (!inserted) {
+          await undo("too-many-in-progress");
+          return { kind: "too-many-in-progress", limit: MAX_IN_PROGRESS };
+        }
         await consents.record(
           accountId,
           valid.starring.map((child) => ({
@@ -282,8 +323,7 @@ export function createStories(deps: StoriesDependencies): Stories {
           })),
         );
       } catch (error) {
-        await Promise.all(photoKeys.map((key) => storage.delete(key)));
-        await billing.refund(spent.spendId, `story:${storyId}:not-created`);
+        await undo("not-created");
         throw error;
       }
       return { kind: "created", storyId, balance: spent.balance };

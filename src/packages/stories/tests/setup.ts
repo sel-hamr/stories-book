@@ -39,6 +39,8 @@ export interface World {
   onAiCall(listener: (call: AiCall) => Promise<void>): { stop(): void };
   /** The USD cost every AI call reports from now on. */
   setAiCost(costUsd: number): void;
+  /** What every text call answers from now on. */
+  setAiText(text: string): void;
   /** A valid prompt-mode input starring Adam, with his photo and the transfer consent. */
   input(overrides?: Partial<StoryInput>): StoryInput;
 }
@@ -90,6 +92,9 @@ export async function createWorld(): Promise<World> {
     },
     setAiCost(costUsd) {
       aiOptions.costUsd = costUsd;
+    },
+    setAiText(text) {
+      aiOptions.text = text;
     },
     input: (overrides = {}) => ({
       prompt: "Adam befriends a sea turtle who lost her way home.",

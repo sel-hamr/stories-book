@@ -43,6 +43,13 @@
       "when": 1797849834168,
       "tag": "0005_stories",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797850625546,
+      "tag": "0006_story_lease_token",
+      "breakpoints": true
     }
   ]
 }

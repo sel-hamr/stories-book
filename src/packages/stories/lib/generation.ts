@@ -3,8 +3,9 @@ import type { Ai } from "../../ai/index";
 import type { Billing } from "../../billing/index";
 import type { Clock } from "../../clock/index";
 import type { Database } from "../../db/index";
-import { authUser, story, storyChild, storyPage } from "../../db/schema";
+import { story, storyChild, storyPage } from "../../db/schema";
 import type { Email } from "../../email/index";
+import { contactOf } from "../../identity/contact";
 import { createNotifications } from "../../notifications/index";
 import type { Storage } from "../../storage/index";
 import { storyFailedMessage, storyReadyMessage } from "./emails";
@@ -22,37 +23,50 @@ export interface GenerationDependencies {
   appUrl: string;
 }
 
-/** How long one runner owns a generation before another may take it over (a crashed runner). */
+/** How long a runner owns a generation without progress before another may take it over. */
 const LEASE_MS = 15 * 60_000;
+
+/** Another runner took the Story over: this one stops without touching its outcome. */
+class LeaseLost extends Error {}
 
 type StoryRow = typeof story.$inferSelect;
 
-export function createGeneration({
-  db,
-  clock,
-  billing,
-  ai,
-  storage,
-  email,
-  appUrl,
-}: GenerationDependencies) {
+export function createGeneration(deps: GenerationDependencies) {
+  const { db, clock, billing, ai, storage, email, appUrl } = deps;
   const notifications = createNotifications({ db, clock });
+  const leaseEnd = () => new Date(clock.now().getTime() + LEASE_MS);
 
-  /** Takes the Story for this runner, unless it is finished or another runner holds it. */
+  /** Takes the Story for a new runner, unless it is finished or another runner holds it. */
   async function claim(storyId: string): Promise<StoryRow | null> {
-    const now = clock.now();
     const [row] = await db
       .update(story)
-      .set({ status: "generating", leaseUntil: new Date(now.getTime() + LEASE_MS) })
+      .set({ status: "generating", leaseUntil: leaseEnd(), leaseToken: crypto.randomUUID() })
       .where(
         and(
           eq(story.id, storyId),
           inArray(story.status, ["queued", "generating"]),
-          or(isNull(story.leaseUntil), lt(story.leaseUntil, now)),
+          or(isNull(story.leaseUntil), lt(story.leaseUntil, clock.now())),
         ),
       )
       .returning();
     return row ?? null;
+  }
+
+  const held = (row: StoryRow) =>
+    and(
+      eq(story.id, row.id),
+      eq(story.status, "generating"),
+      eq(story.leaseToken, row.leaseToken ?? ""),
+    );
+
+  /** Extends this runner's lease before each step; throws when another runner took over. */
+  async function renew(row: StoryRow): Promise<void> {
+    const renewed = await db
+      .update(story)
+      .set({ leaseUntil: leaseEnd() })
+      .where(held(row))
+      .returning({ id: story.id });
+    if (renewed.length === 0) throw new LeaseLost();
   }
 
   async function addCost(storyId: string, costUsd: number | null): Promise<void> {
@@ -63,17 +77,22 @@ export function createGeneration({
       .where(eq(story.id, storyId));
   }
 
-  /** One AI step, tried up to MAX_ATTEMPTS times. Every attempt's reported cost is recorded. */
-  async function attempt<T>(
-    storyId: string,
-    step: () => Promise<{ value: T; costUsd: number | null }>,
-  ) {
+  /**
+   * One AI step, tried up to MAX_ATTEMPTS times. The cost of every answered call is recorded, even
+   * when its answer is then rejected; a call that errors reports no cost.
+   */
+  async function attempt<R extends { costUsd: number | null }, T>(
+    row: StoryRow,
+    call: () => Promise<R>,
+    read: (result: R) => T | Promise<T>,
+  ): Promise<T> {
     let lastError: unknown;
     for (let tries = 0; tries < MAX_ATTEMPTS; tries += 1) {
+      await renew(row);
       try {
-        const { value, costUsd } = await step();
-        await addCost(storyId, costUsd);
-        return value;
+        const result = await call();
+        await addCost(row.id, result.costUsd);
+        return await read(result);
       } catch (error) {
         lastError = error;
       }
@@ -81,33 +100,41 @@ export function createGeneration({
     throw lastError;
   }
 
-  async function deriveAvatars(row: StoryRow): Promise<string[]> {
-    const starring = await db
+  const draw = (row: StoryRow, prompt: string, references: string[]) =>
+    attempt(
+      row,
+      () => ai.generateImage({ prompt, references }),
+      (result) => bytesOf(result.image),
+    );
+
+  const starringOf = (storyId: string) =>
+    db
       .select()
       .from(storyChild)
-      .where(eq(storyChild.storyId, row.id))
+      .where(eq(storyChild.storyId, storyId))
       .orderBy(asc(storyChild.position));
+
+  type Starring = Awaited<ReturnType<typeof starringOf>>;
+
+  /** One Avatar per starring child, each photo deleted as soon as its Avatar is stored. */
+  async function deriveAvatars(row: StoryRow, starring: Starring): Promise<string[]> {
     const avatars: string[] = [];
     for (const child of starring) {
       let avatarKey = child.avatarKey;
       if (!avatarKey) {
         const photo = child.photoKey ? await storage.get(child.photoKey) : null;
         if (!photo) throw new Error(`The photo of ${child.firstName} is missing`);
-        const image = await attempt(row.id, async () => {
-          const result = await ai.generateImage({
-            prompt: avatarPrompt(row.illustrationStyle, child.firstName),
-            references: [toDataUrl(photo)],
-          });
-          return { value: await bytesOf(result.image), costUsd: result.costUsd };
-        });
+        const image = await draw(row, avatarPrompt(row.illustrationStyle, child.firstName), [
+          toDataUrl(photo),
+        ]);
         avatarKey = storageKeys.avatar(row.id, child.position);
         await storage.put(avatarKey, image);
         await db
           .update(storyChild)
-          .set({ avatarKey, photoKey: null })
+          .set({ avatarKey })
           .where(and(eq(storyChild.storyId, row.id), eq(storyChild.position, child.position)));
       }
-      if (child.photoKey) await storage.delete(child.photoKey);
+      await deletePhoto(row.id, child);
       const avatar = await storage.get(avatarKey);
       if (!avatar) throw new Error(`The Avatar of ${child.firstName} is missing`);
       avatars.push(toDataUrl(avatar));
@@ -115,32 +142,31 @@ export function createGeneration({
     return avatars;
   }
 
-  async function writeText(row: StoryRow): Promise<void> {
-    const written = await db
-      .select({ number: storyPage.number })
-      .from(storyPage)
-      .where(eq(storyPage.storyId, row.id));
-    if (written.length > 0) return;
-    const starring = await db
+  // The file goes first: a crash in between leaves a reference to nothing, never a kept photo.
+  async function deletePhoto(storyId: string, child: Starring[number]): Promise<void> {
+    if (!child.photoKey) return;
+    await storage.delete(child.photoKey);
+    await db
+      .update(storyChild)
+      .set({ photoKey: null })
+      .where(and(eq(storyChild.storyId, storyId), eq(storyChild.position, child.position)));
+  }
+
+  async function writeText(row: StoryRow, starring: Starring): Promise<void> {
+    const [written] = await db
       .select()
-      .from(storyChild)
-      .where(eq(storyChild.storyId, row.id))
-      .orderBy(asc(storyChild.position));
+      .from(storyPage)
+      .where(eq(storyPage.storyId, row.id))
+      .limit(1);
+    if (written) return;
     const pageCount = PAGE_COUNTS[row.length];
-    const generated = await attempt(row.id, async () => {
-      const result = await ai.generateText({
-        system: SYSTEM_PROMPT,
-        prompt: storyRequest({
-          prompt: row.prompt,
-          pageCount,
-          readingLevel: row.readingLevel,
-          tone: row.tone,
-          language: row.language,
-          children: starring,
-        }),
-      });
-      return { value: parseStory(result.text, pageCount), costUsd: result.costUsd };
-    });
+    const request = storyRequest({ ...row, pageCount, children: starring });
+    const generated = await attempt(
+      row,
+      () => ai.generateText({ system: SYSTEM_PROMPT, prompt: request }),
+      (result) => parseStory(result.text, pageCount),
+    );
+    await renew(row);
     await db.transaction(async (tx) => {
       await tx.update(story).set({ title: generated.title }).where(eq(story.id, row.id));
       await tx
@@ -158,13 +184,11 @@ export function createGeneration({
       .where(and(eq(storyPage.storyId, row.id), isNull(storyPage.imageKey)))
       .orderBy(asc(storyPage.number));
     for (const page of pages) {
-      const image = await attempt(row.id, async () => {
-        const result = await ai.generateImage({
-          prompt: pagePrompt(row.illustrationStyle, page.illustration, names),
-          references: avatars,
-        });
-        return { value: await bytesOf(result.image), costUsd: result.costUsd };
-      });
+      const image = await draw(
+        row,
+        pagePrompt(row.illustrationStyle, page.illustration, names),
+        avatars,
+      );
       const imageKey = storageKeys.page(row.id, page.number);
       await storage.put(imageKey, image);
       await db
@@ -174,23 +198,22 @@ export function createGeneration({
     }
   }
 
-  async function parentOf(accountId: string) {
-    const [parent] = await db
-      .select({ email: authUser.email, name: authUser.name })
-      .from(authUser)
-      .where(eq(authUser.id, accountId));
-    if (!parent) throw new Error(`Account ${accountId} not found`);
-    return parent;
+  /** Ends the generation if this runner still holds it. False when another runner took over. */
+  async function settle(row: StoryRow, outcome: Partial<StoryRow>): Promise<boolean> {
+    const settled = await db
+      .update(story)
+      .set({ ...outcome, finishedAt: clock.now(), leaseUntil: null, leaseToken: null })
+      .where(held(row))
+      .returning({ id: story.id });
+    return settled.length > 0;
   }
 
   async function finish(row: StoryRow, names: string[]): Promise<void> {
-    const [done] = await db
-      .update(story)
-      .set({ status: "ready", finishedAt: clock.now(), leaseUntil: null })
-      .where(eq(story.id, row.id))
-      .returning({ title: story.title });
+    if (!(await settle(row, { status: "ready" }))) return;
     await notifications.add(row.accountId, "story-ready", row.id);
-    const parent = await parentOf(row.accountId);
+    const [done] = await db.select({ title: story.title }).from(story).where(eq(story.id, row.id));
+    const parent = await contactOf(db, row.accountId);
+    if (!parent) return;
     await email.send(
       storyReadyMessage({
         to: parent.email,
@@ -206,24 +229,13 @@ export function createGeneration({
   async function fail(row: StoryRow, error: unknown): Promise<void> {
     console.error(`[generation] Story ${row.id} failed`, error);
     // A photo is never kept past its Story's generation, even when it fails.
-    const photos = await db
-      .select({ photoKey: storyChild.photoKey })
-      .from(storyChild)
-      .where(eq(storyChild.storyId, row.id));
-    for (const { photoKey } of photos) if (photoKey) await storage.delete(photoKey);
-    await db.update(storyChild).set({ photoKey: null }).where(eq(storyChild.storyId, row.id));
-    await db
-      .update(story)
-      .set({
-        status: "failed",
-        failure: error instanceof Error ? error.message : String(error),
-        finishedAt: clock.now(),
-        leaseUntil: null,
-      })
-      .where(eq(story.id, row.id));
+    for (const child of await starringOf(row.id)) await deletePhoto(row.id, child);
+    const failure = error instanceof Error ? error.message : String(error);
+    if (!(await settle(row, { status: "failed", failure }))) return;
     await billing.refund(row.spendId, `story:${row.id}:failed`);
     await notifications.add(row.accountId, "story-failed", row.id);
-    const parent = await parentOf(row.accountId);
+    const parent = await contactOf(db, row.accountId);
+    if (!parent) return;
     await email.send(
       storyFailedMessage({
         to: parent.email,
@@ -239,18 +251,14 @@ export function createGeneration({
     async run(storyId: string): Promise<void> {
       const row = await claim(storyId);
       if (!row) return;
-      const names = (
-        await db
-          .select({ firstName: storyChild.firstName })
-          .from(storyChild)
-          .where(eq(storyChild.storyId, row.id))
-          .orderBy(asc(storyChild.position))
-      ).map((child) => child.firstName);
+      const starring = await starringOf(row.id);
+      const names = starring.map((child) => child.firstName);
       try {
-        const avatars = await deriveAvatars(row);
-        await writeText(row);
+        const avatars = await deriveAvatars(row, starring);
+        await writeText(row, starring);
         await illustrate(row, avatars, names);
       } catch (error) {
+        if (error instanceof LeaseLost) return;
         await fail(row, error);
         return;
       }

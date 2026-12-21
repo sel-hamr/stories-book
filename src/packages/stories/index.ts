@@ -19,6 +19,7 @@ export type {
   Quote,
   Stories,
   StoriesDependencies,
+  StoryChoices,
   StoryInput,
   StoryPage,
   StoryStatus,

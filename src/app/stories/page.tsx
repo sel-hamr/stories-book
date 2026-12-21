@@ -3,7 +3,8 @@ import { redirect } from "next/navigation";
 import { getMessages } from "../../packages/i18n/index";
 import { getLocale } from "../../packages/i18n/server";
 import { currentAccount } from "../../packages/identity/server";
-import { getNotifications, getStories } from "../../packages/stories/server";
+import { getNotifications } from "../../packages/notifications/server";
+import { getStories } from "../../packages/stories/server";
 import { StoriesPage } from "../../packages/story-pages/index";
 import { markNotificationsRead } from "./actions";
 

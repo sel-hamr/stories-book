@@ -5,8 +5,9 @@ import { redirect } from "next/navigation";
 import { after } from "next/server";
 import type { StoryLength } from "../../packages/billing/index";
 import { currentAccount } from "../../packages/identity/server";
+import { getNotifications } from "../../packages/notifications/server";
 import type { ReadingLevel, StoryLanguage } from "../../packages/stories/index";
-import { getNotifications, getStories, runGeneration } from "../../packages/stories/server";
+import { getStories, runGeneration } from "../../packages/stories/server";
 import type { NewStoryState } from "../../packages/story-pages/index";
 
 async function signedInId(): Promise<string> {
