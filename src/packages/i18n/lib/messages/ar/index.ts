@@ -7,6 +7,7 @@ import { familyAr } from "./family";
 import { landingEndAr } from "./landing-end";
 import { landingStoryAr } from "./landing-story";
 import { landingTrustAr } from "./landing-trust";
+import { storiesAr } from "./stories";
 
 export const ar: Messages = {
   ...commonAr,
@@ -17,4 +18,5 @@ export const ar: Messages = {
   ...accountEmailsAr,
   ...devCheckoutAr,
   ...familyAr,
+  ...storiesAr,
 };

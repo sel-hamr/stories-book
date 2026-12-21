@@ -17,6 +17,10 @@ export interface FakeAiOptions {
   text?: string;
   /** Data URL returned by every image call. */
   image?: string;
+  /** Runs before each call is answered, e.g. to look at the world mid-generation. */
+  beforeCall?: (call: AiCall) => void | Promise<void>;
+  /** Cost in USD reported by every call. */
+  costUsd?: number | null;
 }
 
 /** A 1x1 transparent PNG. */
@@ -28,8 +32,9 @@ export function createFakeAi(options: FakeAiOptions = {}): FakeAi {
   const failures = new Set<string>();
   const counts: Record<AiStep, number> = { text: 0, image: 0 };
 
-  function record(call: AiCall): void {
+  async function record(call: AiCall): Promise<void> {
     calls.push(call);
+    await options.beforeCall?.(call);
     counts[call.step] += 1;
     if (failures.has(`${call.step}:${counts[call.step]}`)) {
       throw new Error(`Fake AI failure at ${call.step} call ${counts[call.step]}`);
@@ -42,12 +47,12 @@ export function createFakeAi(options: FakeAiOptions = {}): FakeAi {
       failures.add(`${step}:${nth}`);
     },
     async generateText(request) {
-      record({ step: "text", request });
-      return { text: options.text ?? "Once upon a time.", costUsd: 0 };
+      await record({ step: "text", request });
+      return { text: options.text ?? "Once upon a time.", costUsd: options.costUsd ?? 0 };
     },
     async generateImage(request) {
-      record({ step: "image", request });
-      return { image: options.image ?? FAKE_IMAGE, costUsd: 0 };
+      await record({ step: "image", request });
+      return { image: options.image ?? FAKE_IMAGE, costUsd: options.costUsd ?? 0 };
     },
   };
 }

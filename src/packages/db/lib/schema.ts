@@ -2,10 +2,12 @@
 import {
   boolean,
   date,
+  doublePrecision,
   index,
   integer,
   jsonb,
   pgTable,
+  primaryKey,
   serial,
   text,
   timestamp,
@@ -222,4 +224,115 @@ export const childProfile = pgTable(
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull(),
   },
   (table) => [index("child_profile_account_id_idx").on(table.accountId)],
+);
+
+// Stories package. Every Story belongs to a Series (a lone Story is a Series with one Chapter).
+// A Story's starring children keep their first name, the uploaded photo (deleted right after the
+// Avatar is derived) and the Avatar. Pages fill in as generation goes: text first, then images.
+
+export const storySeries = pgTable("story_series", {
+  id: text("id").primaryKey(),
+  accountId: text("account_id")
+    .notNull()
+    .references(() => authUser.id, { onDelete: "cascade" }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+});
+
+export const story = pgTable(
+  "story",
+  {
+    id: text("id").primaryKey(),
+    accountId: text("account_id")
+      .notNull()
+      .references(() => authUser.id, { onDelete: "cascade" }),
+    seriesId: text("series_id")
+      .notNull()
+      .references(() => storySeries.id, { onDelete: "cascade" }),
+    chapter: integer("chapter").notNull(),
+    mode: text("mode", { enum: ["prompt"] }).notNull(),
+    prompt: text("prompt").notNull(),
+    length: text("length", { enum: ["short", "medium", "long"] }).notNull(),
+    readingLevel: text("reading_level", { enum: ["3-5", "6-8", "9-12"] }).notNull(),
+    illustrationStyle: text("illustration_style").notNull(),
+    tone: text("tone").notNull(),
+    language: text("language", { enum: ["fr", "en", "ar"] }).notNull(),
+    status: text("status", { enum: ["queued", "generating", "ready", "failed"] }).notNull(),
+    title: text("title"),
+    credits: integer("credits").notNull(),
+    spendId: text("spend_id").notNull(),
+    /** AI cost of the generation in USD, summed over every call that reported one. */
+    costUsd: doublePrecision("cost_usd").notNull().default(0),
+    failure: text("failure"),
+    /** While set and in the future, one runner owns the generation; others leave it alone. */
+    leaseUntil: timestamp("lease_until", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+    finishedAt: timestamp("finished_at", { withTimezone: true }),
+  },
+  (table) => [index("story_account_id_idx").on(table.accountId)],
+);
+
+export const storyChild = pgTable(
+  "story_child",
+  {
+    storyId: text("story_id")
+      .notNull()
+      .references(() => story.id, { onDelete: "cascade" }),
+    position: integer("position").notNull(),
+    /** Null once the Child Profile is deleted: the Story keeps the name it was written with. */
+    childProfileId: text("child_profile_id").references(() => childProfile.id, {
+      onDelete: "set null",
+    }),
+    firstName: text("first_name").notNull(),
+    age: integer("age").notNull(),
+    preferences: text("preferences").notNull(),
+    photoKey: text("photo_key"),
+    avatarKey: text("avatar_key"),
+  },
+  (table) => [primaryKey({ columns: [table.storyId, table.position] })],
+);
+
+export const storyPage = pgTable(
+  "story_page",
+  {
+    storyId: text("story_id")
+      .notNull()
+      .references(() => story.id, { onDelete: "cascade" }),
+    number: integer("number").notNull(),
+    text: text("text").notNull(),
+    illustration: text("illustration").notNull(),
+    imageKey: text("image_key"),
+  },
+  (table) => [primaryKey({ columns: [table.storyId, table.number] })],
+);
+
+/**
+ * Consents are CNDP evidence: never edited, kept forever, so no foreign key to the Account.
+ * `details` holds what the Parent was shown (provider, country, child).
+ */
+export const consent = pgTable(
+  "consent",
+  {
+    id: text("id").primaryKey(),
+    accountId: text("account_id").notNull(),
+    type: text("type", { enum: ["personalisation", "transfer-abroad", "publishing"] }).notNull(),
+    details: jsonb("details").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+  },
+  (table) => [index("consent_account_id_idx").on(table.accountId)],
+);
+
+/** In-app notifications shown to the Parent until read. */
+export const notification = pgTable(
+  "notification",
+  {
+    id: text("id").primaryKey(),
+    accountId: text("account_id")
+      .notNull()
+      .references(() => authUser.id, { onDelete: "cascade" }),
+    kind: text("kind", { enum: ["story-ready", "story-failed"] }).notNull(),
+    storyId: text("story_id").references(() => story.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+    readAt: timestamp("read_at", { withTimezone: true }),
+  },
+  (table) => [index("notification_account_id_idx").on(table.accountId)],
 );

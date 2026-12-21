@@ -7,6 +7,7 @@ import { familyFr } from "./family";
 import { landingEndFr } from "./landing-end";
 import { landingStoryFr } from "./landing-story";
 import { landingTrustFr } from "./landing-trust";
+import { storiesFr } from "./stories";
 
 export const fr: Messages = {
   ...commonFr,
@@ -17,4 +18,5 @@ export const fr: Messages = {
   ...accountEmailsFr,
   ...devCheckoutFr,
   ...familyFr,
+  ...storiesFr,
 };

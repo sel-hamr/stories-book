@@ -58,7 +58,8 @@ export function AccountPage({
   childProfileCap,
   childProfileActions,
 }: AccountPageProps) {
-  const text = useMessages().auth.account;
+  const { auth, stories } = useMessages();
+  const text = auth.account;
   const [signingOut, setSigningOut] = useState(false);
   const signOut = async () => {
     setSigningOut(true);
@@ -70,15 +71,23 @@ export function AccountPage({
       title={`${text.title} ${name}.`}
       lead={format(text.signedInAs, { email })}
       aside={
-        <button
-          type="button"
-          onClick={signOut}
-          disabled={signingOut}
-          aria-busy={signingOut}
-          className="h-10 rounded-full border border-foreground/15 px-5 text-sm font-semibold transition-colors duration-300 hover:bg-muted disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
-        >
-          {text.signOut}
-        </button>
+        <div className="flex gap-3">
+          <a
+            href="/stories"
+            className="inline-flex h-10 items-center rounded-full bg-forest px-5 text-sm font-semibold text-[#f8f4ec] transition-colors duration-300 hover:bg-forest/85 dark:bg-sun dark:text-[#14342a] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+          >
+            {stories.title}
+          </a>
+          <button
+            type="button"
+            onClick={signOut}
+            disabled={signingOut}
+            aria-busy={signingOut}
+            className="h-10 rounded-full border border-foreground/15 px-5 text-sm font-semibold transition-colors duration-300 hover:bg-muted disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+          >
+            {text.signOut}
+          </button>
+        </div>
       }
     >
       <CreditsBalance balance={balance} planName={planName} shortStoryCost={shortStoryCost} />

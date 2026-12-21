@@ -1,0 +1,88 @@
+import type { Messages } from "../en/index";
+
+export const storiesAr: Pick<Messages, "storyEmails" | "stories"> = {
+  storyEmails: {
+    ready: {
+      subject: "قصتك «{title}» جاهزة",
+      body: "قصة {title} جاهزة للقراءة، وأبطالها {names}.",
+      action: "قراءة القصة",
+    },
+    failed: {
+      subject: "لم نتمكن من إكمال قصتك",
+      body: "حدث خطأ أثناء إنشاء قصتك. أُعيدت {credits} رصيد إلى حسابك، ويمكنك المحاولة من جديد.",
+      action: "الذهاب إلى قصصي",
+    },
+  },
+  stories: {
+    metaTitle: "القصص",
+    title: "القصص",
+    lead: "كل قصصك، الأحدث أولًا.",
+    newStory: "قصة جديدة",
+    empty: "لا توجد قصة بعد. اكتب فكرة ويصبح أطفالك أبطالها.",
+    untitled: "قصة قيد الإعداد",
+    pages: "{count} صفحات",
+    status: {
+      queued: "في الانتظار",
+      generating: "قيد الكتابة والرسم",
+      ready: "جاهزة",
+      failed: "فشلت، وأُعيد الرصيد",
+    },
+    notifications: {
+      "story-ready": "قصة «{title}» جاهزة للقراءة.",
+      "story-failed": "فشلت قصة وأُعيد رصيدها.",
+      dismiss: "تعليم كمقروء",
+    },
+    reader: {
+      back: "كل القصص",
+      progress: "{done} من {total} صفحات جاهزة. تتحدّث هذه الصفحة تلقائيًا.",
+      failed: "تعذّر إنشاء هذه القصة. أُعيدت {credits} رصيد إلى حسابك.",
+      page: "الصفحة {number}",
+      illustrating: "جارٍ الرسم…",
+    },
+    create: {
+      metaTitle: "قصة جديدة",
+      title: "قصة جديدة",
+      lead: "صِف ما يحدث. نكتب القصة ونرسم كل صفحة.",
+      prompt: "عمّ تدور القصة؟",
+      promptHint: "بضع جمل: مكان، مشكلة، صديق… (حتى 1000 حرف).",
+      starring: "الأبطال",
+      noChildren: "أضف ملف طفل أولًا من صفحة حسابك.",
+      photo: "صورة {name}",
+      photoHint: "صورة واضحة للوجه بصيغة JPEG أو PNG أو WebP. تُحذف فور رسم الشخصية.",
+      length: "الطول",
+      lengths: { short: "قصيرة، 8 صفحات", medium: "متوسطة، 12 صفحة", long: "طويلة، 16 صفحة" },
+      readingLevel: "مستوى القراءة",
+      readingLevelAuto: "مناسب لأصغر طفل",
+      readingLevels: {
+        "3-5": "من 3 إلى 5 سنوات",
+        "6-8": "من 6 إلى 8 سنوات",
+        "9-12": "من 9 إلى 12 سنة",
+      },
+      style: "أسلوب الرسم",
+      styles: {
+        watercolor: "ألوان مائية",
+        cartoon: "كرتون",
+        storybook: "كتاب مصوّر كلاسيكي",
+        "paper-cut": "قصاصات ورق",
+      },
+      tone: "الطابع",
+      tones: { adventure: "مغامرة", funny: "مضحكة", bedtime: "قبل النوم", learning: "تعليمية" },
+      language: "لغة القصة",
+      consent:
+        "أوافق على إرسال هذه الصور إلى {provider} في {country} لرسم شخصيات أطفالي. تُحذف كل صورة مباشرة بعد ذلك.",
+      cost: "تكلّف هذه القصة {cost} رصيد. لديك {balance}.",
+      submit: "إنشاء القصة",
+      notEnough: "رصيدك غير كافٍ لهذه القصة. اشترِ باقة رصيد أو انتقل إلى Pro.",
+      errors: {
+        prompt: "صِف القصة في 1000 حرف على الأكثر.",
+        children: "اختر طفلًا واحدًا على الأقل يمكنه أن يكون بطل قصة.",
+        photos: "أضف صورة (JPEG أو PNG أو WebP، حتى 5 ميغابايت) لكل طفل بطل.",
+        consent: "وافق على إرسال الصور لرسم الشخصيات.",
+        length: "هذا الطول غير متاح في خطتك.",
+        options: "اختر أسلوبًا وطابعًا ولغة.",
+        "too-many-in-progress": "هناك قصتان قيد الإنشاء. انتظر حتى تنتهي إحداهما.",
+        "insufficient-credits": "رصيدك غير كافٍ لهذه القصة. اشترِ باقة رصيد أو انتقل إلى Pro.",
+      },
+    },
+  },
+};

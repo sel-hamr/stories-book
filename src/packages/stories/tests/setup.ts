@@ -1,0 +1,106 @@
+import { type AiCall, createFakeAi, type FakeAi, type FakeAiOptions } from "../../ai/testing";
+import { type Billing, createBilling } from "../../billing/index";
+import { type Children, createChildren } from "../../children/index";
+import { createFakeClock, type FakeClock } from "../../clock/testing";
+import { authUser } from "../../db/schema";
+import { createTestDatabase, type TestDatabase } from "../../db/testing";
+import { createFakeEmail, type FakeEmail } from "../../email/testing";
+import { createFakeStorage, type FakeStorage } from "../../storage/testing";
+import { createStories, type Stories, type StoryInput } from "../index";
+
+export const START = new Date("2026-06-01T09:00:00Z");
+export const PARENT_EMAIL = "amina@example.com";
+/** The photo a Parent uploads: a JPEG, so it differs from the fake AI's PNG images. */
+export const PHOTO = Uint8Array.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46]);
+
+/** What the text model answers: a title and one page per line of the short length. */
+export function storyJson(pages = 8): string {
+  return JSON.stringify({
+    title: "Adam and the Sea Turtle",
+    pages: Array.from({ length: pages }, (_, index) => ({
+      text: `Page ${index + 1} text.`,
+      illustration: `Scene ${index + 1}.`,
+    })),
+  });
+}
+
+export interface World {
+  database: TestDatabase;
+  clock: FakeClock;
+  ai: FakeAi;
+  storage: FakeStorage;
+  email: FakeEmail;
+  billing: Billing;
+  children: Children;
+  stories: Stories;
+  accountId: string;
+  adamId: string;
+  /** Runs before each AI call is answered, until stopped. */
+  onAiCall(listener: (call: AiCall) => Promise<void>): { stop(): void };
+  /** The USD cost every AI call reports from now on. */
+  setAiCost(costUsd: number): void;
+  /** A valid prompt-mode input starring Adam, with his photo and the transfer consent. */
+  input(overrides?: Partial<StoryInput>): StoryInput;
+}
+
+export async function createWorld(): Promise<World> {
+  const database = await createTestDatabase();
+  const { db } = database;
+  const clock = createFakeClock(START);
+  const aiOptions: FakeAiOptions = { text: storyJson() };
+  const ai = createFakeAi(aiOptions);
+  const storage = createFakeStorage();
+  const email = createFakeEmail();
+  const billing = createBilling({ db, clock });
+  const children = createChildren({ db, clock, billing });
+  const stories = createStories({
+    db,
+    clock,
+    billing,
+    children,
+    ai,
+    storage,
+    email,
+    appUrl: "https://stories.test",
+  });
+  const accountId = crypto.randomUUID();
+  await db.insert(authUser).values({ id: accountId, name: "Amina", email: PARENT_EMAIL });
+  await billing.enroll(accountId);
+  const adam = await children.create(accountId, {
+    firstName: "Adam",
+    birthDate: "2020-04-12",
+    preferences: "dinosaurs, the sea",
+  });
+  if (adam.kind !== "created") throw new Error("Adam not created");
+  const adamId = adam.profile.id;
+  return {
+    database,
+    clock,
+    ai,
+    storage,
+    email,
+    billing,
+    children,
+    stories,
+    accountId,
+    adamId,
+    onAiCall(listener) {
+      aiOptions.beforeCall = listener;
+      return { stop: () => (aiOptions.beforeCall = undefined) };
+    },
+    setAiCost(costUsd) {
+      aiOptions.costUsd = costUsd;
+    },
+    input: (overrides = {}) => ({
+      prompt: "Adam befriends a sea turtle who lost her way home.",
+      childIds: [adamId],
+      photos: { [adamId]: PHOTO },
+      transferConsent: true,
+      length: "short",
+      illustrationStyle: "watercolor",
+      tone: "adventure",
+      language: "en",
+      ...overrides,
+    }),
+  };
+}
