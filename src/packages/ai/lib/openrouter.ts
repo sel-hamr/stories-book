@@ -1,4 +1,5 @@
 import type { Ai } from "./ai";
+import { createMockAi } from "./mock-ai";
 import { IMAGE_MODEL, TEXT_MODEL } from "./models";
 
 export interface OpenRouterConfig {
@@ -67,8 +68,24 @@ export function createOpenRouterAi(config: OpenRouterConfig): Ai {
   };
 }
 
-/** The OpenRouter adapter configured from OPENROUTER_API_KEY. */
-export function aiFromEnv(env: Partial<NodeJS.ProcessEnv> = process.env): Ai {
+type AiEnv = Partial<
+  Record<"AI_MODE" | "AI_MOCK_DELAY_MS" | "NODE_ENV" | "OPENROUTER_API_KEY", string>
+>;
+
+/** Mock AI runs only with AI_MODE=mock, and never in production whatever the env says. */
+export function mockAiEnabled(env: AiEnv = process.env): boolean {
+  return env.AI_MODE === "mock" && env.NODE_ENV !== "production";
+}
+
+/**
+ * The app's AI: the mock with AI_MODE=mock (development only, free, no network), else OpenRouter
+ * with OPENROUTER_API_KEY.
+ */
+export function aiFromEnv(env: AiEnv = process.env): Ai {
+  if (env.AI_MODE === "mock") {
+    if (!mockAiEnabled(env)) throw new Error("Mock AI is refused in production. Unset AI_MODE.");
+    return createMockAi({ delayMs: Number(env.AI_MOCK_DELAY_MS ?? 1500) || 0 });
+  }
   const apiKey = env.OPENROUTER_API_KEY;
   if (!apiKey) throw new Error("OPENROUTER_API_KEY must be set to call the AI models.");
   return createOpenRouterAi({ apiKey });
