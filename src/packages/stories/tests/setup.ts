@@ -43,6 +43,10 @@ export interface World {
   setAiText(text: string): void;
   /** A valid prompt-mode input starring Adam, with his photo and the transfer consent. */
   input(overrides?: Partial<StoryInput>): StoryInput;
+  /** Adds a Child Profile and returns its id. */
+  addChild(firstName: string, birthDate: string): Promise<string>;
+  /** Creates a Story and runs its generation to the end. */
+  ready(input?: StoryInput): Promise<string>;
 }
 
 export async function createWorld(): Promise<World> {
@@ -75,6 +79,17 @@ export async function createWorld(): Promise<World> {
   });
   if (adam.kind !== "created") throw new Error("Adam not created");
   const adamId = adam.profile.id;
+  const input = (overrides: Partial<StoryInput> = {}): StoryInput => ({
+    start: { mode: "prompt", prompt: "Adam befriends a sea turtle who lost her way home." },
+    childIds: [adamId],
+    photos: { [adamId]: PHOTO },
+    transferConsent: true,
+    length: "short",
+    illustrationStyle: "watercolor",
+    tone: "adventure",
+    language: "en",
+    ...overrides,
+  });
   return {
     database,
     clock,
@@ -96,16 +111,17 @@ export async function createWorld(): Promise<World> {
     setAiText(text) {
       aiOptions.text = text;
     },
-    input: (overrides = {}) => ({
-      prompt: "Adam befriends a sea turtle who lost her way home.",
-      childIds: [adamId],
-      photos: { [adamId]: PHOTO },
-      transferConsent: true,
-      length: "short",
-      illustrationStyle: "watercolor",
-      tone: "adventure",
-      language: "en",
-      ...overrides,
-    }),
+    async addChild(firstName, birthDate) {
+      const child = await children.create(accountId, { firstName, birthDate, preferences: "" });
+      if (child.kind !== "created") throw new Error(`${firstName} not created: ${child.kind}`);
+      return child.profile.id;
+    },
+    async ready(chosen) {
+      const created = await stories.create(accountId, chosen ?? input());
+      if (created.kind !== "created") throw new Error(`not created: ${JSON.stringify(created)}`);
+      await stories.generate(created.storyId);
+      return created.storyId;
+    },
+    input,
   };
 }

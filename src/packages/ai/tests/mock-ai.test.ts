@@ -24,8 +24,8 @@ describe("AI mode: AI_MODE=mock answers without OpenRouter, never in production"
   it("draws a real PNG image, different for different prompts", async () => {
     const ai = aiFromEnv({ AI_MODE: "mock", NODE_ENV: "development", AI_MOCK_DELAY_MS: "0" });
 
-    const fox = await ai.generateImage({ prompt: "A fox", references: [] });
-    const owl = await ai.generateImage({ prompt: "An owl", references: [] });
+    const fox = await ai.generateImage({ prompt: "A fox", references: [], quality: "standard" });
+    const owl = await ai.generateImage({ prompt: "An owl", references: [], quality: "standard" });
 
     expect(fox.image).toMatch(/^data:image\/png;base64,iVBORw0KGgo/);
     expect(fox.image).not.toBe(owl.image);

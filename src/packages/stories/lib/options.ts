@@ -14,6 +14,26 @@ export type ReadingLevel = (typeof READING_LEVELS)[number];
 export const STORY_LANGUAGES = ["fr", "en", "ar"] as const;
 export type StoryLanguage = (typeof STORY_LANGUAGES)[number];
 
+/**
+ * Themes: ready-made premises a Parent picks instead of writing a prompt. Each is story material
+ * for the text model, in English whatever the Story's Language.
+ */
+export const THEMES = {
+  space:
+    "A trip to the stars: the children fly a little rocket, visit a friendly planet and help a lost star find its place in the sky.",
+  ocean:
+    "Under the sea: the children explore a coral reef, befriend the creatures living there and help keep their home clean.",
+  forest:
+    "A walk in an enchanted forest where the trees whisper, the animals talk and a gentle mystery waits to be solved.",
+  dinosaurs:
+    "A visit to the land of friendly dinosaurs, where the children help a baby dinosaur find its family.",
+  pirates:
+    "A kind pirate crew sails to a treasure island; the treasure turns out to be something to share.",
+  "magic-school":
+    "The first day at a school of magic, where spells go funnily wrong and friendship is the best magic of all.",
+} as const;
+export type Theme = keyof typeof THEMES;
+
 export const PAGE_COUNTS: Record<StoryLength, number> = { short: 8, medium: 12, long: 16 };
 
 /** The AI provider a child's photo is sent to, named in the transfer-abroad consent. */
@@ -29,6 +49,14 @@ export const MAX_ATTEMPTS = 3;
 export const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
 
 const MAX_PROMPT = 1000;
+
+/** The Parent's own text, which the AI paginates. */
+const MAX_OWN_TEXT = 8000;
+
+/** A Story has at most this many Secondary Characters, Chapters included. */
+export const MAX_SECONDARY_CHARACTERS = 3;
+
+const MAX_SECONDARY_CHARACTER = 200;
 
 /** The age in whole years on a given day. */
 export function ageOn(birthDate: string, day: Date): number {
@@ -48,9 +76,24 @@ export function readingLevelFor(youngestAge: number): ReadingLevel {
   return "9-12";
 }
 
-export function cleanPrompt(prompt: string): string | null {
-  const cleaned = prompt.trim();
-  return cleaned && cleaned.length <= MAX_PROMPT ? cleaned : null;
+function cleanText(text: unknown, max: number): string | null {
+  if (typeof text !== "string") return null;
+  const cleaned = text.trim();
+  return cleaned && cleaned.length <= max ? cleaned : null;
+}
+
+export const cleanPrompt = (prompt: unknown) => cleanText(prompt, MAX_PROMPT);
+export const cleanOwnText = (text: unknown) => cleanText(text, MAX_OWN_TEXT);
+
+/** Trimmed Secondary Characters, blanks dropped; null when one is too long or there are too many. */
+export function cleanSecondaryCharacters(
+  characters: readonly string[] | undefined,
+  inherited: readonly string[] = [],
+): string[] | null {
+  const added = (characters ?? []).map((character) => character.trim()).filter(Boolean);
+  if (added.some((character) => character.length > MAX_SECONDARY_CHARACTER)) return null;
+  const all = [...inherited, ...added];
+  return all.length <= MAX_SECONDARY_CHARACTERS ? all : null;
 }
 
 export const isOneOf = <T extends string>(list: readonly T[], value: unknown): value is T =>

@@ -1,4 +1,4 @@
-import type { Ai } from "./ai";
+import type { Ai, ImageQuality } from "./ai";
 import { createMockAi } from "./mock-ai";
 import { IMAGE_MODEL, TEXT_MODEL } from "./models";
 
@@ -6,6 +6,9 @@ export interface OpenRouterConfig {
   apiKey: string;
   fetch?: typeof fetch;
 }
+
+/** OpenRouter's `image_config.quality` for each of our qualities. */
+const QUALITY: Record<ImageQuality, string> = { standard: "medium", hd: "high" };
 
 const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
 
@@ -51,7 +54,7 @@ export function createOpenRouterAi(config: OpenRouterConfig): Ai {
       if (!text) throw new Error("OpenRouter returned no text");
       return { text, costUsd: data.usage?.cost ?? null };
     },
-    async generateImage({ prompt, references }) {
+    async generateImage({ prompt, references, quality }) {
       const content: ContentPart[] = [
         { type: "text", text: prompt },
         ...references.map((url) => ({ type: "image_url" as const, image_url: { url } })),
@@ -59,6 +62,7 @@ export function createOpenRouterAi(config: OpenRouterConfig): Ai {
       const data = await complete({
         model: IMAGE_MODEL,
         modalities: ["image", "text"],
+        image_config: { quality: QUALITY[quality] },
         messages: [{ role: "user", content }],
       });
       const image = data.choices?.[0]?.message?.images?.[0]?.image_url?.url;

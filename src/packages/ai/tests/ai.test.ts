@@ -33,10 +33,25 @@ describe("OpenRouter AI adapter", () => {
     const result = await ai.generateImage({
       prompt: "A fox",
       references: ["https://x.test/a.png"],
+      quality: "standard",
     });
     expect(result).toEqual({ image: FAKE_IMAGE, costUsd: null });
     expect(bodies[0]).toMatchObject({ model: IMAGE_MODEL, modalities: ["image", "text"] });
     expect(JSON.stringify(bodies[0])).toContain("https://x.test/a.png");
+  });
+
+  it("asks for high quality on an HD image and medium otherwise", async () => {
+    const reply = {
+      choices: [{ message: { content: null, images: [{ image_url: { url: FAKE_IMAGE } }] } }],
+    };
+    const { bodies, fetch } = recordingFetch(reply);
+    const ai = createOpenRouterAi({ apiKey: "sk-or", fetch });
+    await ai.generateImage({ prompt: "A fox", references: [], quality: "hd" });
+    await ai.generateImage({ prompt: "A fox", references: [], quality: "standard" });
+    expect(bodies.map((body) => body.image_config)).toEqual([
+      { quality: "high" },
+      { quality: "medium" },
+    ]);
   });
 
   it("surfaces provider errors", async () => {
@@ -54,20 +69,23 @@ describe("AI fake", () => {
   it("returns fixed results and records requests", async () => {
     const ai = createFakeAi({ text: "Page one." });
     expect((await ai.generateText({ system: "s", prompt: "p" })).text).toBe("Page one.");
-    expect((await ai.generateImage({ prompt: "fox", references: ["ref"] })).image).toBe(FAKE_IMAGE);
+    const image = await ai.generateImage({ prompt: "fox", references: ["ref"], quality: "hd" });
+    expect(image.image).toBe(FAKE_IMAGE);
     expect(ai.calls).toEqual([
       { step: "text", request: { system: "s", prompt: "p" } },
-      { step: "image", request: { prompt: "fox", references: ["ref"] } },
+      { step: "image", request: { prompt: "fox", references: ["ref"], quality: "hd" } },
     ]);
   });
 
   it("fails at the requested step", async () => {
     const ai = createFakeAi();
     ai.failAt("image", 2);
-    await ai.generateImage({ prompt: "1", references: [] });
-    await expect(ai.generateImage({ prompt: "2", references: [] })).rejects.toThrow(
-      "Fake AI failure at image call 2",
-    );
-    await expect(ai.generateImage({ prompt: "3", references: [] })).resolves.toBeDefined();
+    await ai.generateImage({ prompt: "1", references: [], quality: "standard" });
+    await expect(
+      ai.generateImage({ prompt: "2", references: [], quality: "standard" }),
+    ).rejects.toThrow("Fake AI failure at image call 2");
+    await expect(
+      ai.generateImage({ prompt: "3", references: [], quality: "standard" }),
+    ).resolves.toBeDefined();
   });
 });

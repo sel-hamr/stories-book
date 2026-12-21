@@ -97,6 +97,7 @@ describe("stories: the generation runner", () => {
       starrable: [{ id: world.adamId, firstName: "Adam" }],
       lengths: [{ length: "short", cost: 1 }],
       balance: { plan: 2, pack: 0, total: 2 },
+      hd: false,
     });
   });
 });

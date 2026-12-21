@@ -100,10 +100,11 @@ export function createGeneration(deps: GenerationDependencies) {
     throw lastError;
   }
 
+  // HD when the Plan allowed it at creation.
   const draw = (row: StoryRow, prompt: string, references: string[]) =>
     attempt(
       row,
-      () => ai.generateImage({ prompt, references }),
+      () => ai.generateImage({ prompt, references, quality: row.hd ? "hd" : "standard" }),
       (result) => bytesOf(result.image),
     );
 
@@ -152,6 +153,29 @@ export function createGeneration(deps: GenerationDependencies) {
       .where(and(eq(storyChild.storyId, storyId), eq(storyChild.position, child.position)));
   }
 
+  /** The text of the Series' ready Chapters before this one, oldest first. */
+  async function earlierChapters(row: StoryRow): Promise<{ title: string; text: string }[]> {
+    const pages = await db
+      .select({ storyId: story.id, title: story.title, text: storyPage.text })
+      .from(story)
+      .innerJoin(storyPage, eq(storyPage.storyId, story.id))
+      .where(
+        and(
+          eq(story.seriesId, row.seriesId),
+          lt(story.chapter, row.chapter),
+          eq(story.status, "ready"),
+        ),
+      )
+      .orderBy(asc(story.chapter), asc(storyPage.number));
+    const chapters = new Map<string, { title: string; text: string }>();
+    for (const page of pages) {
+      const chapter = chapters.get(page.storyId) ?? { title: page.title ?? "", text: "" };
+      chapter.text = chapter.text ? `${chapter.text}\n${page.text}` : page.text;
+      chapters.set(page.storyId, chapter);
+    }
+    return [...chapters.values()];
+  }
+
   async function writeText(row: StoryRow, starring: Starring): Promise<void> {
     const [written] = await db
       .select()
@@ -160,7 +184,8 @@ export function createGeneration(deps: GenerationDependencies) {
       .limit(1);
     if (written) return;
     const pageCount = PAGE_COUNTS[row.length];
-    const request = storyRequest({ ...row, pageCount, children: starring });
+    const previous = await earlierChapters(row);
+    const request = storyRequest({ ...row, pageCount, children: starring, previous });
     const generated = await attempt(
       row,
       () => ai.generateText({ system: SYSTEM_PROMPT, prompt: request }),
@@ -186,7 +211,7 @@ export function createGeneration(deps: GenerationDependencies) {
     for (const page of pages) {
       const image = await draw(
         row,
-        pagePrompt(row.illustrationStyle, page.illustration, names),
+        pagePrompt(row.illustrationStyle, page.illustration, names, row.secondaryCharacters),
         avatars,
       );
       const imageKey = storageKeys.page(row.id, page.number);

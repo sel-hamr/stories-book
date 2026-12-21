@@ -6,7 +6,12 @@ import { after } from "next/server";
 import type { StoryLength } from "../../packages/billing/index";
 import { currentAccount } from "../../packages/identity/server";
 import { getNotifications } from "../../packages/notifications/server";
-import type { ReadingLevel, StoryLanguage } from "../../packages/stories/index";
+import type {
+  CreateStoryResult,
+  ReadingLevel,
+  StoryLanguage,
+  StoryStart,
+} from "../../packages/stories/index";
 import { getStories, runGeneration } from "../../packages/stories/server";
 import type { NewStoryState } from "../../packages/story-pages/index";
 
@@ -16,37 +21,106 @@ async function signedInId(): Promise<string> {
   return account.id;
 }
 
-/** Creates a Story from the form, then generates it in the background after the response. */
-export async function createStory(
-  _state: NewStoryState,
-  formData: FormData,
-): Promise<NewStoryState> {
-  const accountId = await signedInId();
-  const field = (name: string) => String(formData.get(name) ?? "");
-  const childIds = formData.getAll("childIds").map(String);
+function fieldsOf(formData: FormData) {
+  return (name: string) => String(formData.get(name) ?? "");
+}
+
+/** One photo per listed child, from the `photo-<id>` file inputs. */
+async function photosOf(formData: FormData, childIds: string[]) {
   const photos: Record<string, Uint8Array> = {};
   for (const id of childIds) {
     const file = formData.get(`photo-${id}`);
     if (file instanceof File && file.size > 0)
       photos[id] = new Uint8Array(await file.arrayBuffer());
   }
-  const readingLevel = field("readingLevel");
+  return photos;
+}
+
+function readingLevelOf(value: string): ReadingLevel | undefined {
+  return value === "auto" || value === "" ? undefined : (value as ReadingLevel);
+}
+
+/** The non-empty `secondaryCharacters` inputs. */
+function secondaryOf(formData: FormData): string[] {
+  return formData
+    .getAll("secondaryCharacters")
+    .map(String)
+    .filter((character) => character.trim() !== "");
+}
+
+/** `startMode` picks the Theme (`theme`), the prompt (`prompt`) or the own text (`ownText`). */
+function startOf(field: (name: string) => string): StoryStart {
+  const mode = field("startMode");
+  if (mode === "theme") return { mode, theme: field("theme") as never };
+  if (mode === "own-text") return { mode, text: field("ownText") };
+  return { mode: "prompt", prompt: field("prompt") };
+}
+
+/** Generates a queued Story after the response and opens it, or answers why it wasn't queued. */
+function queued(result: CreateStoryResult | { kind: "not-found" | "not-continuable" }) {
+  if (result.kind === "created") {
+    after(() => runGeneration(result.storyId));
+    redirect(`/stories/${result.storyId}`);
+  }
+  if (result.kind === "not-found" || result.kind === "not-continuable") {
+    return { error: "options" } as const;
+  }
+  const error = result.kind === "invalid" ? result.field : result.kind;
+  // Older forms have no message for Secondary Characters: the options one covers it.
+  return { error: error === "secondary-characters" ? "options" : error } satisfies NewStoryState;
+}
+
+/** Creates a Story from the form, then generates it in the background after the response. */
+export async function createStory(
+  _state: NewStoryState,
+  formData: FormData,
+): Promise<NewStoryState> {
+  const accountId = await signedInId();
+  const field = fieldsOf(formData);
+  const childIds = formData.getAll("childIds").map(String);
   const result = await getStories().create(accountId, {
-    prompt: field("prompt"),
+    start: startOf(field),
     childIds,
-    photos,
+    photos: await photosOf(formData, childIds),
     transferConsent: field("transferConsent") === "yes",
     length: field("length") as StoryLength,
-    readingLevel: readingLevel === "auto" ? undefined : (readingLevel as ReadingLevel),
+    readingLevel: readingLevelOf(field("readingLevel")),
     illustrationStyle: field("illustrationStyle"),
     tone: field("tone"),
     language: field("language") as StoryLanguage,
+    secondaryCharacters: secondaryOf(formData),
   });
-  if (result.kind !== "created") {
-    return { error: result.kind === "invalid" ? result.field : result.kind };
-  }
-  after(() => runGeneration(result.storyId));
-  redirect(`/stories/${result.storyId}`);
+  return queued(result);
+}
+
+/**
+ * Continues the Series of `storyId` with the next Chapter. Children in `addChildIds` join the cast
+ * with their photo; Style, Tone and Language are inherited.
+ */
+export async function continueStory(
+  storyId: string,
+  _state: NewStoryState,
+  formData: FormData,
+): Promise<NewStoryState> {
+  const accountId = await signedInId();
+  const field = fieldsOf(formData);
+  const addChildIds = formData.getAll("addChildIds").map(String);
+  const result = await getStories().continue(accountId, storyId, {
+    prompt: field("prompt"),
+    length: field("length") as StoryLength,
+    readingLevel: readingLevelOf(field("readingLevel")),
+    addChildIds,
+    photos: await photosOf(formData, addChildIds),
+    transferConsent: field("transferConsent") === "yes",
+    secondaryCharacters: secondaryOf(formData),
+  });
+  return queued(result);
+}
+
+/** Deletes a finished Story (never refunded) and goes back to the library. */
+export async function deleteStory(storyId: string): Promise<void> {
+  await getStories().remove(await signedInId(), storyId);
+  redirect("/stories");
 }
 
 /** Marks the signed-in Parent's notifications read. */

@@ -8,7 +8,8 @@ import { systemClock } from "../../clock/index";
 import { getDatabase } from "../../db/index";
 import { emailFromEnv } from "../../email/index";
 import { storageFromEnv } from "../../storage/index";
-import { createStories, type Stories } from "./stories";
+import { createStories } from "./stories";
+import type { Stories } from "./types";
 
 let appStories: Stories | undefined;
 

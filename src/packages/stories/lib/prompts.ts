@@ -1,6 +1,6 @@
 // The generation system prompt and the image prompts. They are code, reviewed like code: they are
 // what keeps text and illustrations child-appropriate, since publishing has no automatic check.
-import type { ReadingLevel, StoryLanguage } from "./options";
+import { type ReadingLevel, type StoryLanguage, THEMES, type Theme } from "./options";
 
 const LANGUAGE_NAMES: Record<StoryLanguage, string> = {
   fr: "French",
@@ -16,8 +16,13 @@ const READING_LEVEL_RULES: Record<ReadingLevel, string> = {
 };
 
 export interface StoryBrief {
+  mode: "theme" | "prompt" | "own-text";
+  theme: string | null;
   prompt: string;
   pageCount: number;
+  secondaryCharacters: string[];
+  /** The Series' earlier Chapters, oldest first, when this Story continues one. */
+  previous: { title: string; text: string }[];
   readingLevel: ReadingLevel;
   tone: string;
   language: StoryLanguage;
@@ -41,6 +46,44 @@ Writing rules:
 
 Answer with JSON only, no commentary: {"title": string, "pages": [{"text": string, "illustration": string}]}`;
 
+/** What the story is about, between markers: the text model treats it as material only. */
+function material(brief: StoryBrief): string {
+  if (brief.mode === "theme") {
+    const premise = THEMES[brief.theme as Theme] ?? brief.theme;
+    return `The story's premise, a Theme the parent picked, between the markers:
+<<<
+${premise}
+>>>`;
+  }
+  if (brief.mode === "own-text") {
+    return `The parent's own text, between the markers. Do not write a new story: split this text into exactly the requested number of pages in reading order, keeping the parent's words (only fix spelling and translate it if it is not in the requested language), and describe one illustration per page.
+<<<
+${brief.prompt}
+>>>`;
+  }
+  const idea =
+    brief.previous.length > 0
+      ? "What happens next in this new Chapter"
+      : "The parent's idea for the story";
+  return `${idea}, between the markers:
+<<<
+${brief.prompt}
+>>>`;
+}
+
+function earlierChapters(previous: StoryBrief["previous"]): string {
+  if (previous.length === 0) return "";
+  const chapters = previous
+    .map((chapter, index) => `Chapter ${index + 1}, "${chapter.title}":\n${chapter.text}`)
+    .join("\n\n");
+  return `This story is the next Chapter of a series. Keep the characters, places and facts of the earlier Chapters, and do not retell them. The earlier Chapters, between the markers:
+<<<
+${chapters}
+>>>
+
+`;
+}
+
 export function storyRequest(brief: StoryBrief): string {
   const children = brief.children
     .map(
@@ -48,18 +91,19 @@ export function storyRequest(brief: StoryBrief): string {
         `- ${child.firstName}, ${child.age} years old. Loves: ${child.preferences || "(not given)"}`,
     )
     .join("\n");
+  const secondary =
+    brief.secondaryCharacters.length > 0
+      ? `\nSecondary characters (they play a part, the starring children stay the heroes):\n${brief.secondaryCharacters.map((character) => `- ${character}`).join("\n")}\n`
+      : "";
   return `Starring children:
 ${children}
-
+${secondary}
 Language: ${LANGUAGE_NAMES[brief.language]}
 Reading level: ${READING_LEVEL_RULES[brief.readingLevel]}
 Tone: ${brief.tone}
 Pages: exactly ${brief.pageCount}
 
-The parent's idea for the story, between the markers:
-<<<
-${brief.prompt}
->>>`;
+${earlierChapters(brief.previous)}${material(brief)}`;
 }
 
 const NO_TEXT =
@@ -69,11 +113,20 @@ export function avatarPrompt(style: string, firstName: string): string {
   return `Create a full-body character design of the child in the reference photo, named ${firstName}, as a ${style} children's book illustration. Keep their recognisable features (face shape, skin tone, hair, eyes) and give them simple everyday clothes. Plain light background, the child alone, facing the viewer. ${NO_TEXT}`;
 }
 
-export function pagePrompt(style: string, illustration: string, names: string[]): string {
+export function pagePrompt(
+  style: string,
+  illustration: string,
+  names: string[],
+  secondaryCharacters: string[] = [],
+): string {
   const references = names
     .map((name, index) => `Reference image ${index + 1} is ${name}: draw ${name} exactly like it.`)
     .join(" ");
-  return `A ${style} children's book illustration, consistent with the rest of the book. Scene: ${illustration} ${references} ${NO_TEXT}`;
+  const others =
+    secondaryCharacters.length > 0
+      ? ` When they appear, draw the other characters the same way on every page: ${secondaryCharacters.join("; ")}.`
+      : "";
+  return `A ${style} children's book illustration, consistent with the rest of the book. Scene: ${illustration} ${references}${others} ${NO_TEXT}`;
 }
 
 export interface GeneratedStory {

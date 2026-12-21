@@ -13,7 +13,11 @@ export interface ImageRequest {
   prompt: string;
   /** Reference images (e.g. Avatars) as data URLs or https URLs. */
   references: string[];
+  /** `hd` when the Plan allows HD illustrations. */
+  quality: ImageQuality;
 }
+
+export type ImageQuality = "standard" | "hd";
 
 export interface ImageResult {
   /** The generated image as a data URL. */

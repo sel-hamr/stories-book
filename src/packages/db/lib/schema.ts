@@ -286,8 +286,16 @@ export const story = pgTable(
       .notNull()
       .references(() => storySeries.id, { onDelete: "cascade" }),
     chapter: integer("chapter").notNull(),
-    mode: text("mode", { enum: ["prompt"] }).notNull(),
+    /** How the Parent started it: from a Theme, their prompt, or their own text to paginate. */
+    mode: text("mode", { enum: ["theme", "prompt", "own-text"] }).notNull(),
+    /** The Theme's id in `theme` mode. */
+    theme: text("theme"),
+    /** The prompt, the Parent's own text, or what happens next in a Chapter. Empty for a Theme. */
     prompt: text("prompt").notNull(),
+    /** Up to 3 characters described in text only, with no Avatar. */
+    secondaryCharacters: text("secondary_characters").array().notNull().default([]),
+    /** HD illustrations, when the Plan allowed it at creation. */
+    hd: boolean("hd").notNull().default(false),
     length: text("length", { enum: ["short", "medium", "long"] }).notNull(),
     readingLevel: text("reading_level", { enum: ["3-5", "6-8", "9-12"] }).notNull(),
     illustrationStyle: text("illustration_style").notNull(),
@@ -307,7 +315,10 @@ export const story = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
     finishedAt: timestamp("finished_at", { withTimezone: true }),
   },
-  (table) => [index("story_account_id_idx").on(table.accountId)],
+  (table) => [
+    index("story_account_id_idx").on(table.accountId),
+    uniqueIndex("story_series_chapter_idx").on(table.seriesId, table.chapter),
+  ],
 );
 
 export const storyChild = pgTable(
@@ -325,6 +336,7 @@ export const storyChild = pgTable(
     age: integer("age").notNull(),
     preferences: text("preferences").notNull(),
     photoKey: text("photo_key"),
+    /** Shared by the Chapters that inherit it; its file goes with the last row naming it. */
     avatarKey: text("avatar_key"),
   },
   (table) => [primaryKey({ columns: [table.storyId, table.position] })],

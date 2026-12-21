@@ -104,7 +104,9 @@ describe("stories: a Story from a prompt", () => {
       kind: "invalid",
       field: "photos",
     });
-    expect(await stories.create(accountId, world.input({ prompt: "  " }))).toEqual({
+    expect(
+      await stories.create(accountId, world.input({ start: { mode: "prompt", prompt: "  " } })),
+    ).toEqual({
       kind: "invalid",
       field: "prompt",
     });
