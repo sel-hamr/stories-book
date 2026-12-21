@@ -1,24 +1,15 @@
 "use client";
 
-import { useCallback, useState, useTransition } from "react";
+import { useCallback, useState } from "react";
 import type { ChildProfile } from "../../children/index";
 import { useMessages } from "../../i18n/client";
 import { format } from "../../i18n/index";
-import { cx } from "../../ui/index";
+import { cx, Drawer } from "../../ui/index";
+import { type ChildProfileActions, ChildRow, Initial } from "./child-card";
 import { ChildForm, type ChildFormAction } from "./child-form";
 import { FormMessage } from "./fields";
 
-const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring";
-const SMALL_BUTTON = cx(
-  "rounded-full border border-foreground/15 px-4 py-1.5 text-[13px] font-medium transition-colors duration-300 hover:bg-muted disabled:opacity-60",
-  FOCUS,
-);
-
-export interface ChildProfileActions {
-  create: ChildFormAction;
-  update: (id: string, ...args: Parameters<ChildFormAction>) => ReturnType<ChildFormAction>;
-  remove: (id: string) => Promise<void>;
-}
+export type { ChildProfileActions };
 
 interface ChildProfilesProps {
   profiles: ChildProfile[];
@@ -27,94 +18,131 @@ interface ChildProfilesProps {
   actions: ChildProfileActions;
 }
 
-function ChildCard({ child, actions }: { child: ChildProfile; actions: ChildProfileActions }) {
-  const text = useMessages().family.children;
-  const [editing, setEditing] = useState(false);
-  const [removing, startRemove] = useTransition();
-  const close = useCallback(() => setEditing(false), []);
-  const update = useCallback<ChildFormAction>(
-    (state, formData) => actions.update(child.id, state, formData),
-    [actions, child.id],
-  );
-  const remove = () => {
-    if (!window.confirm(format(text.confirmDelete, { name: child.firstName }))) return;
-    startRemove(() => actions.remove(child.id));
-  };
-  return (
-    <li className="rounded-3xl border border-foreground/12 p-5">
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <p className="text-[17px] font-medium">
-            <bdi>{child.firstName}</bdi>
-            {child.readOnly && (
-              <span className="ms-3 rounded-full bg-foreground/8 px-3 py-1 text-[12px] font-medium">
-                {text.readOnly}
-              </span>
-            )}
-          </p>
-          <p className="mt-1 text-[14px] text-muted-foreground">
-            <bdi>{child.birthDate}</bdi>
-            {child.preferences && <> · {child.preferences}</>}
-          </p>
-        </div>
-        <div className="flex shrink-0 gap-2">
-          {!child.readOnly && (
-            <button type="button" className={SMALL_BUTTON} onClick={() => setEditing(!editing)}>
-              {editing ? text.cancel : text.edit}
-            </button>
-          )}
-          <button type="button" className={SMALL_BUTTON} onClick={remove} disabled={removing}>
-            {text.delete}
-          </button>
-        </div>
-      </div>
-      {child.readOnly && (
-        <p className="mt-3 text-[13px] leading-[1.5] text-muted-foreground">{text.readOnlyHint}</p>
-      )}
-      {editing && (
-        <div className="mt-5">
-          <ChildForm action={update} child={child} submitLabel={text.save} onSaved={close} />
-        </div>
-      )}
-    </li>
-  );
-}
+const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring";
+const PILL = cx(
+  "inline-flex h-12 items-center gap-3 rounded-full bg-forest ps-2 pe-5 text-[14px] font-semibold whitespace-nowrap text-[#f8f4ec] transition-[background-color,scale] duration-300 hover:bg-forest/85 active:scale-[0.97] disabled:opacity-50 dark:bg-sun dark:text-[#14342a] dark:hover:bg-sun/85",
+  FOCUS,
+);
+const PLUS = (
+  <span
+    aria-hidden
+    className="grid size-8 place-items-center rounded-full bg-sun text-[18px] leading-none text-[#14342a] dark:bg-[#14342a] dark:text-sun"
+  >
+    +
+  </span>
+);
 
-/** The Account's Child Profiles: list, edit, delete, and add while under the Plan's cap. */
+/** The list, the add form, or the edit form of one profile. */
+type View = "list" | "new" | ChildProfile;
+
+/** The Account's Child Profiles: a pill that opens a drawer with the list, add and edit. */
 export function ChildProfiles({ profiles, cap, planName, actions }: ChildProfilesProps) {
   const text = useMessages().family.children;
   const full = profiles.length >= cap;
+  const [open, setOpen] = useState(false);
+  const [view, setView] = useState<View>("list");
+  const close = useCallback(() => setOpen(false), []);
+  const show = (next: View) => {
+    setView(next);
+    setOpen(true);
+  };
+  const back = useCallback(() => setView("list"), []);
+  const editing = typeof view === "object" ? view : null;
+  const update = useCallback<ChildFormAction>(
+    (state, formData) =>
+      editing ? actions.update(editing.id, state, formData) : Promise.resolve(state),
+    [actions, editing],
+  );
+  const capLine = format(text.cap, { count: profiles.length, cap, plan: planName });
   return (
-    <section aria-labelledby="children-title" className="space-y-6">
-      <div>
-        <h2 id="children-title" className="text-[22px] font-medium tracking-[-0.02em]">
-          {text.title}
-        </h2>
-        <p className="mt-1 text-[14px] text-muted-foreground">
-          {format(text.cap, { count: profiles.length, cap, plan: planName })}
-        </p>
-      </div>
-      <div className="grid items-start gap-6 lg:grid-cols-2">
-        {profiles.length === 0 ? (
-          <div className="flex min-h-40 items-center justify-center rounded-3xl border border-dashed border-foreground/15 p-6 text-center">
-            <p className="text-sm text-muted-foreground text-pretty">{text.empty}</p>
-          </div>
-        ) : (
-          <ul className="space-y-3">
-            {profiles.map((child) => (
-              <ChildCard key={child.id} child={child} actions={actions} />
+    <div className="flex items-center gap-2">
+      <button type="button" aria-haspopup="dialog" onClick={() => show("list")} className={PILL}>
+        {profiles.length > 0 ? (
+          <span aria-hidden className="flex -space-x-2 rtl:space-x-reverse">
+            {profiles.slice(0, 3).map((child) => (
+              <Initial
+                key={child.id}
+                name={child.firstName}
+                className="size-8 text-[15px] ring-2 ring-forest dark:ring-sun"
+              />
             ))}
-          </ul>
-        )}
-        {full ? (
-          <FormMessage tone="info">{format(text.capReached, { plan: planName })}</FormMessage>
+          </span>
         ) : (
-          <div className="rounded-3xl bg-muted/60 p-6">
-            <h3 className="mb-4 text-base font-semibold">{text.add}</h3>
-            <ChildForm action={actions.create} submitLabel={text.add} />
-          </div>
+          PLUS
         )}
-      </div>
-    </section>
+        {text.title}
+        <span className="text-[13px] font-medium opacity-70 tabular-nums">
+          {profiles.length}/{cap}
+        </span>
+      </button>
+      <button
+        type="button"
+        aria-haspopup="dialog"
+        aria-label={text.add}
+        title={text.add}
+        disabled={full}
+        onClick={() => show("new")}
+        className={cx(
+          "grid size-12 shrink-0 place-items-center rounded-full bg-sun text-[22px] leading-none text-[#14342a] transition-[scale,opacity] duration-300 hover:opacity-85 active:scale-95 disabled:opacity-40",
+          FOCUS,
+        )}
+      >
+        <span aria-hidden>+</span>
+      </button>
+      <Drawer
+        open={open}
+        onClose={close}
+        closeLabel={text.cancel}
+        title={view === "list" ? text.title : editing ? editing.firstName : text.add}
+        description={capLine}
+      >
+        {view === "list" ? (
+          <div className="flex flex-1 flex-col">
+            {profiles.length === 0 ? (
+              <div className="flex min-h-40 items-center justify-center rounded-3xl border border-dashed border-foreground/20 p-6 text-center">
+                <p className="max-w-[32ch] text-sm text-pretty text-muted-foreground">
+                  {text.empty}
+                </p>
+              </div>
+            ) : (
+              <ul className="space-y-2">
+                {profiles.map((child) => (
+                  <ChildRow
+                    key={child.id}
+                    child={child}
+                    onEdit={() => setView(child)}
+                    onRemove={actions.remove}
+                  />
+                ))}
+              </ul>
+            )}
+            <div className="sticky bottom-0 mt-auto bg-background pt-6 pb-6 sm:pb-8">
+              {full ? (
+                <FormMessage tone="info">{format(text.capReached, { plan: planName })}</FormMessage>
+              ) : (
+                <button type="button" onClick={() => setView("new")} className={cx(PILL, "w-full")}>
+                  {PLUS}
+                  {text.add}
+                </button>
+              )}
+            </div>
+          </div>
+        ) : (
+          <>
+            {editing ? (
+              <ChildForm
+                key={editing.id}
+                action={update}
+                child={editing}
+                submitLabel={text.save}
+                onSaved={back}
+              />
+            ) : (
+              <ChildForm action={actions.create} submitLabel={text.add} onSaved={back} />
+            )}
+          </>
+        )}
+      </Drawer>
+    </div>
   );
 }

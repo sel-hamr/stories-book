@@ -3,6 +3,7 @@ import { accountEmailsEn } from "./account-emails";
 import { billingEn } from "./billing";
 import { commonEn } from "./common";
 import { devCheckoutEn } from "./dev-checkout";
+import { devPanelEn } from "./dev-panel";
 import { familyEn } from "./family";
 import { landingEndEn } from "./landing-end";
 import { landingStoryEn } from "./landing-story";
@@ -18,6 +19,7 @@ export const en = {
   ...accountEn,
   ...accountEmailsEn,
   ...devCheckoutEn,
+  ...devPanelEn,
   ...familyEn,
   ...storiesEn,
   ...billingEn,

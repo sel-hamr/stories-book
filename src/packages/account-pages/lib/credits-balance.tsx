@@ -25,7 +25,7 @@ export function CreditsBalance({
       </h2>
       <dl className="grid gap-3 sm:grid-cols-2">
         {buckets.map((bucket) => (
-          <div key={bucket.label} className="rounded-3xl border border-foreground/12 p-5">
+          <div key={bucket.label} className="rounded-3xl bg-background p-5">
             <dt className="text-[14px] font-medium">{bucket.label}</dt>
             <dd className="mt-1 font-display text-[40px] leading-none font-medium tabular-nums">
               {bucket.value}

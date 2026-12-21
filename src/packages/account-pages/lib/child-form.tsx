@@ -1,9 +1,14 @@
 "use client";
 
 import { useActionState, useEffect, useId, useState } from "react";
+import { ar, type DayPickerLocale, enUS, fr } from "react-day-picker/locale";
 import type { ChildProfile } from "../../children/index";
-import { useMessages } from "../../i18n/client";
+import { useLocale, useMessages } from "../../i18n/client";
+import type { Locale } from "../../i18n/index";
+import { DatePicker } from "../../ui/index";
 import { FormMessage, SubmitButton } from "./fields";
+
+const CALENDAR_LOCALES: Record<Locale, DayPickerLocale> = { en: enUS, fr, ar };
 
 /** What a Child Profile form action answers: a save stamp, or the reason it was refused. */
 export type ChildFormState = {
@@ -34,11 +39,14 @@ export function ChildForm({ action, child, submitLabel, onSaved }: ChildFormProp
   useEffect(() => {
     if (state.saved) onSaved?.();
   }, [state.saved, onSaved]);
-  const [today] = useState(() => new Date().toISOString().slice(0, 10));
+  const { locale, direction } = useLocale();
+  const [today] = useState(() => new Date());
+  const day = (date: Date) => new Intl.DateTimeFormat(locale, { dateStyle: "long" }).format(date);
   const hintId = useId();
+  const birthId = useId();
   return (
     // A new key after each save empties the create form.
-    <form key={state.saved} action={formAction} className="space-y-4">
+    <form key={state.saved} action={formAction} className="flex flex-1 flex-col gap-4">
       <label className="block">
         <span className="text-[14px] font-medium">{text.firstName}</span>
         <input
@@ -50,17 +58,26 @@ export function ChildForm({ action, child, submitLabel, onSaved }: ChildFormProp
           className={`${INPUT} h-12`}
         />
       </label>
-      <label className="block">
-        <span className="text-[14px] font-medium">{text.birthDate}</span>
-        <input
+      <div>
+        <span id={birthId} className="text-[14px] font-medium">
+          {text.birthDate}
+        </span>
+        <DatePicker
           name="birthDate"
-          type="date"
           required
-          max={today}
+          aria-labelledby={birthId}
           defaultValue={child?.birthDate}
-          className={`${INPUT} h-12`}
+          placeholder={text.pickDate}
+          display={day}
+          captionLayout="dropdown"
+          startMonth={new Date(today.getFullYear() - 18, 0)}
+          endMonth={today}
+          disabled={{ after: today }}
+          locale={CALENDAR_LOCALES[locale]}
+          dir={direction}
+          className={`${INPUT} h-12 w-full`}
         />
-      </label>
+      </div>
       <label className="block">
         <span className="text-[14px] font-medium">{text.preferences}</span>
         <textarea
@@ -75,8 +92,10 @@ export function ChildForm({ action, child, submitLabel, onSaved }: ChildFormProp
           {text.preferencesHint}
         </span>
       </label>
-      <FormMessage tone="error">{state.error && text.errors[state.error]}</FormMessage>
-      <SubmitButton busy={pending}>{submitLabel}</SubmitButton>
+      <div className="sticky bottom-0 mt-auto space-y-3 bg-background pt-6 pb-6 sm:pb-8">
+        <FormMessage tone="error">{state.error && text.errors[state.error]}</FormMessage>
+        <SubmitButton busy={pending}>{submitLabel}</SubmitButton>
+      </div>
     </form>
   );
 }

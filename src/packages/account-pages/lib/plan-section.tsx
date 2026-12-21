@@ -15,7 +15,7 @@ const PRIMARY = cx(
   BUTTON,
   "bg-forest text-[#f8f4ec] hover:bg-forest/85 dark:bg-sun dark:text-[#14342a] dark:hover:bg-sun/85",
 );
-const SECONDARY = cx(BUTTON, "border border-foreground/15 hover:bg-muted");
+const SECONDARY = cx(BUTTON, "border border-foreground/15 hover:bg-foreground/5");
 
 /** What the Parent sees of their Plan and what they can buy, prepared by the page. */
 export interface PlanSummary {

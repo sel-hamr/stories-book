@@ -6,16 +6,28 @@ import { format } from "../../i18n/index";
 import type { Notification } from "../../notifications/index";
 import type { StorySummary } from "../../stories/index";
 import { cx } from "../../ui/index";
-import { FOCUS, PRIMARY, SECONDARY } from "./styles";
+import { NewStoryDrawer } from "./new-story-drawer";
+import type { NewStoryFormProps } from "./new-story-form";
+import { FOCUS, SECONDARY } from "./styles";
 
 interface StoriesPageProps {
   stories: StorySummary[];
   notifications: Notification[];
   markAllRead: () => Promise<void>;
+  /** What the New Story drawer needs. */
+  create: NewStoryFormProps;
+  /** Open the New Story drawer on arrival. */
+  creating?: boolean;
 }
 
 /** The Parent's library: unread notifications, then every Story, newest first. */
-export function StoriesPage({ stories, notifications, markAllRead }: StoriesPageProps) {
+export function StoriesPage({
+  stories,
+  notifications,
+  markAllRead,
+  create,
+  creating,
+}: StoriesPageProps) {
   const text = useMessages().stories;
   const titleOf = (id: string | null) =>
     stories.find((story) => story.id === id)?.title ?? text.untitled;
@@ -23,11 +35,7 @@ export function StoriesPage({ stories, notifications, markAllRead }: StoriesPage
     <AccountFrame
       title={text.title}
       lead={text.lead}
-      aside={
-        <a href="/stories/new" className={PRIMARY}>
-          {text.newStory}
-        </a>
-      }
+      aside={<NewStoryDrawer form={create} defaultOpen={creating} />}
     >
       {notifications.length > 0 && (
         <section aria-label={text.title} className="space-y-3">

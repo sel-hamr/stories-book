@@ -6,9 +6,11 @@ import type { ChildProfile } from "../../children/index";
 import { useMessages } from "../../i18n/client";
 import { format } from "../../i18n/index";
 import { authClient } from "../../identity/client";
+import { Reveal } from "../../motion-kit/index";
 import { AccountFrame } from "./account-frame";
 import { type ChildProfileActions, ChildProfiles } from "./child-profiles";
 import { CreditsBalance } from "./credits-balance";
+import { Dashboard, Panel, StoryCallout } from "./dashboard";
 import { Field, FormMessage, SubmitButton } from "./fields";
 import { type PlanActions, PlanSection, type PlanSummary } from "./plan-section";
 import { useSubmit } from "./use-submit";
@@ -65,47 +67,33 @@ export function AccountPage({
 }: AccountPageProps) {
   const { auth, stories } = useMessages();
   const text = auth.account;
-  const [signingOut, setSigningOut] = useState(false);
-  const signOut = async () => {
-    setSigningOut(true);
-    await authClient.signOut();
-    window.location.assign("/sign-in?notice=signed-out");
-  };
   return (
     <AccountFrame
       title={`${text.title} ${name}.`}
       lead={format(text.signedInAs, { email })}
       aside={
-        <div className="flex gap-3">
-          <a
-            href="/stories"
-            className="inline-flex h-10 items-center rounded-full bg-forest px-5 text-sm font-semibold text-[#f8f4ec] transition-colors duration-300 hover:bg-forest/85 dark:bg-sun dark:text-[#14342a] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
-          >
-            {stories.title}
-          </a>
-          <button
-            type="button"
-            onClick={signOut}
-            disabled={signingOut}
-            aria-busy={signingOut}
-            className="h-10 rounded-full border border-foreground/15 px-5 text-sm font-semibold transition-colors duration-300 hover:bg-muted disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
-          >
-            {text.signOut}
-          </button>
-        </div>
+        <ChildProfiles
+          profiles={childProfiles}
+          cap={childProfileCap}
+          planName={planName}
+          actions={childProfileActions}
+        />
       }
     >
-      <CreditsBalance balance={balance} planName={planName} shortStoryCost={shortStoryCost} />
-      <PlanSection summary={plan} actions={planActions} />
-      <ChildProfiles
-        profiles={childProfiles}
-        cap={childProfileCap}
-        planName={planName}
-        actions={childProfileActions}
-      />
-      <div className="max-w-[480px]">
-        <ChangeEmailForm email={email} />
-      </div>
+      <Dashboard>
+        <Panel span="lg:col-span-8">
+          <CreditsBalance balance={balance} planName={planName} shortStoryCost={shortStoryCost} />
+        </Panel>
+        <Reveal delay={0.05} className="min-w-0 lg:col-span-4">
+          <StoryCallout title={stories.lead} cta={stories.newStory} />
+        </Reveal>
+        <Panel span="lg:col-span-7" delay={0.1}>
+          <PlanSection summary={plan} actions={planActions} />
+        </Panel>
+        <Panel span="lg:col-span-5" delay={0.15}>
+          <ChangeEmailForm email={email} />
+        </Panel>
+      </Dashboard>
     </AccountFrame>
   );
 }

@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { LocaleProvider } from "../packages/i18n/client";
 import { directionOf, getMessages } from "../packages/i18n/index";
 import { getLocale } from "../packages/i18n/server";
+import { DevPanelSlot } from "./dev/dev-panel-slot";
 import "./globals.css";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -47,6 +48,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       <body>
         <LocaleProvider locale={locale} messages={getMessages(locale)}>
           {children}
+          <DevPanelSlot />
         </LocaleProvider>
       </body>
     </html>

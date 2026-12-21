@@ -16,8 +16,17 @@ function choose(locale: Locale) {
   root.dir = directionOf(locale);
 }
 
-/** FR · EN · ع: remembers the choice in a cookie and re-renders the page in that language. */
-export function LanguageSwitch({ className }: { className?: string }) {
+/**
+ * FR · EN · ع: remembers the choice in a cookie and re-renders the page in that language.
+ * `collapsed` shows only the current language until hovered or focused.
+ */
+export function LanguageSwitch({
+  className,
+  collapsed = false,
+}: {
+  className?: string;
+  collapsed?: boolean;
+}) {
   const { locale: current } = useLocale();
   const { common } = useMessages();
   const router = useRouter();
@@ -27,7 +36,7 @@ export function LanguageSwitch({ className }: { className?: string }) {
       role="group"
       aria-label={common.language}
       aria-busy={pending}
-      className={`flex items-center rounded-full bg-glass p-1 backdrop-blur-xl ${className ?? ""}`}
+      className={`group/lang flex items-center rounded-full bg-glass p-1 backdrop-blur-xl ${className ?? ""}`}
     >
       {LOCALES.map((locale) => {
         const active = locale === current;
@@ -43,10 +52,14 @@ export function LanguageSwitch({ className }: { className?: string }) {
               choose(locale);
               startTransition(() => router.refresh());
             }}
-            className={`grid h-9 min-w-9 place-items-center rounded-full px-2.5 text-[13px] font-medium transition-[background-color,color] duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
+            className={`grid h-9 place-items-center overflow-hidden rounded-full text-[13px] font-medium whitespace-nowrap transition-[background-color,color,max-width,min-width,padding,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
               active
                 ? "bg-foreground text-background"
                 : "text-foreground/70 hover:bg-foreground/[0.06] hover:text-foreground"
+            } ${
+              collapsed && !active
+                ? "max-w-0 min-w-0 px-0 opacity-0 group-hover/lang:max-w-12 group-hover/lang:min-w-9 group-hover/lang:px-2.5 group-hover/lang:opacity-100 group-focus-within/lang:max-w-12 group-focus-within/lang:min-w-9 group-focus-within/lang:px-2.5 group-focus-within/lang:opacity-100"
+                : "max-w-12 min-w-9 px-2.5"
             }`}
           >
             {SHORT[locale]}

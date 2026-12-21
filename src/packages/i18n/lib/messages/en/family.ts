@@ -17,6 +17,7 @@ export const familyEn = {
       birthDate: "Birth date",
       preferences: "Preferences",
       preferencesHint: "What they love: animals, places, favourite toys…",
+      pickDate: "Pick a date",
       save: "Save",
       edit: "Edit",
       cancel: "Cancel",

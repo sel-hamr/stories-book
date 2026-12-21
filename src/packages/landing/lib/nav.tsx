@@ -2,10 +2,8 @@ import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { LanguageSwitch, useLocale, useMessages } from "../../i18n/client";
 import { EASE, lockScroll, useIntroStarted, useReducedMotion } from "../../motion-kit/index";
-import { cx, Logo } from "../../ui/index";
+import { cx, HeaderBackdrop, Logo, useScrolled } from "../../ui/index";
 
-// Stacked backdrop blurs, each masked to a band: the page gets softer towards the top edge.
-const BLUR_STEPS = [0.5, 1, 2, 4, 8, 16];
 const SIGN_IN =
   "inline-flex h-12 items-center rounded-full px-5 text-[14px] font-medium whitespace-nowrap text-foreground/80 transition-[color,background-color] duration-300 hover:bg-foreground/[0.06] hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring";
 const CTA =
@@ -24,14 +22,8 @@ export function Nav() {
   const reduced = useReducedMotion();
   const [hovered, setHovered] = useState<number | null>(null);
   const [open, setOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
+  const scrolled = useScrolled();
   const menuButton = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 40);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
   useEffect(() => {
     if (!open) return;
     const root = document.documentElement;
@@ -77,31 +69,7 @@ export function Nav() {
   });
   return (
     <header className="fixed inset-x-0 top-0 z-50">
-      <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[150px]">
-        {BLUR_STEPS.map((blur, index) => {
-          const step = 100 / (BLUR_STEPS.length + 1);
-          const filter = `blur(${scrolled ? blur : 0}px)`;
-          const mask = `linear-gradient(to top, transparent ${index * step}%, black ${(index + 1) * step}%, black ${(index + 2) * step}%, transparent ${(index + 3) * step}%)`;
-          return (
-            <div
-              key={blur}
-              className="absolute inset-0 transition-[backdrop-filter,-webkit-backdrop-filter] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]"
-              style={{
-                backdropFilter: filter,
-                WebkitBackdropFilter: filter,
-                maskImage: mask,
-                WebkitMaskImage: mask,
-              }}
-            />
-          );
-        })}
-        <div
-          className={cx(
-            "absolute inset-0 bg-[linear-gradient(to_bottom,color-mix(in_srgb,var(--background)_78%,transparent),color-mix(in_srgb,var(--background)_46%,transparent)_42%,color-mix(in_srgb,var(--background)_12%,transparent)_74%,transparent)] transition-opacity duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]",
-            scrolled ? "opacity-100" : "opacity-0",
-          )}
-        />
-      </div>
+      <HeaderBackdrop scrolled={scrolled} />
       <nav
         aria-label={nav.label}
         className="relative z-10 mx-auto flex h-[84px] max-w-[1440px] items-center justify-between px-5 sm:px-8 lg:px-10"

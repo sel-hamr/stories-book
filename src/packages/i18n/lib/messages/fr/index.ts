@@ -4,6 +4,7 @@ import { accountEmailsFr } from "./account-emails";
 import { billingFr } from "./billing";
 import { commonFr } from "./common";
 import { devCheckoutFr } from "./dev-checkout";
+import { devPanelFr } from "./dev-panel";
 import { familyFr } from "./family";
 import { landingEndFr } from "./landing-end";
 import { landingStoryFr } from "./landing-story";
@@ -18,6 +19,7 @@ export const fr: Messages = {
   ...accountFr,
   ...accountEmailsFr,
   ...devCheckoutFr,
+  ...devPanelFr,
   ...familyFr,
   ...storiesFr,
   ...billingFr,

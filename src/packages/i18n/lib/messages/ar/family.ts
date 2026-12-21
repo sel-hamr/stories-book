@@ -19,6 +19,7 @@ export const familyAr: Pick<Messages, "family"> = {
       birthDate: "تاريخ الميلاد",
       preferences: "التفضيلات",
       preferencesHint: "ما يحبه: الحيوانات، الأماكن، الألعاب المفضلة…",
+      pickDate: "اختر تاريخًا",
       save: "حفظ",
       edit: "تعديل",
       cancel: "إلغاء",

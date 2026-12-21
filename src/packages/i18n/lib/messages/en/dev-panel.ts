@@ -1,0 +1,31 @@
+export const devPanelEn = {
+  devPanel: {
+    title: "DevUI",
+    current: "Current account",
+    signedOut: "Signed out",
+    switch: "Switch account",
+    switching: "Switching…",
+    reportIssue: "Report an issue",
+    report: {
+      title: "Report an issue",
+      lead: "Filed as a GitHub issue with this page's context.",
+      close: "Close",
+      kind: "Kind",
+      kinds: { bug: "Bug", idea: "Idea" },
+      titleField: "Title",
+      happened: "What happened?",
+      idea: "What's the idea?",
+      steps: "Steps to reproduce",
+      stepsHint: "1. Open…\n2. Click…",
+      expected: "What should have happened?",
+      why: "Why does it matter?",
+      contextHint:
+        "The page URL, account, language, colour mode and screen size are added for you.",
+      submit: "Create the issue",
+      sending: "Creating…",
+      filed: "Issue created.",
+      missing: "Add a title and details.",
+      failed: "GitHub refused the issue:",
+    },
+  },
+};
