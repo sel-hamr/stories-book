@@ -1,0 +1,33 @@
+# Free cron with no server of our own: GitHub calls the app's two sweeps every hour.
+# - /api/generation: resumes Stories whose generation stopped.
+# - /api/payments/renewals: monthly Plan Credits, card renewals and retries, downgrades.
+# Needs two repository secrets (Settings > Secrets and variables > Actions):
+#   APP_URL      public origin of the deployed app, e.g. https://storiesbook.ma
+#   CRON_SECRET  the same value as the app's CRON_SECRET env var
+# Without them every run is skipped. GitHub may start a scheduled run a few minutes late; the
+# sweeps don't need precision (retries are days apart).
+name: cron
+
+on:
+  schedule:
+    - cron: "7 * * * *"
+  workflow_dispatch:
+
+jobs:
+  sweep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      APP_URL: ${{ secrets.APP_URL }}
+      CRON_SECRET: ${{ secrets.CRON_SECRET }}
+    steps:
+      - name: Skip when not configured
+        id: configured
+        run: |
+          if [ -n "$APP_URL" ] && [ -n "$CRON_SECRET" ]; then echo "ok=true" >> "$GITHUB_OUTPUT"; else echo "APP_URL or CRON_SECRET secret missing: skipped."; fi
+      - name: Payment renewals
+        if: steps.configured.outputs.ok == 'true'
+        run: curl --fail-with-body --silent --show-error --max-time 300 -X POST -H "Authorization: Bearer $CRON_SECRET" "$APP_URL/api/payments/renewals"
+      - name: Unfinished Story generations
+        if: always() && steps.configured.outputs.ok == 'true'
+        run: curl --fail-with-body --silent --show-error --max-time 300 -X POST -H "Authorization: Bearer $CRON_SECRET" "$APP_URL/api/generation"
