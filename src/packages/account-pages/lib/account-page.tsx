@@ -6,10 +6,10 @@ import type { ChildProfile } from "../../children/index";
 import { useMessages } from "../../i18n/client";
 import { format } from "../../i18n/index";
 import { authClient } from "../../identity/client";
-import { AuthShell } from "./auth-shell";
+import { AccountFrame } from "./account-frame";
 import { type ChildProfileActions, ChildProfiles } from "./child-profiles";
 import { CreditsBalance } from "./credits-balance";
-import { Field, FormMessage, SecondaryButton, SubmitButton } from "./fields";
+import { Field, FormMessage, SubmitButton } from "./fields";
 import { useSubmit } from "./use-submit";
 
 interface AccountPageProps {
@@ -66,25 +66,31 @@ export function AccountPage({
     window.location.assign("/sign-in?notice=signed-out");
   };
   return (
-    <AuthShell
-      title={text.title}
-      accent={`${name}.`}
+    <AccountFrame
+      title={`${text.title} ${name}.`}
       lead={format(text.signedInAs, { email })}
-      showcase={false}
-    >
-      <div className="space-y-10">
-        <CreditsBalance balance={balance} planName={planName} shortStoryCost={shortStoryCost} />
-        <ChildProfiles
-          profiles={childProfiles}
-          cap={childProfileCap}
-          planName={planName}
-          actions={childProfileActions}
-        />
-        <ChangeEmailForm email={email} />
-        <SecondaryButton onClick={signOut} busy={signingOut}>
+      aside={
+        <button
+          type="button"
+          onClick={signOut}
+          disabled={signingOut}
+          aria-busy={signingOut}
+          className="h-10 rounded-full border border-foreground/15 px-5 text-sm font-semibold transition-colors duration-300 hover:bg-muted disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+        >
           {text.signOut}
-        </SecondaryButton>
+        </button>
+      }
+    >
+      <CreditsBalance balance={balance} planName={planName} shortStoryCost={shortStoryCost} />
+      <ChildProfiles
+        profiles={childProfiles}
+        cap={childProfileCap}
+        planName={planName}
+        actions={childProfileActions}
+      />
+      <div className="max-w-[480px]">
+        <ChangeEmailForm email={email} />
       </div>
-    </AuthShell>
+    </AccountFrame>
   );
 }

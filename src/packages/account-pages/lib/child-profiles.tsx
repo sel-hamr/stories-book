@@ -85,7 +85,7 @@ export function ChildProfiles({ profiles, cap, planName, actions }: ChildProfile
   const text = useMessages().family.children;
   const full = profiles.length >= cap;
   return (
-    <section aria-labelledby="children-title" className="space-y-4">
+    <section aria-labelledby="children-title" className="space-y-6">
       <div>
         <h2 id="children-title" className="text-[22px] font-medium tracking-[-0.02em]">
           {text.title}
@@ -94,23 +94,27 @@ export function ChildProfiles({ profiles, cap, planName, actions }: ChildProfile
           {format(text.cap, { count: profiles.length, cap, plan: planName })}
         </p>
       </div>
-      {profiles.length === 0 ? (
-        <p className="text-[15px] text-muted-foreground">{text.empty}</p>
-      ) : (
-        <ul className="space-y-3">
-          {profiles.map((child) => (
-            <ChildCard key={child.id} child={child} actions={actions} />
-          ))}
-        </ul>
-      )}
-      {full ? (
-        <FormMessage tone="info">{format(text.capReached, { plan: planName })}</FormMessage>
-      ) : (
-        <div className="rounded-3xl bg-muted/60 p-5">
-          <h3 className="mb-4 text-[15px] font-semibold">{text.add}</h3>
-          <ChildForm action={actions.create} submitLabel={text.add} />
-        </div>
-      )}
+      <div className="grid items-start gap-6 lg:grid-cols-2">
+        {profiles.length === 0 ? (
+          <div className="flex min-h-40 items-center justify-center rounded-3xl border border-dashed border-foreground/15 p-6 text-center">
+            <p className="text-sm text-muted-foreground text-pretty">{text.empty}</p>
+          </div>
+        ) : (
+          <ul className="space-y-3">
+            {profiles.map((child) => (
+              <ChildCard key={child.id} child={child} actions={actions} />
+            ))}
+          </ul>
+        )}
+        {full ? (
+          <FormMessage tone="info">{format(text.capReached, { plan: planName })}</FormMessage>
+        ) : (
+          <div className="rounded-3xl bg-muted/60 p-6">
+            <h3 className="mb-4 text-base font-semibold">{text.add}</h3>
+            <ChildForm action={actions.create} submitLabel={text.add} />
+          </div>
+        )}
+      </div>
     </section>
   );
 }
