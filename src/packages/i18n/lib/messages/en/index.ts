@@ -9,6 +9,7 @@ import { landingEndEn } from "./landing-end";
 import { landingStoryEn } from "./landing-story";
 import { landingTrustEn } from "./landing-trust";
 import { storiesEn } from "./stories";
+import { storyOptionsEn } from "./story-options";
 
 /** The English dictionary is the reference shape every other locale must match. */
 export const en = {
@@ -22,6 +23,7 @@ export const en = {
   ...devPanelEn,
   ...familyEn,
   ...storiesEn,
+  ...storyOptionsEn,
   ...billingEn,
 };
 

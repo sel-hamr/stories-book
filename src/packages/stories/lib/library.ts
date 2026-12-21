@@ -127,7 +127,7 @@ export function createLibrary({ db, storage }: Pick<StoriesDependencies, "db" | 
     async get(accountId: string, storyId: string): Promise<StoryView | null> {
       const row = await own(accountId, storyId);
       if (!row) return null;
-      const [names, pages, continuable] = await Promise.all([
+      const [names, pages, continuable, cast] = await Promise.all([
         starringNames([row.id]),
         db
           .select()
@@ -135,6 +135,7 @@ export function createLibrary({ db, storage }: Pick<StoriesDependencies, "db" | 
           .where(eq(storyPage.storyId, row.id))
           .orderBy(asc(storyPage.number)),
         isContinuable(row),
+        castOf(row.id),
       ]);
       return {
         ...summaryOf(row, names.get(row.id) ?? []),
@@ -144,6 +145,7 @@ export function createLibrary({ db, storage }: Pick<StoriesDependencies, "db" | 
         illustrationStyle: row.illustrationStyle,
         tone: row.tone,
         secondaryCharacters: row.secondaryCharacters,
+        starringProfileIds: cast.map((child) => child.childProfileId),
         hd: row.hd,
         credits: row.credits,
         costUsd: row.costUsd,

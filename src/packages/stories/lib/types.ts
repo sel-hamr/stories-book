@@ -125,6 +125,8 @@ export interface StoryView extends StorySummary {
   illustrationStyle: string;
   tone: string;
   secondaryCharacters: string[];
+  /** The starring Child Profiles' ids, in order; null for a deleted profile. */
+  starringProfileIds: (string | null)[];
   hd: boolean;
   credits: number;
   /** What the generation cost in AI calls, in USD. */

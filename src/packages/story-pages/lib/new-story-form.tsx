@@ -14,9 +14,10 @@ import {
 } from "../../stories/index";
 import { cx } from "../../ui/index";
 import { Chips, FieldLabel, PhotoDrop, Segmented } from "./new-story-fields";
+import { SecondaryFields, StartFields } from "./story-start-fields";
 import { FIELD, FOCUS, GHOST, PRIMARY } from "./styles";
 
-type Errors = Messages["stories"]["create"]["errors"];
+type Errors = Messages["stories"]["create"]["errors"] & Messages["storyOptions"]["errors"];
 
 /** What the create action answers when it does not redirect to the new Story. */
 export type NewStoryState = { error?: keyof Errors };
@@ -34,11 +35,11 @@ export interface NewStoryFormProps {
   balance: number;
   language: StoryLanguage;
   provider: { name: string; country: string };
+  /** Illustrations are drawn in HD on this Plan. */
+  hd?: boolean;
 }
 
-const PROMPT_MAX = 1000;
-
-/** Prompt, starring children with one photo each, options, consent, the cost and the actions. */
+/** Start (Theme, idea or own text), starring children with one photo each, options, consent, the cost and the actions. */
 export function NewStoryForm({
   action,
   starrable,
@@ -46,13 +47,15 @@ export function NewStoryForm({
   balance,
   language,
   provider,
+  hd = false,
   onCancel,
 }: NewStoryFormProps & { onCancel: () => void }) {
-  const text = useMessages().stories.create;
+  const messages = useMessages();
+  const text = messages.stories.create;
+  const errors: Errors = { ...text.errors, ...messages.storyOptions.errors };
   const [state, formAction, pending] = useActionState(action, {});
   const [starring, setStarring] = useState<string[]>(starrable[0] ? [starrable[0].id] : []);
   const [length, setLength] = useState<string>(costs[0]?.length ?? "short");
-  const [prompt, setPrompt] = useState("");
   const cost = costs.find((entry) => entry.length === length)?.cost ?? 0;
   const enough = balance >= cost;
   const toggle = (id: string) =>
@@ -118,21 +121,8 @@ export function NewStoryForm({
                 ))}
             </div>
           )}
-          <label className="block">
-            <FieldLabel required note={`${prompt.length}/${PROMPT_MAX}`}>
-              {text.prompt}
-            </FieldLabel>
-            <textarea
-              name="prompt"
-              required
-              rows={4}
-              maxLength={PROMPT_MAX}
-              value={prompt}
-              onChange={(event) => setPrompt(event.target.value)}
-              placeholder={text.promptPlaceholder}
-              className={cx(FIELD, "resize-none py-3")}
-            />
-          </label>
+          <StartFields label={text.prompt} placeholder={text.promptPlaceholder} />
+          <SecondaryFields />
         </div>
         <div className="space-y-7">
           <Segmented
@@ -178,6 +168,7 @@ export function NewStoryForm({
               </select>
             </label>
           </div>
+          {hd && <p className="text-[13px] text-muted-foreground">{messages.storyOptions.hd}</p>}
           <label className="flex cursor-pointer items-start gap-3 rounded-2xl bg-muted p-4 text-[13px] leading-[1.55] text-muted-foreground">
             <input
               type="checkbox"
@@ -200,7 +191,7 @@ export function NewStoryForm({
             </a>
           </FormMessage>
         )}
-        <FormMessage tone="error">{state.error && text.errors[state.error]}</FormMessage>
+        <FormMessage tone="error">{state.error && errors[state.error]}</FormMessage>
       </div>
       <div className="sticky bottom-0 mt-auto border-t border-foreground/10 bg-background pt-5 pb-6 sm:pb-8">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">

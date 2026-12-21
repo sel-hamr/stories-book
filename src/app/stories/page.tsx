@@ -19,7 +19,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ n
   if (!account) redirect("/sign-in");
   const service = getStories();
   const [stories, notifications, choices, locale, params] = await Promise.all([
-    service.list(account.id),
+    service.library(account.id),
     getNotifications().unread(account.id),
     service.choices(account.id),
     getLocale(),
@@ -27,7 +27,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ n
   ]);
   return (
     <StoriesPage
-      stories={stories}
+      series={stories}
       notifications={notifications}
       markAllRead={markNotificationsRead}
       creating={params.new !== undefined}
@@ -38,6 +38,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ n
         balance: choices.balance.total,
         language: locale,
         provider: PHOTO_PROVIDER,
+        hd: choices.hd,
       }}
     />
   );

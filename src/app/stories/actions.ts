@@ -8,7 +8,6 @@ import { currentAccount } from "../../packages/identity/server";
 import { getNotifications } from "../../packages/notifications/server";
 import type {
   ContinueResult,
-  InvalidField,
   ReadingLevel,
   RemoveStoryResult,
   StoryLanguage,
@@ -65,14 +64,10 @@ function open(storyId: string): never {
 }
 
 type NotQueued = Exclude<ContinueResult, { kind: "created" }>;
-type ContinueError = InvalidField | Exclude<NotQueued["kind"], "invalid">;
 
-/** Why a Story wasn't queued. */
-const errorOf = (result: NotQueued): ContinueError =>
+/** Why a Story wasn't queued, as a form error. */
+const errorOf = (result: NotQueued): NewStoryState["error"] =>
   result.kind === "invalid" ? result.field : result.kind;
-
-/** What the continue action answers when it does not open the new Chapter. */
-export type ContinueStoryState = { error?: ContinueError };
 
 /** Creates a Story from the form, then generates it in the background after the response. */
 export async function createStory(
@@ -95,9 +90,7 @@ export async function createStory(
     secondaryCharacters: secondaryOf(formData),
   });
   if (result.kind === "created") open(result.storyId);
-  const error = result.kind === "invalid" ? result.field : result.kind;
-  // The create form has no message of its own for Secondary Characters yet.
-  return { error: error === "secondary-characters" ? "options" : error };
+  return { error: errorOf(result) };
 }
 
 /**
@@ -106,9 +99,9 @@ export async function createStory(
  */
 export async function continueStory(
   storyId: string,
-  _state: ContinueStoryState,
+  _state: NewStoryState,
   formData: FormData,
-): Promise<ContinueStoryState> {
+): Promise<NewStoryState> {
   const accountId = await signedInId();
   const field = fieldsOf(formData);
   const addChildIds = formData.getAll("addChildIds").map(String);

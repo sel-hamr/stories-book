@@ -114,6 +114,7 @@ describe("stories: the library, deletion and Chapters", () => {
     expect(calls.slice(1).every((image) => image.references.length === 2)).toBe(true);
     expect(await world.stories.get(world.accountId, second)).toMatchObject({
       starring: ["Adam", "Lina"],
+      starringProfileIds: [world.adamId, lina],
     });
     expect(textOf(world.ai.calls.slice(before))).toContain("Grandpa Ali");
   });
