@@ -28,7 +28,7 @@ export interface CheckoutSession {
 }
 
 /**
- * Payments adapter, one per provider (mock now; Payzone and YouCan Pay later). It starts
+ * Payments adapter, one per provider (mock, Payzone; YouCan Pay later). It starts
  * checkouts; results come back later as provider webhooks, which it verifies and normalises.
  */
 export interface Payments {

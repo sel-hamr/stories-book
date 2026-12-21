@@ -3,11 +3,12 @@ import { APIError, createAuthEndpoint } from "better-auth/api";
 import { setSessionCookie } from "better-auth/cookies";
 import { inArray } from "drizzle-orm";
 import * as z from "zod";
-import { createBilling, createSubscriptions } from "../../billing/index";
+import { createBilling } from "../../billing/index";
 import { type ChildProfileInput, createChildren } from "../../children/index";
 import { systemClock } from "../../clock/index";
 import type { Database } from "../../db/index";
-import { authUser, paymentCheckout } from "../../db/schema";
+import { authUser } from "../../db/schema";
+import { seedProSubscription } from "../../payments/dev-seed";
 
 /** What a test Account stands for in the Test accounts box. Later tickets add Admin… */
 export type TestAccountRole = "FreeParent" | "ProParent";
@@ -87,38 +88,6 @@ export async function seedTestAccounts(db: Database): Promise<void> {
     if ((await children.list(id)).length > 0) continue;
     for (const child of seed.children) await children.create(id, child);
   }
-}
-
-/**
- * A monthly Pro Subscription paid by card, as if a real checkout had gone through: Pro now with
- * its Plan Credits. Kept when it already exists, so seeding again changes nothing.
- */
-async function seedProSubscription(db: Database, accountId: string): Promise<void> {
-  const subscriptions = createSubscriptions({ db, clock: systemClock });
-  if (await subscriptions.of(accountId)) return;
-  const pro = await createBilling({ db, clock: systemClock }).publishedVersion("pro");
-  const reference = `seed_${accountId}`;
-  await db
-    .insert(paymentCheckout)
-    .values({
-      reference,
-      accountId,
-      item: `subscription:${pro.id}:monthly`,
-      amountMinor: pro.priceMonthlyMinor,
-      returnUrl: "/account",
-      method: "card",
-      status: "paid",
-      createdAt: new Date(),
-    })
-    .onConflictDoNothing();
-  await subscriptions.activate({
-    accountId,
-    planVersionId: pro.id,
-    period: "monthly",
-    reference,
-    amountMinor: pro.priceMonthlyMinor,
-    locale: "fr",
-  });
 }
 
 /** The test Accounts present in the database, in catalogue order. */

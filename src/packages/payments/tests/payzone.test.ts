@@ -205,8 +205,11 @@ describe("payzone: card payments through Payzone's hosted payment page", () => {
       PAYZONE_PASSWORD: "secret",
       BETTER_AUTH_URL: APP,
     };
-    // Real Payzone is never called here: the env provider is only built, not used.
-    expect(paymentsFromEnv(env)).toMatchObject({ chargeAgain: expect.any(Function) });
+    // Payzone's rebill needs the first transaction: refusing without it shows Payzone was picked
+    // (the mock answers null, and no provider rejects with "No payment provider").
+    await expect(
+      paymentsFromEnv(env).chargeAgain({ reference: "r", chargeToken: null, amountMinor: 9900 }),
+    ).rejects.toThrow("No Payzone transaction to rebill");
     expect(() => paymentsFromEnv({ ...env, BETTER_AUTH_URL: "" })).toThrow("BETTER_AUTH_URL");
   });
 });

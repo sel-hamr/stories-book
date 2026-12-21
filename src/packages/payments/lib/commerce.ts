@@ -1,4 +1,9 @@
-import { createBilling, createSubscriptions, type Subscription } from "../../billing/index";
+import {
+  createBilling,
+  createSubscriptions,
+  type Subscription,
+  type SubscriptionPeriod,
+} from "../../billing/index";
 import type { Clock } from "../../clock/index";
 import type { Database } from "../../db/index";
 import type { Email } from "../../email/index";
@@ -53,7 +58,7 @@ export interface Commerce {
   /** Starts a card checkout for Pro (current Plan Version). Paid → Pro at once, with Plan Credits. */
   buyPro(
     accountId: string,
-    period: "monthly" | "yearly",
+    period: SubscriptionPeriod,
     options: PurchaseOptions,
   ): Promise<PurchaseResult>;
   /** Starts a card checkout for a Credit Pack. Paid → its Pack Credits. */
@@ -66,6 +71,7 @@ export interface Commerce {
   cancel(accountId: string): Promise<boolean>;
   /** Undoes a cancel before the period ends. */
   resume(accountId: string): Promise<boolean>;
+  /** Verifies a provider webhook, records it once and applies its effect. */
   handleWebhook(request: Request): Promise<WebhookResult>;
   /** The sweep: monthly Plan Credits, renewal charges and retries, downgrades. Safe to rerun. */
   runRenewals(): Promise<RenewalRun>;
@@ -105,8 +111,14 @@ export function createCommerce(deps: CommerceDependencies): Commerce {
       });
       if (outcome) await checkouts.record(outcome);
     } catch (error) {
-      // The attempt is spent; the next retry (or the downgrade) follows on schedule.
+      // A charge that can't be sent counts as a failed one: the Parent is told, retries follow.
       console.error(`[renewals] charge for ${subscription.accountId} could not be sent`, error);
+      await checkouts.record({
+        id: `unsent:${subscription.reference}:${subscription.paidUntil.toISOString()}:${attempt}`,
+        type: "renewal.failed",
+        reference: subscription.reference,
+        amountMinor: subscription.amountMinor,
+      });
     }
     return true;
   }

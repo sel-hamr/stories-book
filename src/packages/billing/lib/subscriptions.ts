@@ -1,12 +1,13 @@
-import { and, count, eq } from "drizzle-orm";
+import { and, count, eq, gt, sql } from "drizzle-orm";
 import type { Clock } from "../../clock/index";
 import type { Database } from "../../db/index";
 import { plan, planVersion, subscription } from "../../db/schema";
+import type { Locale } from "../../i18n/index";
 import { createBilling } from "./billing";
 import { addMonths, monthsElapsed } from "./months";
 
 export type SubscriptionPeriod = "monthly" | "yearly";
-export type SubscriptionLocale = "fr" | "en" | "ar";
+export type DowngradeReason = "cancelled" | "unpaid";
 
 /** Days after the billing date when a failed card renewal is charged again: 3 retries. */
 export const RENEWAL_RETRY_DAYS = [2, 4, 6] as const;
@@ -14,6 +15,8 @@ export const RENEWAL_RETRY_DAYS = [2, 4, 6] as const;
 export const RENEWAL_GRACE_DAYS = 7;
 
 const DAY_MS = 86_400_000;
+/** The charge on the billing date, then the retries. */
+const RENEWAL_CHARGES = 1 + RENEWAL_RETRY_DAYS.length;
 const PERIOD_MONTHS: Record<SubscriptionPeriod, number> = { monthly: 1, yearly: 12 };
 
 export interface ActivateInput {
@@ -23,7 +26,7 @@ export interface ActivateInput {
   /** The paid Checkout: renewals charge its card again. */
   reference: string;
   amountMinor: number;
-  locale: SubscriptionLocale;
+  locale: Locale;
 }
 
 /** An Account's Subscription as the Parent sees it. */
@@ -34,7 +37,7 @@ export interface Subscription {
   method: "card";
   reference: string;
   amountMinor: number;
-  locale: SubscriptionLocale;
+  locale: Locale;
   /** End of the paid period: the renewal (billing) date. */
   paidUntil: Date;
   /** Pro ends at `paidUntil` instead of renewing. */
@@ -46,17 +49,31 @@ export interface Subscription {
 /** What the renewal sweep must do now for one Subscription. */
 export type DueWork =
   | { kind: "charge"; subscription: Subscription; attempt: number }
-  | { kind: "downgrade"; subscription: Subscription; reason: "cancelled" | "unpaid" };
+  | { kind: "downgrade"; subscription: Subscription; reason: DowngradeReason };
+
+/** A failed renewal charge as counted: what the Parent is told. */
+export interface RenewalFailure {
+  failures: number;
+  /** Charges still to come before the downgrade. */
+  retriesLeft: number;
+  graceEndsAt: Date;
+}
 
 export interface Subscriptions {
   of(accountId: string): Promise<Subscription | null>;
   ofReference(reference: string): Promise<Subscription | null>;
-  /** Upgrade: the Account is on the Plan Version now, with its Plan Credits. Replaces any other. */
-  activate(input: ActivateInput): Promise<void>;
-  /** A renewal was paid: one more period, and the Plan Credits of the month that started. */
-  renewed(accountId: string): Promise<void>;
-  /** A renewal charge failed. Returns the number of failures for the renewal now due. */
-  renewalFailed(accountId: string): Promise<number>;
+  /**
+   * Upgrade: the Account is on the Plan Version now, with its Plan Credits. False (and nothing
+   * changes) when it already has a Subscription.
+   */
+  activate(input: ActivateInput): Promise<boolean>;
+  /**
+   * A renewal charge was paid: one more period, and the Plan Credits of the month that started.
+   * Ignored (false) unless a renewal is due and a charge for it is unanswered.
+   */
+  renewed(accountId: string): Promise<boolean>;
+  /** A renewal charge failed. Ignored (null) unless a renewal is due and a charge is unanswered. */
+  renewalFailed(accountId: string): Promise<RenewalFailure | null>;
   /**
    * Claims the renewal charge number `attempt` (0 first) before it is sent to the provider.
    * False when another run claimed it already: then it must not be sent.
@@ -72,7 +89,7 @@ export interface Subscriptions {
    * Back to Free: Plan Credits forfeited, Pack Credits kept, Child Profiles above the cap
    * read-only, Stories untouched. False when the Account had no Subscription left to end.
    */
-  downgrade(accountId: string, reason: string): Promise<boolean>;
+  downgrade(accountId: string, reason: DowngradeReason): Promise<boolean>;
   /** Accounts with a live Subscription (renewing, cancelled until period end, or in grace). */
   activeCount(): Promise<number>;
 }
@@ -173,37 +190,62 @@ export function createSubscriptions({ db, clock }: { db: Database; clock: Clock 
         renewalAttempts: 0,
         failedRenewals: 0,
       };
-      await db.transaction(async (tx) => {
-        await tx
+      return db.transaction(async (tx) => {
+        const created = await tx
           .insert(subscription)
           .values(values)
-          .onConflictDoUpdate({ target: subscription.accountId, set: values });
+          .onConflictDoNothing({ target: subscription.accountId })
+          .returning({ accountId: subscription.accountId });
+        if (created.length === 0) return false;
         const txBilling = createBilling({ db: tx, clock });
         await txBilling.moveToPlanVersion(input.accountId, input.planVersionId);
         await txBilling.resetPlanCredits(input.accountId, version.monthlyCredits, "plan-month:1");
+        return true;
       });
     },
 
     async renewed(accountId) {
       const found = await one(accountId);
-      if (!found) return;
+      if (!found || !view(found).renewal) return false;
       const monthsPaid = found.row.monthsPaid + PERIOD_MONTHS[found.row.period];
-      await db
+      // Only for this period, and only while a charge is unanswered: a replay or a stray
+      // success never adds a second period.
+      const paid = await db
         .update(subscription)
         .set({ monthsPaid, renewalAttempts: 0, failedRenewals: 0 })
-        .where(eq(subscription.accountId, accountId));
+        .where(
+          and(
+            eq(subscription.accountId, accountId),
+            eq(subscription.monthsPaid, found.row.monthsPaid),
+            gt(subscription.renewalAttempts, subscription.failedRenewals),
+          ),
+        )
+        .returning({ accountId: subscription.accountId });
+      if (paid.length === 0) return false;
       await catchUpCredits({ ...found, row: { ...found.row, monthsPaid } });
+      return true;
     },
 
     async renewalFailed(accountId) {
       const found = await one(accountId);
-      if (!found) return 0;
-      const failedRenewals = found.row.failedRenewals + 1;
-      await db
+      const renewal = found && view(found).renewal;
+      if (!renewal) return null;
+      const [counted] = await db
         .update(subscription)
-        .set({ failedRenewals })
-        .where(eq(subscription.accountId, accountId));
-      return failedRenewals;
+        .set({ failedRenewals: sql`${subscription.failedRenewals} + 1` })
+        .where(
+          and(
+            eq(subscription.accountId, accountId),
+            gt(subscription.renewalAttempts, subscription.failedRenewals),
+          ),
+        )
+        .returning({ failures: subscription.failedRenewals });
+      if (!counted) return null;
+      return {
+        failures: counted.failures,
+        retriesLeft: Math.max(0, RENEWAL_CHARGES - counted.failures),
+        graceEndsAt: renewal.graceEndsAt,
+      };
     },
 
     async claimCharge(accountId, attempt) {
@@ -244,9 +286,11 @@ export function createSubscriptions({ db, clock }: { db: Database; clock: Clock 
         } else if (now >= paidUntil + RENEWAL_GRACE_DAYS * DAY_MS) {
           work.push({ kind: "downgrade", subscription: current, reason: "unpaid" });
         } else {
-          const attempt = row.row.renewalAttempts;
+          // A retry follows only once the charge before it has failed.
+          const { renewalAttempts: attempt, failedRenewals } = row.row;
           const offset = attempt === 0 ? 0 : RENEWAL_RETRY_DAYS[attempt - 1];
-          if (offset !== undefined && now >= paidUntil + offset * DAY_MS) {
+          const answered = failedRenewals >= attempt;
+          if (answered && offset !== undefined && now >= paidUntil + offset * DAY_MS) {
             work.push({ kind: "charge", subscription: current, attempt });
           }
         }

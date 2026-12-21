@@ -12,6 +12,8 @@ export interface FakePayments extends Payments {
   readonly checkouts: readonly (CheckoutRequest & CheckoutSession)[];
   /** Every card charged again (renewals), oldest first. Outcomes come as webhooks. */
   readonly charges: readonly ChargeAgainRequest[];
+  /** When true, charging a card again throws, as an unreachable provider would. */
+  failCharges: boolean;
   /**
    * A signed webhook for a started checkout, ready to post to the webhook handler. Its amount
    * is the checkout's unless `amountMinor` says otherwise.
@@ -39,7 +41,9 @@ export function createFakePayments(options: { webhookSecret: string }): FakePaym
     async readWebhook(body, headers) {
       return readSignedWebhook(body, headers, options.webhookSecret);
     },
+    failCharges: false,
     async chargeAgain(request) {
+      if (this.failCharges) throw new Error("Fake provider unreachable");
       charges.push(request);
       return null;
     },

@@ -16,9 +16,10 @@ export type {
 export { createBilling, STORY_LENGTHS } from "./lib/billing";
 export type {
   ActivateInput,
+  DowngradeReason,
   DueWork,
+  RenewalFailure,
   Subscription,
-  SubscriptionLocale,
   SubscriptionPeriod,
   Subscriptions,
 } from "./lib/subscriptions";

@@ -1,4 +1,4 @@
-import type { Clock } from "../../clock/index";
+import type { DowngradeReason } from "../../billing/index";
 import type { Database } from "../../db/index";
 import { type Email, linkEmail } from "../../email/index";
 import { format, getMessages, type Locale } from "../../i18n/index";
@@ -19,14 +19,13 @@ export interface PaymentEmails {
     details: { plan: string; graceEndsAt: Date; retriesLeft: number },
   ): Promise<void>;
   /** The Account is back on Free. */
-  downgraded(accountId: string, locale: Locale, reason: "cancelled" | "unpaid"): Promise<void>;
+  downgraded(accountId: string, locale: Locale, reason: DowngradeReason): Promise<void>;
 }
 
 export function createPaymentEmails(deps: {
   db: Database;
   email: Email;
   appUrl: string;
-  clock: Clock;
 }): PaymentEmails {
   const { db, email, appUrl } = deps;
   const url = `${appUrl}/account`;

@@ -7,10 +7,12 @@ export async function POST(request: Request) {
   const secret = process.env.CRON_SECRET;
   const given = request.headers.get("authorization") ?? "";
   const expected = `Bearer ${secret}`;
+  const givenBytes = Buffer.from(given);
+  const expectedBytes = Buffer.from(expected);
   const allowed =
     !!secret &&
-    given.length === expected.length &&
-    timingSafeEqual(Buffer.from(given), Buffer.from(expected));
+    givenBytes.length === expectedBytes.length &&
+    timingSafeEqual(givenBytes, expectedBytes);
   if (!allowed) return new Response(null, { status: 401 });
   return Response.json(await getCommerce().runRenewals());
 }

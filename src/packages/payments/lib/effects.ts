@@ -1,19 +1,10 @@
-import {
-  createBilling,
-  createSubscriptions,
-  RENEWAL_GRACE_DAYS,
-  RENEWAL_RETRY_DAYS,
-} from "../../billing/index";
+import { createBilling, createSubscriptions } from "../../billing/index";
 import type { Clock } from "../../clock/index";
 import { contactOf } from "../../identity/contact";
 import type { Checkout, Transaction } from "./checkouts";
 import type { PaymentEmails } from "./emails";
 import { parseItem } from "./items";
 import type { PaymentWebhookEvent } from "./payments";
-
-const DAY_MS = 86_400_000;
-/** The first renewal charge, then the retries. */
-const RENEWAL_CHARGES = 1 + RENEWAL_RETRY_DAYS.length;
 
 interface EffectInput {
   event: PaymentWebhookEvent;
@@ -42,7 +33,7 @@ export async function applyPaymentEvent({
   if (event.type === "payment.succeeded") {
     const item = parseItem(checkout.item);
     if (item?.kind === "subscription") {
-      await subscriptions.activate({
+      const activated = await subscriptions.activate({
         accountId: checkout.accountId,
         planVersionId: item.planVersionId,
         period: item.period,
@@ -50,6 +41,12 @@ export async function applyPaymentEvent({
         amountMinor: checkout.amountMinor,
         locale: checkout.locale,
       });
+      // Two Pro checkouts paid one after the other: the second never replaces the first.
+      if (!activated) {
+        console.error(
+          `[payments] ${checkout.reference} paid Pro for ${checkout.accountId}, already subscribed: refund it`,
+        );
+      }
     } else if (item?.kind === "credit-pack") {
       await createBilling({ db: tx, clock }).grantPackCredits(
         checkout.accountId,
@@ -60,7 +57,7 @@ export async function applyPaymentEvent({
     return undefined;
   }
 
-  // Renewals apply to the Subscription this checkout started, while it lasts.
+  // Renewals apply to the Subscription this checkout started, and only to a charge it awaits.
   const current = await subscriptions.ofReference(checkout.reference);
   if (!current) return undefined;
   if (event.type === "renewal.succeeded") {
@@ -68,13 +65,13 @@ export async function applyPaymentEvent({
     return undefined;
   }
   if (event.type === "renewal.failed") {
-    const failures = await subscriptions.renewalFailed(current.accountId);
-    const graceEndsAt = new Date(current.paidUntil.getTime() + RENEWAL_GRACE_DAYS * DAY_MS);
+    const failure = await subscriptions.renewalFailed(current.accountId);
+    if (!failure) return undefined;
     return () =>
       emails.renewalFailed(current.accountId, current.locale, {
         plan: current.planName,
-        graceEndsAt,
-        retriesLeft: Math.max(0, RENEWAL_CHARGES - failures),
+        graceEndsAt: failure.graceEndsAt,
+        retriesLeft: failure.retriesLeft,
       });
   }
   return undefined;
