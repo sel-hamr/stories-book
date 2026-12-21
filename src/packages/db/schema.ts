@@ -21,4 +21,5 @@ export {
   storyChild,
   storyPage,
   storySeries,
+  subscription,
 } from "./lib/schema";

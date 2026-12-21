@@ -23,7 +23,7 @@ describe("payments mode: PAYMENTS_MODE=mock, never in production", () => {
     expect(() => mockPaymentsFromEnv(env)).toThrow("Mock payments are refused in production");
   });
 
-  it("without mock mode there is no mock checkout and no provider yet", async () => {
+  it("without mock mode or Payzone credentials there is no provider", async () => {
     const env = { NODE_ENV: "development" };
     expect(mockPaymentsEnabled(env)).toBe(false);
     expect(() => mockPaymentsFromEnv(env)).toThrow("PAYMENTS_MODE=mock");

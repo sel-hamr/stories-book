@@ -1,6 +1,7 @@
 import type { Messages } from "../en/index";
 import { accountAr } from "./account";
 import { accountEmailsAr } from "./account-emails";
+import { billingAr } from "./billing";
 import { commonAr } from "./common";
 import { devCheckoutAr } from "./dev-checkout";
 import { familyAr } from "./family";
@@ -19,4 +20,5 @@ export const ar: Messages = {
   ...devCheckoutAr,
   ...familyAr,
   ...storiesAr,
+  ...billingAr,
 };

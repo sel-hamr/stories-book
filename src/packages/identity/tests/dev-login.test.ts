@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createBilling } from "../../billing/index";
+import { createBilling, createSubscriptions } from "../../billing/index";
 import { createChildren } from "../../children/index";
 import { createFakeClock } from "../../clock/testing";
 import { createTestDatabase, type TestDatabase } from "../../db/testing";
@@ -35,6 +35,31 @@ describe("dev-login: sign in as a seeded test Account without a password", () =>
     await seedTestAccounts(database.db);
     expect(await listTestAccounts(database.db)).toEqual([
       { email: "parent@test.storiesbook.local", name: "Test Parent", role: "FreeParent" },
+      { email: "pro@test.storiesbook.local", name: "Test Pro Parent", role: "ProParent" },
+    ]);
+  });
+
+  it("the Pro Parent is on Pro with 8 Plan Credits, a card Subscription and two Child Profiles", async () => {
+    await seedTestAccounts(database.db);
+    await seedTestAccounts(database.db);
+    const browser = createBrowser(identity);
+    await browser.post("/dev-login/sign-in", { email: "pro@test.storiesbook.local" });
+    const id = await browser.signedInId();
+    if (!id) throw new Error("not signed in");
+
+    const clock = createFakeClock();
+    const billing = createBilling({ db: database.db, clock });
+    const children = createChildren({ db: database.db, clock, billing });
+    expect((await billing.entitlements(id)).plan.id).toBe("pro");
+    expect(await billing.balance(id)).toEqual({ plan: 8, pack: 0, total: 8 });
+    expect(await createSubscriptions({ db: database.db, clock }).of(id)).toMatchObject({
+      period: "monthly",
+      method: "card",
+      cancelAtPeriodEnd: false,
+    });
+    expect(await children.list(id)).toMatchObject([
+      { firstName: "Yasmine", readOnly: false },
+      { firstName: "Ilyas", readOnly: false },
     ]);
   });
 

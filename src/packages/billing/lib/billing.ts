@@ -1,4 +1,4 @@
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, asc, desc, eq, sql } from "drizzle-orm";
 import type { Clock } from "../../clock/index";
 import type { Database } from "../../db/index";
 import {
@@ -6,6 +6,7 @@ import {
   billingOverride,
   creditCost,
   creditEntry,
+  creditPack,
   plan,
   planVersion,
 } from "../../db/schema";
@@ -42,6 +43,22 @@ export type SpendResult =
   | { kind: "spent"; spendId: string; fromPlan: number; fromPack: number; balance: Balance }
   | { kind: "insufficient"; balance: Balance };
 
+/** What a Plan Version costs and grants, for selling it. */
+export interface PlanVersionPrice {
+  id: number;
+  planId: string;
+  priceMonthlyMinor: number;
+  priceYearlyMinor: number;
+  monthlyCredits: number;
+  childProfileCap: number;
+}
+
+export interface CreditPackOffer {
+  id: string;
+  credits: number;
+  priceMinor: number;
+}
+
 export interface BillingDependencies {
   db: Database;
   clock: Clock;
@@ -62,9 +79,30 @@ export interface Billing {
   grantPackCredits(accountId: string, credits: number, reason: string): Promise<void>;
   /** Replaces the Account's Override. An empty one removes it. */
   setOverride(accountId: string, features: OverrideFeatures, reason: string): Promise<void>;
+  /** The Plan's latest published Plan Version. */
+  publishedVersion(planId: string): Promise<PlanVersionPrice>;
+  planVersion(id: number): Promise<PlanVersionPrice>;
+  /** The Credit Packs on sale. */
+  creditPacks(): Promise<CreditPackOffer[]>;
+  /** Puts the Account on another Plan Version. Credits are untouched. */
+  moveToPlanVersion(accountId: string, planVersionId: number): Promise<void>;
+  /**
+   * Forfeits the Plan Credits left, then grants `credits` new ones: Plan Credits never roll over.
+   * Pack Credits are untouched. With 0, it only forfeits.
+   */
+  resetPlanCredits(accountId: string, credits: number, reason: string): Promise<void>;
 }
 
 const FREE_PLAN_ID = "free";
+
+const PRICE_COLUMNS = {
+  id: planVersion.id,
+  planId: planVersion.planId,
+  priceMonthlyMinor: planVersion.priceMonthlyMinor,
+  priceYearlyMinor: planVersion.priceYearlyMinor,
+  monthlyCredits: planVersion.monthlyCredits,
+  childProfileCap: planVersion.childProfileCap,
+};
 
 export function createBilling({ db, clock }: BillingDependencies): Billing {
   type Tx = Parameters<Parameters<Database["transaction"]>[0]>[0];
@@ -223,6 +261,59 @@ export function createBilling({ db, clock }: BillingDependencies): Billing {
           reason,
           createdAt: clock.now(),
         });
+      });
+    },
+
+    async publishedVersion(planId) {
+      const [row] = await db
+        .select(PRICE_COLUMNS)
+        .from(planVersion)
+        .where(and(eq(planVersion.planId, planId), eq(planVersion.status, "published")))
+        .orderBy(desc(planVersion.version))
+        .limit(1);
+      if (!row) throw new Error(`No published Plan Version of ${planId}`);
+      return row;
+    },
+
+    async planVersion(id) {
+      const [row] = await db.select(PRICE_COLUMNS).from(planVersion).where(eq(planVersion.id, id));
+      if (!row) throw new Error(`No Plan Version ${id}`);
+      return row;
+    },
+
+    creditPacks: () =>
+      db
+        .select({
+          id: creditPack.id,
+          credits: creditPack.credits,
+          priceMinor: creditPack.priceMinor,
+        })
+        .from(creditPack)
+        .where(eq(creditPack.active, true))
+        .orderBy(asc(creditPack.priceMinor)),
+
+    async moveToPlanVersion(accountId, planVersionId) {
+      const moved = await db
+        .update(billingAccount)
+        .set({ planVersionId })
+        .where(eq(billingAccount.accountId, accountId))
+        .returning({ accountId: billingAccount.accountId });
+      if (moved.length === 0) throw new Error(`Account ${accountId} is not enrolled in billing`);
+    },
+
+    async resetPlanCredits(accountId, credits, reason) {
+      if (!Number.isInteger(credits) || credits < 0) {
+        throw new Error("A reset grants a whole, non-negative number of Credits");
+      }
+      await db.transaction(async (tx) => {
+        await lockAccount(tx, accountId);
+        const { plan: left } = await bucketTotals(tx, accountId);
+        const entry = { accountId, bucket: "plan" as const, reason, createdAt: clock.now() };
+        const entries = [
+          ...(left > 0 ? [{ ...entry, kind: "forfeit" as const, credits: -left }] : []),
+          ...(credits > 0 ? [{ ...entry, kind: "grant" as const, credits }] : []),
+        ];
+        if (entries.length > 0) await tx.insert(creditEntry).values(entries);
       });
     },
 

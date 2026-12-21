@@ -3,14 +3,14 @@ import { APIError, createAuthEndpoint } from "better-auth/api";
 import { setSessionCookie } from "better-auth/cookies";
 import { inArray } from "drizzle-orm";
 import * as z from "zod";
-import { createBilling } from "../../billing/index";
+import { createBilling, createSubscriptions } from "../../billing/index";
 import { type ChildProfileInput, createChildren } from "../../children/index";
 import { systemClock } from "../../clock/index";
 import type { Database } from "../../db/index";
-import { authUser } from "../../db/schema";
+import { authUser, paymentCheckout } from "../../db/schema";
 
-/** What a test Account stands for in the Test accounts box. Later tickets add Admin, Pro Parent… */
-export type TestAccountRole = "FreeParent";
+/** What a test Account stands for in the Test accounts box. Later tickets add Admin… */
+export type TestAccountRole = "FreeParent" | "ProParent";
 
 export interface TestAccount {
   email: string;
@@ -29,6 +29,15 @@ const TEST_ACCOUNTS: readonly TestAccountSeed[] = [
     name: "Test Parent",
     role: "FreeParent",
     children: [{ firstName: "Adam", birthDate: "2020-04-12", preferences: "dinosaurs, the sea" }],
+  },
+  {
+    email: "pro@test.storiesbook.local",
+    name: "Test Pro Parent",
+    role: "ProParent",
+    children: [
+      { firstName: "Yasmine", birthDate: "2019-01-30", preferences: "stars, horses" },
+      { firstName: "Ilyas", birthDate: "2021-07-08", preferences: "trains, the moon" },
+    ],
   },
 ];
 
@@ -74,9 +83,42 @@ export async function seedTestAccounts(db: Database): Promise<void> {
     const seed = TEST_ACCOUNTS.find((account) => account.email === email);
     if (!seed) continue;
     await billing.enroll(id);
+    if (seed.role === "ProParent") await seedProSubscription(db, id);
     if ((await children.list(id)).length > 0) continue;
     for (const child of seed.children) await children.create(id, child);
   }
+}
+
+/**
+ * A monthly Pro Subscription paid by card, as if a real checkout had gone through: Pro now with
+ * its Plan Credits. Kept when it already exists, so seeding again changes nothing.
+ */
+async function seedProSubscription(db: Database, accountId: string): Promise<void> {
+  const subscriptions = createSubscriptions({ db, clock: systemClock });
+  if (await subscriptions.of(accountId)) return;
+  const pro = await createBilling({ db, clock: systemClock }).publishedVersion("pro");
+  const reference = `seed_${accountId}`;
+  await db
+    .insert(paymentCheckout)
+    .values({
+      reference,
+      accountId,
+      item: `subscription:${pro.id}:monthly`,
+      amountMinor: pro.priceMonthlyMinor,
+      returnUrl: "/account",
+      method: "card",
+      status: "paid",
+      createdAt: new Date(),
+    })
+    .onConflictDoNothing();
+  await subscriptions.activate({
+    accountId,
+    planVersionId: pro.id,
+    period: "monthly",
+    reference,
+    amountMinor: pro.priceMonthlyMinor,
+    locale: "fr",
+  });
 }
 
 /** The test Accounts present in the database, in catalogue order. */

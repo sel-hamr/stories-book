@@ -34,7 +34,7 @@ export const accountEn = {
     devLogin: {
       title: "Test accounts",
       lead: "Development only. Sign in as a seeded Account, no password.",
-      roles: { FreeParent: "Free Parent" },
+      roles: { FreeParent: "Free Parent", ProParent: "Pro Parent" },
     },
     signUp: {
       metaTitle: "Create your Account",

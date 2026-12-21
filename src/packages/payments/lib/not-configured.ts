@@ -1,20 +1,22 @@
 import type { Payments } from "./payments";
 
 /**
- * Production Payments until a real provider exists. Payzone card payments arrive with
- * ticket #20 and YouCan Pay with ticket #21; until then every checkout fails loudly and
- * every webhook is rejected.
+ * Payments when no provider is set up (no PAYZONE_* credentials, no mock mode): every checkout
+ * fails loudly and every webhook is rejected.
  */
 export const notConfiguredPayments: Payments = {
   startCheckout() {
     return Promise.reject(
       new Error(
-        "No payment provider is configured. Payzone card payments are built in ticket #20 " +
-          "(YouCan Pay in ticket #21).",
+        "No payment provider is configured. Set PAYZONE_ORIGINATOR and PAYZONE_PASSWORD " +
+          "(or PAYMENTS_MODE=mock in development).",
       ),
     );
   },
-  readWebhook() {
+  async readWebhook() {
     return null;
+  },
+  chargeAgain() {
+    return Promise.reject(new Error("No payment provider is configured."));
   },
 };

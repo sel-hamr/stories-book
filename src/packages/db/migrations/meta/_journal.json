@@ -50,6 +50,13 @@
       "when": 1797850625546,
       "tag": "0006_story_lease_token",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797855026518,
+      "tag": "0007_card_payments",
+      "breakpoints": true
     }
   ]
 }

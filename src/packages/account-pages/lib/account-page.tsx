@@ -10,6 +10,7 @@ import { AccountFrame } from "./account-frame";
 import { type ChildProfileActions, ChildProfiles } from "./child-profiles";
 import { CreditsBalance } from "./credits-balance";
 import { Field, FormMessage, SubmitButton } from "./fields";
+import { type PlanActions, PlanSection, type PlanSummary } from "./plan-section";
 import { useSubmit } from "./use-submit";
 
 interface AccountPageProps {
@@ -21,6 +22,8 @@ interface AccountPageProps {
   childProfiles: ChildProfile[];
   childProfileCap: number;
   childProfileActions: ChildProfileActions;
+  plan: PlanSummary;
+  planActions: PlanActions;
 }
 
 function ChangeEmailForm({ email }: { email: string }) {
@@ -57,6 +60,8 @@ export function AccountPage({
   childProfiles,
   childProfileCap,
   childProfileActions,
+  plan,
+  planActions,
 }: AccountPageProps) {
   const { auth, stories } = useMessages();
   const text = auth.account;
@@ -91,6 +96,7 @@ export function AccountPage({
       }
     >
       <CreditsBalance balance={balance} planName={planName} shortStoryCost={shortStoryCost} />
+      <PlanSection summary={plan} actions={planActions} />
       <ChildProfiles
         profiles={childProfiles}
         cap={childProfileCap}

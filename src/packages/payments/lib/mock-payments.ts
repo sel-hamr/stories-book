@@ -50,8 +50,12 @@ export function createMockPayments(options: { webhookSecret: string }): MockPaym
       const reference = `mock_${crypto.randomUUID()}`;
       return { reference, checkoutUrl: `/dev/checkout/${reference}` };
     },
-    readWebhook(body, headers) {
+    async readWebhook(body, headers) {
       return readSignedWebhook(body, headers, options.webhookSecret);
+    },
+    // The mock checkout page's Trigger renewal and Renewal fail buttons report the outcome.
+    async chargeAgain() {
+      return null;
     },
     webhookRequest(action, checkout, url) {
       const event: PaymentWebhookEvent = {

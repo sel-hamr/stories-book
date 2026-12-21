@@ -1,0 +1,277 @@
+import { and, count, eq } from "drizzle-orm";
+import type { Clock } from "../../clock/index";
+import type { Database } from "../../db/index";
+import { plan, planVersion, subscription } from "../../db/schema";
+import { createBilling } from "./billing";
+import { addMonths, monthsElapsed } from "./months";
+
+export type SubscriptionPeriod = "monthly" | "yearly";
+export type SubscriptionLocale = "fr" | "en" | "ar";
+
+/** Days after the billing date when a failed card renewal is charged again: 3 retries. */
+export const RENEWAL_RETRY_DAYS = [2, 4, 6] as const;
+/** Days of grace after the billing date before an unpaid renewal downgrades to Free. */
+export const RENEWAL_GRACE_DAYS = 7;
+
+const DAY_MS = 86_400_000;
+const PERIOD_MONTHS: Record<SubscriptionPeriod, number> = { monthly: 1, yearly: 12 };
+
+export interface ActivateInput {
+  accountId: string;
+  planVersionId: number;
+  period: SubscriptionPeriod;
+  /** The paid Checkout: renewals charge its card again. */
+  reference: string;
+  amountMinor: number;
+  locale: SubscriptionLocale;
+}
+
+/** An Account's Subscription as the Parent sees it. */
+export interface Subscription {
+  accountId: string;
+  planName: string;
+  period: SubscriptionPeriod;
+  method: "card";
+  reference: string;
+  amountMinor: number;
+  locale: SubscriptionLocale;
+  /** End of the paid period: the renewal (billing) date. */
+  paidUntil: Date;
+  /** Pro ends at `paidUntil` instead of renewing. */
+  cancelAtPeriodEnd: boolean;
+  /** Set while a renewal is unpaid: charges tried, failures reported, when Pro ends without one. */
+  renewal: { attempts: number; failures: number; graceEndsAt: Date } | null;
+}
+
+/** What the renewal sweep must do now for one Subscription. */
+export type DueWork =
+  | { kind: "charge"; subscription: Subscription; attempt: number }
+  | { kind: "downgrade"; subscription: Subscription; reason: "cancelled" | "unpaid" };
+
+export interface Subscriptions {
+  of(accountId: string): Promise<Subscription | null>;
+  ofReference(reference: string): Promise<Subscription | null>;
+  /** Upgrade: the Account is on the Plan Version now, with its Plan Credits. Replaces any other. */
+  activate(input: ActivateInput): Promise<void>;
+  /** A renewal was paid: one more period, and the Plan Credits of the month that started. */
+  renewed(accountId: string): Promise<void>;
+  /** A renewal charge failed. Returns the number of failures for the renewal now due. */
+  renewalFailed(accountId: string): Promise<number>;
+  /**
+   * Claims the renewal charge number `attempt` (0 first) before it is sent to the provider.
+   * False when another run claimed it already: then it must not be sent.
+   */
+  claimCharge(accountId: string, attempt: number): Promise<boolean>;
+  /** Cancel (or undo a cancel): Pro stays until the end of the paid period, nothing is refunded. */
+  setCancelAtPeriodEnd(accountId: string, cancel: boolean): Promise<boolean>;
+  /** Grants the monthly Plan Credits whose billing date has passed (no rollover). */
+  resetDueCredits(): Promise<number>;
+  /** Renewal charges and downgrades due now. */
+  due(): Promise<DueWork[]>;
+  /**
+   * Back to Free: Plan Credits forfeited, Pack Credits kept, Child Profiles above the cap
+   * read-only, Stories untouched. False when the Account had no Subscription left to end.
+   */
+  downgrade(accountId: string, reason: string): Promise<boolean>;
+  /** Accounts with a live Subscription (renewing, cancelled until period end, or in grace). */
+  activeCount(): Promise<number>;
+}
+
+export function createSubscriptions({ db, clock }: { db: Database; clock: Clock }): Subscriptions {
+  const billing = createBilling({ db, clock });
+
+  async function rows(where?: ReturnType<typeof eq>) {
+    const query = db
+      .select({
+        row: subscription,
+        planName: plan.name,
+        monthlyCredits: planVersion.monthlyCredits,
+      })
+      .from(subscription)
+      .innerJoin(planVersion, eq(planVersion.id, subscription.planVersionId))
+      .innerJoin(plan, eq(plan.id, planVersion.planId));
+    return where ? query.where(where) : query;
+  }
+
+  type Row = Awaited<ReturnType<typeof rows>>[number];
+
+  function view({ row, planName }: Row): Subscription {
+    const paidUntil = addMonths(row.anchorAt, row.monthsPaid);
+    const unpaid = paidUntil <= clock.now() && !row.cancelAtPeriodEnd;
+    return {
+      accountId: row.accountId,
+      planName,
+      period: row.period,
+      method: row.method,
+      reference: row.reference,
+      amountMinor: row.amountMinor,
+      locale: row.locale,
+      paidUntil,
+      cancelAtPeriodEnd: row.cancelAtPeriodEnd,
+      renewal: unpaid
+        ? {
+            attempts: row.renewalAttempts,
+            failures: row.failedRenewals,
+            graceEndsAt: new Date(paidUntil.getTime() + RENEWAL_GRACE_DAYS * DAY_MS),
+          }
+        : null,
+    };
+  }
+
+  async function one(accountId: string): Promise<Row | null> {
+    const [row] = await rows(eq(subscription.accountId, accountId));
+    return row ?? null;
+  }
+
+  // Grants the Plan Credits of the current billing month if not given yet, within the paid period.
+  // Claiming the month first means two sweeps never grant it twice.
+  async function catchUpCredits({ row, monthlyCredits }: Row): Promise<boolean> {
+    const month = Math.min(monthsElapsed(row.anchorAt, clock.now()), row.monthsPaid - 1);
+    if (month < row.creditMonths) return false;
+    return db.transaction(async (tx) => {
+      const claimed = await tx
+        .update(subscription)
+        .set({ creditMonths: month + 1 })
+        .where(
+          and(
+            eq(subscription.accountId, row.accountId),
+            eq(subscription.creditMonths, row.creditMonths),
+          ),
+        )
+        .returning({ accountId: subscription.accountId });
+      if (claimed.length === 0) return false;
+      await createBilling({ db: tx, clock }).resetPlanCredits(
+        row.accountId,
+        monthlyCredits,
+        `plan-month:${month + 1}`,
+      );
+      return true;
+    });
+  }
+
+  return {
+    async of(accountId) {
+      const row = await one(accountId);
+      return row ? view(row) : null;
+    },
+
+    async ofReference(reference) {
+      const [row] = await rows(eq(subscription.reference, reference));
+      return row ? view(row) : null;
+    },
+
+    async activate(input) {
+      const version = await billing.planVersion(input.planVersionId);
+      if (version.planId === "free") throw new Error("Free is not a Subscription");
+      const values = {
+        ...input,
+        method: "card" as const,
+        anchorAt: clock.now(),
+        monthsPaid: PERIOD_MONTHS[input.period],
+        creditMonths: 1,
+        cancelAtPeriodEnd: false,
+        renewalAttempts: 0,
+        failedRenewals: 0,
+      };
+      await db.transaction(async (tx) => {
+        await tx
+          .insert(subscription)
+          .values(values)
+          .onConflictDoUpdate({ target: subscription.accountId, set: values });
+        const txBilling = createBilling({ db: tx, clock });
+        await txBilling.moveToPlanVersion(input.accountId, input.planVersionId);
+        await txBilling.resetPlanCredits(input.accountId, version.monthlyCredits, "plan-month:1");
+      });
+    },
+
+    async renewed(accountId) {
+      const found = await one(accountId);
+      if (!found) return;
+      const monthsPaid = found.row.monthsPaid + PERIOD_MONTHS[found.row.period];
+      await db
+        .update(subscription)
+        .set({ monthsPaid, renewalAttempts: 0, failedRenewals: 0 })
+        .where(eq(subscription.accountId, accountId));
+      await catchUpCredits({ ...found, row: { ...found.row, monthsPaid } });
+    },
+
+    async renewalFailed(accountId) {
+      const found = await one(accountId);
+      if (!found) return 0;
+      const failedRenewals = found.row.failedRenewals + 1;
+      await db
+        .update(subscription)
+        .set({ failedRenewals })
+        .where(eq(subscription.accountId, accountId));
+      return failedRenewals;
+    },
+
+    async claimCharge(accountId, attempt) {
+      const claimed = await db
+        .update(subscription)
+        .set({ renewalAttempts: attempt + 1 })
+        .where(
+          and(eq(subscription.accountId, accountId), eq(subscription.renewalAttempts, attempt)),
+        )
+        .returning({ accountId: subscription.accountId });
+      return claimed.length > 0;
+    },
+
+    async setCancelAtPeriodEnd(accountId, cancel) {
+      const updated = await db
+        .update(subscription)
+        .set({ cancelAtPeriodEnd: cancel })
+        .where(eq(subscription.accountId, accountId))
+        .returning({ accountId: subscription.accountId });
+      return updated.length > 0;
+    },
+
+    async resetDueCredits() {
+      let reset = 0;
+      for (const row of await rows()) if (await catchUpCredits(row)) reset += 1;
+      return reset;
+    },
+
+    async due() {
+      const now = clock.now().getTime();
+      const work: DueWork[] = [];
+      for (const row of await rows()) {
+        const current = view(row);
+        const paidUntil = current.paidUntil.getTime();
+        if (paidUntil > now) continue;
+        if (current.cancelAtPeriodEnd) {
+          work.push({ kind: "downgrade", subscription: current, reason: "cancelled" });
+        } else if (now >= paidUntil + RENEWAL_GRACE_DAYS * DAY_MS) {
+          work.push({ kind: "downgrade", subscription: current, reason: "unpaid" });
+        } else {
+          const attempt = row.row.renewalAttempts;
+          const offset = attempt === 0 ? 0 : RENEWAL_RETRY_DAYS[attempt - 1];
+          if (offset !== undefined && now >= paidUntil + offset * DAY_MS) {
+            work.push({ kind: "charge", subscription: current, attempt });
+          }
+        }
+      }
+      return work;
+    },
+
+    downgrade(accountId, reason) {
+      return db.transaction(async (tx) => {
+        const ended = await tx
+          .delete(subscription)
+          .where(eq(subscription.accountId, accountId))
+          .returning({ accountId: subscription.accountId });
+        if (ended.length === 0) return false;
+        const txBilling = createBilling({ db: tx, clock });
+        const free = await txBilling.publishedVersion("free");
+        await txBilling.moveToPlanVersion(accountId, free.id);
+        await txBilling.resetPlanCredits(accountId, 0, `downgrade:${reason}`);
+        return true;
+      });
+    },
+
+    async activeCount() {
+      const [row] = await db.select({ total: count() }).from(subscription);
+      return row?.total ?? 0;
+    },
+  };
+}

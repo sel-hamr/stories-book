@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { AccountPage } from "../../packages/account-pages/index";
+import { AccountPage, type PlanSummary } from "../../packages/account-pages/index";
 import { getBilling } from "../../packages/billing/server";
 import { getChildren } from "../../packages/children/server";
 import { getMessages } from "../../packages/i18n/index";
 import { getLocale } from "../../packages/i18n/server";
 import { currentAccount } from "../../packages/identity/server";
+import { getCommerce } from "../../packages/payments/server";
 import { createChildProfile, deleteChildProfile, updateChildProfile } from "./actions";
+import { buyCreditPack, buyPro, cancelSubscription, resumeSubscription } from "./billing-actions";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { auth } = getMessages(await getLocale());
@@ -16,21 +18,42 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function Page({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; paid?: string }>;
 }) {
   const account = await currentAccount();
+  const { error, paid } = await searchParams;
   if (!account) {
     // An email link that failed lands here with ?error=; show it on the sign-in page.
-    const { error } = await searchParams;
     redirect(error ? `/sign-in?error=${encodeURIComponent(error)}` : "/sign-in");
   }
   const billing = getBilling();
-  const [entitlements, balance, shortStoryCost, childProfiles] = await Promise.all([
-    billing.entitlements(account.id),
-    billing.balance(account.id),
-    billing.costOf(["story-short"]),
-    getChildren().list(account.id),
-  ]);
+  const [entitlements, balance, shortStoryCost, childProfiles, subscription, pro, packs] =
+    await Promise.all([
+      billing.entitlements(account.id),
+      billing.balance(account.id),
+      billing.costOf(["story-short"]),
+      getChildren().list(account.id),
+      getCommerce().subscription(account.id),
+      billing.publishedVersion("pro"),
+      billing.creditPacks(),
+    ]);
+  const plan: PlanSummary = {
+    planName: entitlements.plan.name,
+    subscription: subscription && {
+      paidUntil: subscription.paidUntil,
+      amountMinor: subscription.amountMinor,
+      cancelAtPeriodEnd: subscription.cancelAtPeriodEnd,
+      graceEndsAt: subscription.renewal?.graceEndsAt ?? null,
+    },
+    pro: {
+      monthlyMinor: pro.priceMonthlyMinor,
+      yearlyMinor: pro.priceYearlyMinor,
+      credits: pro.monthlyCredits,
+      children: pro.childProfileCap,
+    },
+    pack: packs[0] ?? null,
+    returned: paid === "1",
+  };
   return (
     <AccountPage
       name={account.name}
@@ -44,6 +67,13 @@ export default async function Page({
         create: createChildProfile,
         update: updateChildProfile,
         remove: deleteChildProfile,
+      }}
+      plan={plan}
+      planActions={{
+        buyPro,
+        buyPack: buyCreditPack,
+        cancel: cancelSubscription,
+        resume: resumeSubscription,
       }}
     />
   );

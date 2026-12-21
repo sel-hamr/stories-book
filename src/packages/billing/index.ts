@@ -6,9 +6,24 @@ export type {
   BillingDependencies,
   CreditAction,
   CreditBucket,
+  CreditPackOffer,
   Entitlements,
   OverrideFeatures,
+  PlanVersionPrice,
   SpendResult,
   StoryLength,
 } from "./lib/billing";
 export { createBilling, STORY_LENGTHS } from "./lib/billing";
+export type {
+  ActivateInput,
+  DueWork,
+  Subscription,
+  SubscriptionLocale,
+  SubscriptionPeriod,
+  Subscriptions,
+} from "./lib/subscriptions";
+export {
+  createSubscriptions,
+  RENEWAL_GRACE_DAYS,
+  RENEWAL_RETRY_DAYS,
+} from "./lib/subscriptions";

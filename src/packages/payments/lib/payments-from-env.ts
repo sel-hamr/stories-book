@@ -1,9 +1,19 @@
 import { createMockPayments, type MockPayments } from "./mock-payments";
 import { notConfiguredPayments } from "./not-configured";
 import type { Payments } from "./payments";
+import { createPayzonePayments } from "./payzone";
 
 type PaymentsEnv = Partial<
-  Record<"PAYMENTS_MODE" | "PAYMENTS_WEBHOOK_SECRET" | "NODE_ENV", string>
+  Record<
+    | "PAYMENTS_MODE"
+    | "PAYMENTS_WEBHOOK_SECRET"
+    | "NODE_ENV"
+    | "PAYZONE_ORIGINATOR"
+    | "PAYZONE_PASSWORD"
+    | "PAYZONE_URL"
+    | "BETTER_AUTH_URL",
+    string
+  >
 >;
 
 // Mock webhooks never leave the developer's machine, so mock mode works with no secret set.
@@ -28,9 +38,19 @@ export function mockPaymentsFromEnv(env: PaymentsEnv = process.env): MockPayment
 }
 
 /**
- * The app's Payments provider: the mock with PAYMENTS_MODE=mock (refused in production),
- * otherwise the real provider, which does not exist yet.
+ * The app's Payments provider: the mock with PAYMENTS_MODE=mock (refused in production), else
+ * Payzone when its credentials are set, else none (every checkout fails, every webhook refused).
  */
 export function paymentsFromEnv(env: PaymentsEnv = process.env): Payments {
-  return env.PAYMENTS_MODE === "mock" ? mockPaymentsFromEnv(env) : notConfiguredPayments;
+  if (env.PAYMENTS_MODE === "mock") return mockPaymentsFromEnv(env);
+  const { PAYZONE_ORIGINATOR: originator, PAYZONE_PASSWORD: password } = env;
+  if (!originator || !password) return notConfiguredPayments;
+  const appUrl = env.BETTER_AUTH_URL;
+  if (!appUrl) throw new Error("BETTER_AUTH_URL must be set: Payzone calls the app back there.");
+  return createPayzonePayments({
+    originator,
+    password,
+    appUrl,
+    baseUrl: env.PAYZONE_URL || undefined,
+  });
 }

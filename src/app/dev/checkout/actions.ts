@@ -1,26 +1,25 @@
 "use server";
 
 import { notFound, redirect } from "next/navigation";
+import { getLocale } from "../../../packages/i18n/server";
 import { currentAccount } from "../../../packages/identity/server";
 import {
   isMockCheckoutAction,
   mockPaymentsEnabled,
   mockPaymentsFromEnv,
 } from "../../../packages/payments/index";
-import { getCheckouts } from "../../../packages/payments/server";
+import { getCheckouts, getCommerce } from "../../../packages/payments/server";
 
-/** Starts a test checkout (Pro monthly, 99 MAD) for the signed-in Account and opens it. */
+/** Starts a Pro monthly checkout for the signed-in Account and opens it (the Account page if Pro). */
 export async function startTestCheckout() {
   if (!mockPaymentsEnabled()) notFound();
   const account = await currentAccount();
   if (!account) redirect("/sign-in");
-  const { checkoutUrl } = await getCheckouts().start({
-    accountId: account.id,
-    item: "pro-monthly",
-    amountMinor: 9900,
-    returnUrl: "/dev/checkout",
+  const started = await getCommerce().buyPro(account.id, "monthly", {
+    returnUrl: "/account?paid=1",
+    locale: await getLocale(),
   });
-  redirect(checkoutUrl);
+  redirect(started.kind === "checkout" ? started.session.checkoutUrl : "/account");
 }
 
 /**

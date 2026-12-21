@@ -1,3 +1,5 @@
+import type { Locale } from "../../i18n/index";
+
 export interface CheckoutRequest {
   accountId: string;
   /** What is being bought, e.g. a Plan Version or a Credit Pack id. */
@@ -6,6 +8,16 @@ export interface CheckoutRequest {
   amountMinor: number;
   /** Where the provider sends the Parent back after checkout. */
   returnUrl: string;
+  /** The Parent's UI language: later emails about this payment speak it. Default French. */
+  locale?: Locale;
+}
+
+/** A charge of the card saved by a paid checkout, e.g. a Subscription renewal. */
+export interface ChargeAgainRequest {
+  reference: string;
+  /** The provider's handle for the card, from the checkout's first successful payment. */
+  chargeToken: string | null;
+  amountMinor: number;
 }
 
 export interface CheckoutSession {
@@ -21,8 +33,16 @@ export interface CheckoutSession {
  */
 export interface Payments {
   startCheckout(request: CheckoutRequest): Promise<CheckoutSession>;
-  /** The event in a webhook delivery, or null when its signature or shape is not the provider's. */
-  readWebhook(body: string, headers: Headers): PaymentWebhookEvent | null;
+  /**
+   * The event in a webhook delivery, or null when it is not verified as the provider's (bad
+   * signature, unknown payment) or not a webhook at all.
+   */
+  readWebhook(body: string, headers: Headers): Promise<PaymentWebhookEvent | null>;
+  /**
+   * Charges the card again (a renewal). Returns the renewal event when the provider answers at
+   * once, or null when its outcome comes later as a webhook.
+   */
+  chargeAgain(request: ChargeAgainRequest): Promise<PaymentWebhookEvent | null>;
 }
 
 export const PAYMENT_WEBHOOK_TYPES = [
@@ -45,6 +65,8 @@ export interface PaymentWebhookEvent {
   type: PaymentWebhookType;
   reference: string;
   amountMinor: number;
+  /** On a successful payment: the provider's handle to charge the same card again. */
+  chargeToken?: string;
 }
 
 /** Parses a JSON webhook body into an event, or null when it is not one. */
@@ -56,12 +78,15 @@ export function parseWebhookEvent(body: string): PaymentWebhookEvent | null {
     return null;
   }
   if (typeof value !== "object" || value === null) return null;
-  const { id, type, reference, amountMinor } = value as Record<string, unknown>;
+  const { id, type, reference, amountMinor, chargeToken } = value as Record<string, unknown>;
   const valid =
     typeof id === "string" &&
     id.length > 0 &&
     isPaymentWebhookType(type) &&
     typeof reference === "string" &&
-    Number.isInteger(amountMinor);
-  return valid ? { id, type, reference, amountMinor: amountMinor as number } : null;
+    Number.isInteger(amountMinor) &&
+    (chargeToken === undefined || typeof chargeToken === "string");
+  if (!valid) return null;
+  const event: PaymentWebhookEvent = { id, type, reference, amountMinor: amountMinor as number };
+  return typeof chargeToken === "string" ? { ...event, chargeToken } : event;
 }

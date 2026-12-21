@@ -99,7 +99,17 @@ export const paymentCheckout = pgTable(
     item: text("item").notNull(),
     amountMinor: integer("amount_minor").notNull(),
     returnUrl: text("return_url").notNull(),
+    /** How the Parent pays: card (Payzone or the mock). Bank transfer and YouCan Pay come later. */
+    method: text("method", { enum: ["card"] })
+      .notNull()
+      .default("card"),
+    /** The Parent's UI language when paying: later emails about this payment speak it. */
+    locale: text("locale", { enum: ["fr", "en", "ar"] })
+      .notNull()
+      .default("fr"),
     status: text("status", { enum: ["pending", "paid", "failed"] }).notNull(),
+    /** The provider's handle for charging the same card again (Payzone: the first transaction id). */
+    chargeToken: text("charge_token"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
   },
   (table) => [index("payment_checkout_account_id_idx").on(table.accountId)],
@@ -175,6 +185,33 @@ export const billingAccount = pgTable("billing_account", {
     .notNull()
     .references(() => planVersion.id),
   enrolledAt: timestamp("enrolled_at", { withTimezone: true }).notNull(),
+});
+
+/**
+ * An Account's live Subscription: its paid months counted from the anchor (the billing date), the
+ * monthly Plan Credit grants given so far, and the renewal state. Deleted on downgrade to Free.
+ */
+export const subscription = pgTable("subscription", {
+  accountId: text("account_id")
+    .primaryKey()
+    .references(() => authUser.id, { onDelete: "cascade" }),
+  planVersionId: integer("plan_version_id")
+    .notNull()
+    .references(() => planVersion.id),
+  period: text("period", { enum: ["monthly", "yearly"] }).notNull(),
+  method: text("method", { enum: ["card"] }).notNull(),
+  /** The language of the Subscription's emails: the Parent's UI language when they paid. */
+  locale: text("locale", { enum: ["fr", "en", "ar"] }).notNull(),
+  /** The Checkout whose card is charged again at each renewal. */
+  reference: text("reference").notNull(),
+  amountMinor: integer("amount_minor").notNull(),
+  anchorAt: timestamp("anchor_at", { withTimezone: true }).notNull(),
+  monthsPaid: integer("months_paid").notNull(),
+  creditMonths: integer("credit_months").notNull(),
+  cancelAtPeriodEnd: boolean("cancel_at_period_end").notNull().default(false),
+  /** Charges tried for the renewal now due; back to 0 once a renewal is paid. */
+  renewalAttempts: integer("renewal_attempts").notNull().default(0),
+  failedRenewals: integer("failed_renewals").notNull().default(0),
 });
 
 /** An Admin's departure from one Account's Plan Version: only the features it sets. */

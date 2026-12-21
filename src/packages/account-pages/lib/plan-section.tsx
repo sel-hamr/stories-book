@@ -1,0 +1,137 @@
+"use client";
+
+import { useTransition } from "react";
+import { useLocale, useMessages } from "../../i18n/client";
+import { format } from "../../i18n/index";
+import { cx } from "../../ui/index";
+import { FormMessage } from "./fields";
+
+const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring";
+const BUTTON = cx(
+  "inline-flex h-11 items-center justify-center rounded-full px-5 text-[14px] font-semibold transition-colors duration-300 disabled:opacity-60",
+  FOCUS,
+);
+const PRIMARY = cx(
+  BUTTON,
+  "bg-forest text-[#f8f4ec] hover:bg-forest/85 dark:bg-sun dark:text-[#14342a] dark:hover:bg-sun/85",
+);
+const SECONDARY = cx(BUTTON, "border border-foreground/15 hover:bg-muted");
+
+/** What the Parent sees of their Plan and what they can buy, prepared by the page. */
+export interface PlanSummary {
+  planName: string;
+  subscription: {
+    paidUntil: Date;
+    amountMinor: number;
+    cancelAtPeriodEnd: boolean;
+    graceEndsAt: Date | null;
+  } | null;
+  pro: { monthlyMinor: number; yearlyMinor: number; credits: number; children: number };
+  pack: { id: string; credits: number; priceMinor: number } | null;
+  /** Back from the payment page: the webhook may not have arrived yet. */
+  returned: boolean;
+}
+
+export interface PlanActions {
+  buyPro: (period: "monthly" | "yearly") => Promise<void>;
+  buyPack: (packId: string) => Promise<void>;
+  cancel: () => Promise<void>;
+  resume: () => Promise<void>;
+}
+
+function useMoney() {
+  const { locale } = useLocale();
+  return (minor: number) =>
+    new Intl.NumberFormat(locale, { style: "currency", currency: "MAD" }).format(minor / 100);
+}
+
+function useDay() {
+  const { locale } = useLocale();
+  return (date: Date) => new Intl.DateTimeFormat(locale, { dateStyle: "long" }).format(date);
+}
+
+export function PlanSection({ summary, actions }: { summary: PlanSummary; actions: PlanActions }) {
+  const text = useMessages().billing;
+  const money = useMoney();
+  const day = useDay();
+  const [busy, start] = useTransition();
+  const run = (action: () => Promise<void>) => () => start(action);
+  const { subscription, pro, pack } = summary;
+  const status = !subscription
+    ? null
+    : subscription.graceEndsAt
+      ? format(text.grace, { date: day(subscription.graceEndsAt) })
+      : subscription.cancelAtPeriodEnd
+        ? format(text.endsOn, { date: day(subscription.paidUntil) })
+        : format(text.renews, {
+            date: day(subscription.paidUntil),
+            amount: money(subscription.amountMinor),
+          });
+  return (
+    <section aria-labelledby="plan-title" className="space-y-4">
+      <h2 id="plan-title" className="text-[22px] font-medium tracking-[-0.02em]">
+        {text.title}
+      </h2>
+      {summary.returned && <FormMessage tone="info">{text.returned}</FormMessage>}
+      <p className="text-[15px]">
+        {format(text.current, { plan: summary.planName })} {status}
+      </p>
+      <div className="flex flex-wrap gap-3">
+        {!subscription && (
+          <>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={run(() => actions.buyPro("monthly"))}
+              className={PRIMARY}
+            >
+              {format(text.monthly, { amount: money(pro.monthlyMinor) })}
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={run(() => actions.buyPro("yearly"))}
+              className={SECONDARY}
+            >
+              {format(text.yearly, { amount: money(pro.yearlyMinor) })}
+            </button>
+          </>
+        )}
+        {subscription && !subscription.cancelAtPeriodEnd && (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => window.confirm(text.confirmCancel) && start(actions.cancel)}
+            className={SECONDARY}
+          >
+            {text.cancel}
+          </button>
+        )}
+        {subscription?.cancelAtPeriodEnd && (
+          <button type="button" disabled={busy} onClick={run(actions.resume)} className={SECONDARY}>
+            {text.resume}
+          </button>
+        )}
+      </div>
+      {!subscription && (
+        <p className="text-[13px] text-muted-foreground">
+          {format(text.proPitch, { credits: pro.credits, children: pro.children })}
+        </p>
+      )}
+      {pack && (
+        <div className="space-y-2 pt-2">
+          <h3 className="text-[17px] font-medium">{text.packTitle}</h3>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={run(() => actions.buyPack(pack.id))}
+            className={SECONDARY}
+          >
+            {format(text.pack, { credits: pack.credits, amount: money(pack.priceMinor) })}
+          </button>
+          <p className="text-[13px] text-muted-foreground">{text.packHint}</p>
+        </div>
+      )}
+    </section>
+  );
+}

@@ -52,7 +52,10 @@ describe("payments: mock checkout actions go through the real webhook handler", 
     expect(await checkouts.find(reference)).toEqual({
       reference,
       ...proMonthly,
+      method: "card",
+      locale: "fr",
       status: "pending",
+      chargeToken: null,
       createdAt: START,
       events: [],
     });
