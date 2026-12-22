@@ -31,6 +31,14 @@ describe("AI mode: AI_MODE=mock answers without OpenRouter, never in production"
     expect(fox.image).not.toBe(owl.image);
   });
 
+  it("reads a page as a short WAV tone, with no cost", async () => {
+    const ai = aiFromEnv({ AI_MODE: "mock", NODE_ENV: "development", AI_MOCK_DELAY_MS: "0" });
+    const { audio, type, costUsd } = await ai.generateSpeech({ text: "Hello", language: "en" });
+    expect(type).toBe("audio/wav");
+    expect(Buffer.from(audio.slice(0, 4)).toString("ascii")).toBe("RIFF");
+    expect(costUsd).toBe(0);
+  });
+
   it("needs no API key in mock mode, and refuses mock mode in production", () => {
     expect(mockAiEnabled({ AI_MODE: "mock", NODE_ENV: "development" })).toBe(true);
     expect(mockAiEnabled({ AI_MODE: "mock", NODE_ENV: "production" })).toBe(false);

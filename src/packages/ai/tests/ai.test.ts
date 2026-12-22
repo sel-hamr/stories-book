@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { aiFromEnv, createOpenRouterAi, IMAGE_MODEL, TEXT_MODEL } from "../index";
-import { createFakeAi, FAKE_IMAGE } from "../testing";
+import {
+  aiFromEnv,
+  createOpenRouterAi,
+  IMAGE_MODEL,
+  SPEECH_MODEL,
+  SPEECH_VOICE,
+  TEXT_MODEL,
+} from "../index";
+import { createFakeAi, FAKE_AUDIO, FAKE_IMAGE } from "../testing";
 
 function recordingFetch(reply: unknown, status = 200) {
   const bodies: Record<string, unknown>[] = [];
@@ -54,6 +61,38 @@ describe("OpenRouter AI adapter", () => {
     ]);
   });
 
+  it("reads a page aloud through OpenRouter's speech endpoint, as MP3, with an estimated cost", async () => {
+    const urls: string[] = [];
+    const bodies: Record<string, unknown>[] = [];
+    const fetch = async (url: string | URL | Request, init?: RequestInit) => {
+      urls.push(String(url));
+      bodies.push(JSON.parse(String(init?.body)));
+      return new Response(FAKE_AUDIO, { headers: { "Content-Type": "audio/mpeg" } });
+    };
+    const ai = createOpenRouterAi({ apiKey: "sk-or", fetch });
+
+    const result = await ai.generateSpeech({ text: " كان يا ما كان. ", language: "ar" });
+
+    expect(result.audio).toEqual(FAKE_AUDIO);
+    expect(result.type).toBe("audio/mpeg");
+    expect(result.costUsd).toBeGreaterThan(0);
+    expect(urls).toEqual(["https://openrouter.ai/api/v1/audio/speech"]);
+    expect(bodies[0]).toEqual({
+      model: SPEECH_MODEL,
+      voice: SPEECH_VOICE,
+      input: "كان يا ما كان.",
+      response_format: "mp3",
+    });
+  });
+
+  it("refuses to read an empty page, and surfaces speech errors", async () => {
+    const fetch = async () =>
+      new Response('{"error":{"message":"Unknown voice"}}', { status: 400 });
+    const ai = createOpenRouterAi({ apiKey: "sk-or", fetch });
+    await expect(ai.generateSpeech({ text: "Hi", language: "en" })).rejects.toThrow("(400)");
+    await expect(ai.generateSpeech({ text: "  ", language: "en" })).rejects.toThrow("Nothing");
+  });
+
   it("surfaces provider errors", async () => {
     const { fetch } = recordingFetch({ error: "nope" }, 402);
     const ai = createOpenRouterAi({ apiKey: "sk-or", fetch });
@@ -75,6 +114,13 @@ describe("AI fake", () => {
       { step: "text", request: { system: "s", prompt: "p" } },
       { step: "image", request: { prompt: "fox", references: ["ref"], quality: "hd" } },
     ]);
+  });
+
+  it("answers speech with fixed audio and records it", async () => {
+    const ai = createFakeAi();
+    const spoken = await ai.generateSpeech({ text: "Once.", language: "en" });
+    expect(spoken).toEqual({ audio: FAKE_AUDIO, type: "audio/mpeg", costUsd: 0 });
+    expect(ai.calls).toEqual([{ step: "speech", request: { text: "Once.", language: "en" } }]);
   });
 
   it("fails at the requested step", async () => {

@@ -1,8 +1,10 @@
 // Development-only AI: answers like the models would, with no network call and no cost.
 // A Story request gets a JSON story with the asked number of pages starring the named children;
-// an image request gets a plain coloured PNG, its colour derived from the prompt.
+// an image request gets a plain coloured PNG, its colour derived from the prompt; speech is a
+// short tone.
 import { crc32, deflateSync } from "node:zlib";
 import type { Ai } from "./ai";
+import { mockSpeech } from "./mock-speech";
 
 export interface MockAiOptions {
   /** Waits this long before each answer, so pages appear one by one like in production. */
@@ -72,6 +74,10 @@ export function createMockAi({ delayMs = 0 }: MockAiOptions = {}): Ai {
     async generateImage({ prompt }) {
       await wait();
       return { image: solidPng(prompt), costUsd: 0 };
+    },
+    async generateSpeech({ text }) {
+      await wait();
+      return mockSpeech(text);
     },
   };
 }

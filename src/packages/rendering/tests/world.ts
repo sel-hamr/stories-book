@@ -1,4 +1,4 @@
-import { createFakeAi } from "../../ai/testing";
+import { createFakeAi, type FakeAi, type FakeAiOptions } from "../../ai/testing";
 import { type Billing, createBilling } from "../../billing/index";
 import { createChildren } from "../../children/index";
 import { createFakeClock, type FakeClock } from "../../clock/testing";
@@ -6,7 +6,6 @@ import { authUser } from "../../db/schema";
 import { createTestDatabase, type TestDatabase } from "../../db/testing";
 import { createFakeEmail } from "../../email/testing";
 import { createFakePdf, type FakePdf } from "../../pdf/testing";
-import { createFakeSpeech, type FakeSpeech } from "../../speech/testing";
 import { createFakeStorage, type FakeStorage } from "../../storage/testing";
 import { createStories, type Stories, type StoryLanguage } from "../../stories/index";
 import { createRendering, type Rendering } from "../index";
@@ -32,7 +31,11 @@ export interface RenderingWorld {
   billing: Billing;
   storage: FakeStorage;
   pdf: FakePdf;
-  speech: FakeSpeech;
+  /** The AI the narration reads with; its speech calls are `speechCalls()`. */
+  ai: FakeAi;
+  speechCalls(): { text: string; language: string }[];
+  /** Runs before each page is read aloud, until stopped. */
+  onSpeech(listener: (text: string) => Promise<void>): { stop(): void };
   stories: Stories;
   rendering: Rendering;
   /** A new Free Parent with Adam and some Pack Credits. */
@@ -52,28 +55,34 @@ export async function createRenderingWorld(): Promise<RenderingWorld> {
   const storage = createFakeStorage();
   const billing = createBilling({ db, clock });
   const children = createChildren({ db, clock, billing });
-  const options = { text: "" };
+  const options: FakeAiOptions = { costUsd: 0.002 };
   Object.defineProperty(options, "text", { get: storyJson });
+  const ai = createFakeAi(options);
   const stories = createStories({
     db,
     clock,
     billing,
     children,
-    ai: createFakeAi(options),
+    ai,
     storage,
     email: createFakeEmail(),
     appUrl: "https://stories.test",
   });
   const pdf = createFakePdf();
-  const speech = createFakeSpeech({ costUsd: 0.002 });
-  const rendering = createRendering({ db, clock, billing, storage, pdf, speech, stories });
+  const rendering = createRendering({ db, clock, billing, storage, pdf, ai, stories });
   return {
     database,
     clock,
     billing,
     storage,
     pdf,
-    speech,
+    ai,
+    onSpeech(listener) {
+      options.beforeCall = (call) =>
+        call.step === "speech" ? listener(call.request.text) : undefined;
+      return { stop: () => (options.beforeCall = undefined) };
+    },
+    speechCalls: () => ai.calls.flatMap((call) => (call.step === "speech" ? [call.request] : [])),
     stories,
     rendering,
     async parent() {

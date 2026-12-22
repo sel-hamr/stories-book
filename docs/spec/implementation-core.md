@@ -4,7 +4,7 @@
 
 - **Next.js** app in this repo (the current Vite landing page moves into it), on **Neon Postgres** with **Drizzle**.
 - **Better Auth, self-run** with Drizzle on Neon: email+password (with verification, reset, email change), Google sign-in, admin flag via its admin add-on, TOTP 2FA. Neon Auth was rejected (no email change or MFA, admin add-on not customisable). Auth.js is avoided (maintenance mode).
-- All AI calls go through **OpenRouter**. The models are **code constants**, one for text and one for images (start: `anthropic/claude-sonnet-5.5` and `openai/gpt-image-2`). Switching means editing the constant and deploying, never an admin setting. No ZDR routing.
+- All AI calls go through **OpenRouter**. The models are **code constants**, one for text, one for images and one for narration (start: `anthropic/claude-sonnet-5.5`, `openai/gpt-image-2` and `elevenlabs/eleven-multilingual-v2`). Switching means editing the constant and deploying, never an admin setting. No ZDR routing.
 - **Deep modules** under `src/packages/` (see `src/packages/README.md`). The domain core never calls a vendor directly. It talks to five adapters: **AI**, **Payments**, **Email**, **Storage**, **Clock** (see [testing.md](./testing.md)).
 - Long work (generation, renewals, expiry sweeps, receipt purge) runs as **background jobs**. The runner is an open question.
 

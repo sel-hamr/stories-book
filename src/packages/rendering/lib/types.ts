@@ -1,8 +1,8 @@
+import type { Ai } from "../../ai/index";
 import type { Balance, Billing } from "../../billing/index";
 import type { Clock } from "../../clock/index";
 import type { Database } from "../../db/index";
 import type { PdfRenderer } from "../../pdf/index";
-import type { Speech } from "../../speech/index";
 import type { Storage } from "../../storage/index";
 import type { PdfVariant, Stories } from "../../stories/index";
 
@@ -12,7 +12,8 @@ export interface RenderingDependencies {
   billing: Billing;
   storage: Storage;
   pdf: PdfRenderer;
-  speech: Speech;
+  /** Reads pages aloud with the speech model, through OpenRouter like every AI call. */
+  ai: Pick<Ai, "generateSpeech">;
   /** Read only: which Stories are the Account's, their pages and illustrations. */
   stories: Stories;
 }

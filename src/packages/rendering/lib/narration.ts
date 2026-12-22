@@ -17,7 +17,7 @@ class LeaseLost extends Error {}
 type NarrationRow = typeof storyNarration.$inferSelect;
 
 export function createNarration(deps: RenderingDependencies) {
-  const { db, clock, billing, storage, speech, stories } = deps;
+  const { db, clock, billing, storage, ai, stories } = deps;
   const leaseEnd = () => new Date(clock.now().getTime() + LEASE_MS);
 
   const rowOf = async (storyId: string) =>
@@ -91,9 +91,9 @@ export function createNarration(deps: RenderingDependencies) {
     let lastError: unknown;
     for (let tries = 0; tries < NARRATION_ATTEMPTS; tries += 1) {
       await renew(row);
-      let spoken: Awaited<ReturnType<typeof speech.speak>>;
+      let spoken: Awaited<ReturnType<typeof ai.generateSpeech>>;
       try {
-        spoken = await speech.speak({ text: page.text, language: story.language });
+        spoken = await ai.generateSpeech({ text: page.text, language: story.language });
       } catch (error) {
         lastError = error;
         continue;
@@ -101,7 +101,7 @@ export function createNarration(deps: RenderingDependencies) {
       await storage.put(derivedKeys.audio(story.id, page.number), spoken.audio);
       await storage.put(typeKey(story.id, page.number), new TextEncoder().encode(spoken.type));
       try {
-        await renew(row, { pagesDone: index + 1, costUsd: spoken.costUsd });
+        await renew(row, { pagesDone: index + 1, costUsd: spoken.costUsd ?? 0 });
       } catch (error) {
         // The Story was deleted meanwhile: its files are already gone, so this one must go too.
         if (!(await rowOf(story.id))) await deleteAudio(story.id, page.number);

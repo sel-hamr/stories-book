@@ -1,4 +1,4 @@
-# 6. PDF printed by headless Chrome; narration by OpenAI speech, on demand, per page
+# 6. PDF printed by headless Chrome; narration through OpenRouter's speech endpoint, on demand, per page
 
 Status: accepted (2026-12-22, ticket #18, spec open questions 2 and 3)
 
@@ -19,7 +19,10 @@ A Parent downloads a Story as a PDF (watermarked on Free, clean when the Plan ha
 
 **Narration**
 
-- Provider: **OpenAI `gpt-4o-mini-tts`** through the `speech` adapter, voice `sage`, steered per language with instructions ("warm storyteller, Modern Standard Arabic"). It speaks French, English and Arabic from one voice, takes style instructions, and costs about $0.015 a minute, so a 16-page Story costs a few US cents. ElevenLabs reads Arabic slightly better but costs about ten times more per character; it can replace OpenAI behind the same adapter if Arabic quality disappoints in the model evaluation (open question 1). The model and voice are code constants, like the AI models.
+- Provider: **ElevenLabs Multilingual v2 through OpenRouter** (`elevenlabs/eleven-multilingual-v2`, voice `matilda`), on OpenRouter's speech endpoint (`/api/v1/audio/speech`). Every AI call goes through OpenRouter (implementation-core.md), so speech is one more method on the AI adapter, `generateSpeech`, with the model and voice as code constants beside the text and image models. One key, one bill, one adapter to fake.
+  - Why this model: ElevenLabs is the reference for audiobook-style narration, Multilingual v2 is its model built for long-form reading, and it reads French, English and Arabic from one voice, picking the language from the text. Checked live: clean MP3 in all three.
+  - Cost: about $0.08 per 1000 characters (OpenRouter billed $0.00472 for 59), so a 16-page Story costs about $0.20 against 1 Credit. OpenRouter's speech endpoint streams audio and reports no cost, so the adapter estimates it from the characters read.
+  - Alternatives behind the same constant: Gemini 3.8 Flash TTS (about ten times cheaper, follows style instructions, WAV only) or Eleven v3 (more expressive, same price). OpenAI's `gpt-4o-mini-tts` is not offered on OpenRouter's speech endpoint. The choice is revisited with the model evaluation (open question 1).
 - **On demand**, from the reader of a finished Story, not chosen at creation: the Parent hears the Story first and pays only for one worth narrating, nothing has to be refunded when a Story fails, and old Stories can be narrated too. Creation stays one form with one cost.
 - **Cost**: the admin-set `narration` Credit price (1 to start), debited when it is added; Pro only (the Plan's `narration` feature, Overrides apply). A Story is narrated once; a failed narration is refunded and may be tried again.
 - It runs in the background like a generation (lease renewed before every speech call, 3 tries per page, the cron sweep resumes it), **one MP3 per page** (`stories/<id>/audio/<page>`), so pages play as soon as they are recorded and the reader can play the whole Story page by page, scrolling along. A failed narration deletes its pages before it is refunded. The audio route answers byte ranges (Safari needs them) and is revalidated on each play, since a retry records new audio at the same address.
@@ -27,5 +30,5 @@ A Parent downloads a Story as a PDF (watermarked on Free, clean when the Plan ha
 
 ## Consequences
 
-- Development needs Chrome on the machine (or `CHROME_PATH`) to download a PDF, and `SPEECH_MODE=mock` (a short tone per page) or `OPENAI_API_KEY` for narration. Text goes to OpenAI in the United States; it is Story text, never a photo, so no new transfer consent is asked, but the privacy notice must name OpenAI for narration.
+- Development needs Chrome on the machine (or `CHROME_PATH`) to download a PDF. Narration uses the same `OPENROUTER_API_KEY` as generation, and `AI_MODE=mock` gives a short tone per page. Story text goes to ElevenLabs (through OpenRouter, both in the United States); it is Story text, never a photo, so no new transfer consent is asked, but the privacy notice must name them for narration.
 - The dashboard's AI cost doesn't include narration yet; it is stored per narration for when it does.

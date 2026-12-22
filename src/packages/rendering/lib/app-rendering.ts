@@ -1,10 +1,10 @@
 // The app's Rendering, built from env. Narration runs like generation: in-process after the
 // response (`after()`), and the generation cron sweep resumes any that stopped.
+import { aiFromEnv } from "../../ai/index";
 import { getBilling } from "../../billing/server";
 import { systemClock } from "../../clock/index";
 import { getDatabase } from "../../db/index";
 import { pdfFromEnv } from "../../pdf/index";
-import { speechFromEnv } from "../../speech/index";
 import { storageFromEnv } from "../../storage/index";
 import { getStories } from "../../stories/server";
 import { createRendering } from "./rendering";
@@ -12,7 +12,7 @@ import type { Rendering } from "./types";
 
 let appRendering: Rendering | undefined;
 
-/** The app's Rendering, built on first use. Chrome and the speech key are looked up when used. */
+/** The app's Rendering, built on first use. Chrome is looked up when a PDF is printed. */
 export function getRendering(): Rendering {
   if (appRendering) return appRendering;
   appRendering = createRendering({
@@ -22,7 +22,7 @@ export function getRendering(): Rendering {
     storage: storageFromEnv(),
     stories: getStories(),
     pdf: { render: (request) => pdfFromEnv().render(request) },
-    speech: { speak: (request) => speechFromEnv().speak(request) },
+    ai: aiFromEnv(),
   });
   return appRendering;
 }

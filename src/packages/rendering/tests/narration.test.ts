@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { FAKE_AUDIO } from "../../ai/testing";
 import { createPlans } from "../../billing/index";
-import { FAKE_AUDIO } from "../../speech/testing";
 import { NARRATION_ATTEMPTS } from "../index";
 import { createRenderingWorld, PRO, type RenderingWorld } from "./world";
 
@@ -39,8 +39,8 @@ describe("rendering: narration on Pro", () => {
       pageCount: 8,
       canAdd: false,
     });
-    expect(world.speech.calls).toHaveLength(8);
-    expect(world.speech.calls[0]).toEqual({ text: "سبح آدم. (1)", language: "ar" });
+    expect(world.speechCalls()).toHaveLength(8);
+    expect(world.speechCalls()[0]).toEqual({ text: "سبح آدم. (1)", language: "ar" });
     expect(await world.rendering.pageAudio(parent.id, storyId, 3)).toEqual({
       type: "audio/mpeg",
       bytes: FAKE_AUDIO,
@@ -87,7 +87,7 @@ describe("rendering: narration on Pro", () => {
     const before = await world.billing.balance(parent.id);
     await world.rendering.addNarration(parent.id, storyId);
     // Page 1 succeeds, then page 2 fails every attempt.
-    for (let call = 2; call <= 1 + NARRATION_ATTEMPTS; call += 1) world.speech.failAt(call);
+    for (let call = 2; call <= 1 + NARRATION_ATTEMPTS; call += 1) world.ai.failAt("speech", call);
 
     await world.rendering.narrate(storyId);
 
@@ -108,23 +108,23 @@ describe("rendering: narration on Pro", () => {
   it("a run that stopped mid-way is resumed by the sweep after the pages already read", async () => {
     await world.rendering.addNarration(parent.id, storyId);
     // The first runner dies while reading page 3: its call never answers.
-    world.speech.beforeCall = async (request) => {
-      if (request.text.endsWith("(3)")) await new Promise(() => {});
-    };
+    const stuck = world.onSpeech(async (text) => {
+      if (text.endsWith("(3)")) await new Promise(() => {});
+    });
     void world.rendering.narrate(storyId);
-    await vi.waitFor(() => expect(world.speech.calls).toHaveLength(3));
-    world.speech.beforeCall = undefined;
+    await vi.waitFor(() => expect(world.speechCalls()).toHaveLength(3));
+    stuck.stop();
     // Pages already recorded play at once.
     expect(await world.rendering.pageAudio(parent.id, storyId, 2)).not.toBeNull();
 
     // Still leased: the sweep leaves it alone, then takes it over once the lease runs out.
     await world.rendering.narrate(storyId);
-    expect(world.speech.calls).toHaveLength(3);
+    expect(world.speechCalls()).toHaveLength(3);
     world.clock.advance({ minutes: 11 });
     expect(await world.rendering.unfinishedNarrations()).toEqual([storyId]);
     await world.rendering.narrate(storyId);
 
-    expect(world.speech.calls.map((call) => call.text.slice(-3))).toEqual([
+    expect(world.speechCalls().map((call) => call.text.slice(-3))).toEqual([
       "(1)",
       "(2)",
       "(3)",
@@ -158,10 +158,10 @@ describe("rendering: narration on Pro", () => {
 
   it("deleting the Story while it is being narrated leaves no audio behind", async () => {
     await world.rendering.addNarration(parent.id, storyId);
-    world.speech.beforeCall = async (request) => {
+    world.onSpeech(async (text) => {
       // The Parent deletes the Story while page 2 is being read.
-      if (request.text.endsWith("(2)")) await world.stories.remove(parent.id, storyId);
-    };
+      if (text.endsWith("(2)")) await world.stories.remove(parent.id, storyId);
+    });
 
     await world.rendering.narrate(storyId);
 
@@ -170,7 +170,7 @@ describe("rendering: narration on Pro", () => {
 
   it("a failed narration shows the Credits it refunded, and a retry costs the price now", async () => {
     await world.rendering.addNarration(parent.id, storyId);
-    for (let call = 1; call <= NARRATION_ATTEMPTS; call += 1) world.speech.failAt(call);
+    for (let call = 1; call <= NARRATION_ATTEMPTS; call += 1) world.ai.failAt("speech", call);
     await world.rendering.narrate(storyId);
     await createPlans({ db: world.database.db, clock: world.clock }).setCreditCost("narration", 2);
 

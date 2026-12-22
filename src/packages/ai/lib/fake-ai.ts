@@ -1,9 +1,11 @@
-import type { Ai, ImageRequest, TextRequest } from "./ai";
+import type { Ai, ImageRequest, SpeechRequest, TextRequest } from "./ai";
 
-export type AiStep = "text" | "image";
+export type AiStep = "text" | "image" | "speech";
 
 export type AiCall =
-  { step: "text"; request: TextRequest } | { step: "image"; request: ImageRequest };
+  | { step: "text"; request: TextRequest }
+  | { step: "image"; request: ImageRequest }
+  | { step: "speech"; request: SpeechRequest };
 
 export interface FakeAi extends Ai {
   /** Every request received, oldest first, including failed ones. */
@@ -23,6 +25,9 @@ export interface FakeAiOptions {
   costUsd?: number | null;
 }
 
+/** What every speech call answers: a few MP3-ish bytes, recognisable in assertions. */
+export const FAKE_AUDIO = Uint8Array.from([0x49, 0x44, 0x33, 0x04, 0x00]);
+
 /** A 1x1 transparent PNG. */
 export const FAKE_IMAGE =
   "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=";
@@ -30,7 +35,7 @@ export const FAKE_IMAGE =
 export function createFakeAi(options: FakeAiOptions = {}): FakeAi {
   const calls: AiCall[] = [];
   const failures = new Set<string>();
-  const counts: Record<AiStep, number> = { text: 0, image: 0 };
+  const counts: Record<AiStep, number> = { text: 0, image: 0, speech: 0 };
 
   async function record(call: AiCall): Promise<void> {
     calls.push(call);
@@ -53,6 +58,10 @@ export function createFakeAi(options: FakeAiOptions = {}): FakeAi {
     async generateImage(request) {
       await record({ step: "image", request });
       return { image: options.image ?? FAKE_IMAGE, costUsd: options.costUsd ?? 0 };
+    },
+    async generateSpeech(request) {
+      await record({ step: "speech", request });
+      return { audio: FAKE_AUDIO, type: "audio/mpeg", costUsd: options.costUsd ?? 0 };
     },
   };
 }

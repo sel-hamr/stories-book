@@ -1,6 +1,5 @@
-// Development-only speech: a short, quiet WAV tone per page, longer for longer text, so the reader's
-// player can be tried with no network call and no cost.
-import type { Speech } from "./speech";
+// Development-only speech (AI_MODE=mock): a short, quiet WAV tone per page, longer for longer
+// text, so the reader's player can be tried with no network call and no cost.
 
 const RATE = 8000;
 
@@ -28,12 +27,8 @@ export function toneWav(seconds: number): Uint8Array {
   return new Uint8Array(buffer);
 }
 
-export function createMockSpeech(): Speech {
-  return {
-    async speak({ text }) {
-      if (!text.trim()) throw new Error("Nothing to read aloud");
-      const seconds = Math.min(6, 1 + text.length / 60);
-      return { audio: toneWav(seconds), type: "audio/wav", costUsd: 0 };
-    },
-  };
+/** A tone per page, longer for longer text. */
+export function mockSpeech(text: string): { audio: Uint8Array; type: string; costUsd: number } {
+  if (!text.trim()) throw new Error("Nothing to read aloud");
+  return { audio: toneWav(Math.min(6, 1 + text.length / 60)), type: "audio/wav", costUsd: 0 };
 }
