@@ -66,7 +66,6 @@ function RemixForm({
   styles,
   style,
   language,
-  length,
   cost,
   balance,
   provider,
@@ -100,7 +99,6 @@ function RemixForm({
       action={formAction}
       className="flex flex-1 flex-col gap-7 border-t border-foreground/10 pt-6"
     >
-      <input type="hidden" name="length" value={length} />
       <p className="text-[14px] text-muted-foreground">
         {format(text.places, { names: places.join(", ") })}
       </p>

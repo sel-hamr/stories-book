@@ -6,6 +6,7 @@ import { createConsents } from "../../consents/index";
 import { authUser } from "../../db/schema";
 import { createTestDatabase, type TestDatabase } from "../../db/testing";
 import { createFakeEmail } from "../../email/testing";
+import { createAccounts } from "../../identity/accounts";
 import { createFakeStorage } from "../../storage/testing";
 import { createStories, type Stories, type StoryLanguage } from "../../stories/index";
 import { createLibrary, type Library, type NameChoice } from "../index";
@@ -43,7 +44,13 @@ export interface LibraryWorld {
   consents(accountId: string): ReturnType<ReturnType<typeof createConsents>["list"]>;
   parent(name: string, children: string[]): Promise<Parent>;
   /** A ready Story starring these children, whose text says `text` on every page. */
-  story(parent: Parent, names: string[], text: string, language?: StoryLanguage): Promise<string>;
+  story(
+    parent: Parent,
+    names: string[],
+    text: string,
+    language?: StoryLanguage,
+    secondaryCharacters?: string[],
+  ): Promise<string>;
   /** The next ready Chapter of the Series this Story ends. */
   chapter(parent: Parent, storyId: string, text: string, add?: string[]): Promise<string>;
   seriesOf(parent: Parent, storyId: string): Promise<string>;
@@ -113,7 +120,7 @@ export async function createLibraryWorld(): Promise<LibraryWorld> {
       return { id, children: ids };
     },
 
-    async story(parent, names, text, language = "en") {
+    async story(parent, names, text, language = "en", secondaryCharacters = []) {
       pagesSay = text;
       const childIds = names.map((name) => parent.children[name] as string);
       return ready(
@@ -126,6 +133,7 @@ export async function createLibraryWorld(): Promise<LibraryWorld> {
           illustrationStyle: "watercolor",
           tone: "adventure",
           language,
+          secondaryCharacters,
         }),
       );
     },
@@ -163,8 +171,7 @@ export async function createLibraryWorld(): Promise<LibraryWorld> {
     },
 
     async ban(accountId) {
-      const { eq } = await import("drizzle-orm");
-      await db.update(authUser).set({ banned: true }).where(eq(authUser.id, accountId));
+      await createAccounts({ db }).setBanned(accountId, true);
     },
   };
 }

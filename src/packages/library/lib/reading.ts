@@ -5,9 +5,25 @@ import type { Database } from "../../db/index";
 import { authUser, publicSeries, story, storyPage, storySeries } from "../../db/schema";
 import type { Storage } from "../../storage/index";
 import { imageTypeOf } from "../../stories/index";
-import { display, type PublicRow, publicChapters, readyChapters, VISIBLE } from "./chapters";
+import {
+  castOf,
+  display,
+  hiddenOf,
+  isVisible,
+  type PublicRow,
+  publicChapters,
+  readyChapters,
+  VISIBLE,
+} from "./chapters";
 import { recast } from "./names";
-import type { Attribution, Credit, Library, PublicCard, PublicStoryView, Viewer } from "./types";
+import type {
+  Attribution,
+  AttributionLink,
+  Library,
+  PublicCard,
+  PublicStoryView,
+  Viewer,
+} from "./types";
 
 export const PAGE_SIZE = 24;
 const MAX_QUERY = 100;
@@ -26,15 +42,20 @@ export function createReading({ db, storage }: { db: Database; storage: Storage 
       .innerJoin(authUser, eq(authUser.id, publicSeries.accountId))
       .where(eq(publicSeries.seriesId, seriesId));
     if (!row) return null;
-    const visible = row.series.published && !row.series.hiddenAt && !row.banned;
-    return { row: row.series, visible };
+    return { row: row.series, visible: isVisible(row.series, row.banned) };
   }
 
-  /** The Series when this viewer may read it: anyone if visible, else its owner or an Admin. */
+  /**
+   * The Series when this viewer may read it: anyone if visible, else its owner; an Admin only while
+   * it is published (an unpublished Story is private again: Admins see its metadata only).
+   */
   async function readable(seriesId: string, viewer: Viewer = {}) {
     const found = await find(seriesId);
     if (!found) return null;
-    const allowed = found.visible || viewer.admin || viewer.accountId === found.row.accountId;
+    const allowed =
+      found.visible ||
+      viewer.accountId === found.row.accountId ||
+      (viewer.admin === true && found.row.published);
     return allowed ? found : null;
   }
 
@@ -43,7 +64,7 @@ export function createReading({ db, storage }: { db: Database; storage: Storage 
     return publicChapters(chapters, row.names);
   }
 
-  async function credit(seriesId: string | null): Promise<Credit> {
+  async function credit(seriesId: string | null): Promise<AttributionLink> {
     if (!seriesId) return null;
     const found = await find(seriesId);
     return found?.visible ? { seriesId, title: found.row.title } : null;
@@ -91,10 +112,9 @@ export function createReading({ db, storage }: { db: Database; storage: Storage 
       const open = publicChapters(chapters.get(series.seriesId) ?? [], series.names);
       const first = open[0];
       if (!first) continue;
-      const cast = [...new Set(open.flatMap((chapter) => chapter.cast))];
       cards.push({
         ...shared(series),
-        starring: display(series.names).starring(cast),
+        starring: display(series.names).starring(castOf(open)),
         chapters: open.length,
         remixes: Number(remixes),
         coverStoryId: first.row.id,
@@ -137,17 +157,12 @@ export function createReading({ db, storage }: { db: Database; storage: Storage 
       .where(eq(storySeries.remixOf, seriesId));
     return {
       ...shared(row),
-      starring: starring([...new Set(open.flatMap((chapter) => chapter.cast))]),
+      starring: starring(castOf(open)),
       chapters: open.length,
       remixes: remixes?.total ?? 0,
       mine: viewer.accountId === row.accountId,
       visible: found.visible,
-      hidden: row.hiddenAt
-        ? {
-            by: row.hiddenBy ?? "admin",
-            reason: row.hiddenBy === "admin" ? row.hiddenReason : null,
-          }
-        : null,
+      hidden: hiddenOf(row),
       length: first.row.length,
       illustrationStyle: first.row.illustrationStyle,
       attribution: await attribution(seriesId),

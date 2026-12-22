@@ -34,6 +34,7 @@ describe("library: Reports and moderation", () => {
     expect(await world.moderation.queueSizes()).toEqual({ reviews: 1, reports: 1 });
 
     expect(await world.moderation.restore(seriesId)).toMatchObject({ kind: "done" });
+    expect(await world.moderation.restore(seriesId)).toEqual({ kind: "unchanged" });
     expect(await visible()).toBe(true);
     expect(await world.moderation.queueSizes()).toEqual({ reviews: 0, reports: 0 });
     // Restoring resolved the old Reports: it takes 3 new reporters to hide it again.

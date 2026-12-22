@@ -1,11 +1,10 @@
 "use server";
 
-import { createHash } from "node:crypto";
+import { createHmac } from "node:crypto";
 import { refresh } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
-import type { StoryLength } from "../../packages/billing/index";
 import { currentAccount } from "../../packages/identity/server";
 import type { NameChoice, ReportReason } from "../../packages/library/index";
 import { getLibrary } from "../../packages/library/server";
@@ -21,20 +20,19 @@ async function signedInId(): Promise<string> {
 }
 
 /**
- * Who reports, for counting distinct reporters and the rate limit: the Account, or a hash of the
- * visitor's address and browser (the address itself is never stored).
+ * Who reports, for counting distinct reporters and the rate limit: the Account, or a keyed hash of
+ * the visitor's address (never stored as such). The address is the one the hosting proxy appends
+ * last to X-Forwarded-For: earlier entries come from the client and could be anything.
  */
 async function reporterKey(): Promise<string> {
   const account = await currentAccount();
   if (account) return `account:${account.id}`;
   const request = await headers();
   const address =
-    request.get("x-forwarded-for")?.split(",")[0]?.trim() ?? request.get("x-real-ip") ?? "";
-  const salt = process.env.BETTER_AUTH_SECRET ?? "";
-  const hash = createHash("sha256")
-    .update(`${salt}|${address}|${request.get("user-agent") ?? ""}`)
-    .digest("hex");
-  return `visitor:${hash.slice(0, 32)}`;
+    request.get("x-real-ip") ?? request.get("x-forwarded-for")?.split(",").at(-1)?.trim() ?? "";
+  const secret = process.env.BETTER_AUTH_SECRET;
+  if (!secret) throw new Error("BETTER_AUTH_SECRET must be set: it keys the reporter hashes.");
+  return `visitor:${createHmac("sha256", secret).update(address).digest("hex").slice(0, 32)}`;
 }
 
 export async function reportStory(
@@ -69,7 +67,8 @@ export async function remixStory(
     childIds,
     photos,
     transferConsent: formData.get("transferConsent") === "yes",
-    length: String(formData.get("length") ?? "") as StoryLength,
+    // The Library picks the length: the first Chapter's, as the Plan allows.
+    length: "short",
     illustrationStyle: String(formData.get("illustrationStyle") ?? ""),
     language: String(formData.get("language") ?? "") as StoryLanguage,
   });

@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getBilling } from "../../../packages/billing/server";
 import { getMessages, LANGUAGE_NAMES } from "../../../packages/i18n/index";
 import { getLocale } from "../../../packages/i18n/server";
 import { currentAccount } from "../../../packages/identity/server";
+import type { PublicStoryView } from "../../../packages/library/index";
 import { getLibrary } from "../../../packages/library/server";
 import { PublicStoryPage } from "../../../packages/library-pages/index";
 import { PHOTO_PROVIDER } from "../../../packages/stories/index";
@@ -48,17 +48,12 @@ export default async function Page({ params }: Params) {
   );
 }
 
-async function remixForm(
-  accountId: string,
-  story: NonNullable<Awaited<ReturnType<ReturnType<typeof getLibrary>["read"]>>>,
-) {
-  const choices = await getStories().choices(accountId);
-  const { storyLengths } = await getBilling().entitlements(accountId);
-  // A Remix keeps the first Chapter's length when the Plan allows it, else the longest allowed.
-  const length = storyLengths.includes(story.length)
-    ? story.length
-    : (storyLengths.at(-1) ?? "short");
-  const cost = choices.lengths.find((entry) => entry.length === length)?.cost ?? 0;
+async function remixForm(accountId: string, story: PublicStoryView) {
+  const [choices, quote] = await Promise.all([
+    getStories().choices(accountId),
+    getLibrary().remixQuote(accountId, story.seriesId),
+  ]);
+  if (!quote) return undefined;
   return {
     action: remixStory.bind(null, story.seriesId),
     places: story.remixPlaces,
@@ -66,9 +61,7 @@ async function remixForm(
     styles: choices.styles,
     style: story.illustrationStyle,
     language: story.language,
-    length,
-    cost,
-    balance: choices.balance.total,
+    ...quote,
     provider: PHOTO_PROVIDER,
   };
 }

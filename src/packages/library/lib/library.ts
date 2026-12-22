@@ -28,7 +28,7 @@ export function createLibrary(deps: LibraryDependencies): Library {
     return chapters.length > 0 ? { row: found.row, chapters } : null;
   };
   const { report } = createReports(deps, async (seriesId) => (await visible(seriesId)) !== null);
-  const { remix } = createRemix(deps, visible);
+  const { remix, remixQuote } = createRemix(deps, visible);
   return {
     publishForm: publishing.publishForm,
     publish: publishing.publish,
@@ -41,5 +41,6 @@ export function createLibrary(deps: LibraryDependencies): Library {
     listed: reading.listed,
     report,
     remix,
+    remixQuote,
   };
 }

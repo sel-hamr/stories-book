@@ -19,7 +19,8 @@ const SUGGESTIONS: Record<StoryLanguage, readonly string[]> = {
 };
 
 const strip = (text: string) => text.replace(new RegExp(MARKS.slice(0, -1), "gu"), "");
-const same = (a: string, b: string) =>
+/** Whether two names read the same once case and vowel marks are ignored. */
+export const sameName = (a: string, b: string) =>
   strip(a).toLocaleLowerCase() === strip(b).toLocaleLowerCase();
 
 function escape(text: string): string {
@@ -73,7 +74,9 @@ export const shownName = (name: PublicName) =>
 
 /** A Pseudonym for each name, in the Story's language, none equal to a name of the cast. */
 export function suggestPseudonyms(names: readonly string[], language: StoryLanguage): string[] {
-  const free = SUGGESTIONS[language].filter((option) => !names.some((name) => same(name, option)));
+  const free = SUGGESTIONS[language].filter(
+    (option) => !names.some((name) => sameName(name, option)),
+  );
   return names.map((_, index) => free[index % free.length] ?? `${index + 1}`);
 }
 
@@ -84,6 +87,3 @@ export function cleanName(value: unknown): string | null {
   if (!cleaned || cleaned.length > MAX_PSEUDONYM) return null;
   return /^[\p{L}\p{M}][\p{L}\p{M} '’-]*$/u.test(cleaned) ? cleaned : null;
 }
-
-/** Whether two names read the same once case and vowel marks are ignored. */
-export const sameName = same;

@@ -85,6 +85,30 @@ describe("library: Remix", () => {
     expect(await world.stories.list(salma.id)).toHaveLength(1);
   });
 
+  it("never carries a real name into the Remix, and leaves words equal to a Pseudonym alone", async () => {
+    const hind = await world.parent("Hind", ["Adam", "Lina"]);
+    const storyId = await world.story(
+      hind,
+      ["Adam", "Lina"],
+      "Adam and Lina watch the robin under the sky",
+      "en",
+      ["Pistache, Adam's grey cat"],
+    );
+    const seriesId = await world.seriesOf(hind, storyId);
+    await world.publish(hind, seriesId, [
+      { shownAs: "pseudonym", pseudonym: "Robin" },
+      { shownAs: "pseudonym", pseudonym: "Sky" },
+    ]);
+    // Omar's one child takes Adam's place; Lina stays, by her Pseudonym only.
+    const created = await world.library.remix(omar.id, seriesId, input(omar, ["Sami"]));
+    if (created.kind !== "created") throw new Error(created.kind);
+    const story = await world.stories.get(omar.id, created.storyId);
+    const text = story?.start.mode === "own-text" ? story.start.text : "";
+    expect(text).toContain("Sami and Sky watch the robin under the sky");
+    expect(story?.secondaryCharacters).toEqual(["Sky", "Pistache, Sami's grey cat"]);
+    expect(JSON.stringify(story)).not.toMatch(/Adam|Lina/);
+  });
+
   it("refuses a hidden or unknown Story, and more children than the cast", async () => {
     const two = await world.parent("Hind", ["Rim", "Taha"]);
     expect(await world.library.remix(two.id, original, input(two, ["Rim", "Taha"]))).toEqual({

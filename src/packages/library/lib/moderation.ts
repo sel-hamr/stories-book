@@ -5,6 +5,7 @@ import { and, asc, count, desc, eq, isNull, sql } from "drizzle-orm";
 import type { Clock } from "../../clock/index";
 import type { Database } from "../../db/index";
 import { authUser, publicReport, publicSeries } from "../../db/schema";
+import type { StoryLanguage } from "../../stories/index";
 import type { ReportReason } from "./types";
 
 export interface ModerationItem {
@@ -13,7 +14,7 @@ export interface ModerationItem {
   ownerEmail: string;
   ownerBanned: boolean;
   title: string;
-  language: "fr" | "en" | "ar";
+  language: StoryLanguage;
   published: boolean;
   publishedAt: Date;
   reviewedAt: Date | null;
@@ -97,7 +98,11 @@ export function createModeration({ db, clock }: { db: Database; clock: Clock }):
   }
 
   const inReview = and(eq(publicSeries.published, true), isNull(publicSeries.reviewedAt));
-  const inReports = sql`(${openCount} > 0 or ${publicSeries.hiddenBy} = 'reports')`;
+  // An unpublished Story is private again: it leaves both queues (Admins see private metadata only).
+  const inReports = and(
+    eq(publicSeries.published, true),
+    sql`(${openCount} > 0 or ${publicSeries.hiddenBy} = 'reports')`,
+  );
 
   async function change(
     seriesId: string,
@@ -176,6 +181,8 @@ export function createModeration({ db, clock }: { db: Database; clock: Clock }):
           : { hiddenAt: clock.now(), hiddenBy: "admin", hiddenReason: reason },
       ),
     restore: (seriesId) =>
-      change(seriesId, () => ({ hiddenAt: null, hiddenBy: null, hiddenReason: null })),
+      change(seriesId, (row) =>
+        row.hiddenAt ? { hiddenAt: null, hiddenBy: null, hiddenReason: null } : null,
+      ),
   };
 }

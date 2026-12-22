@@ -94,6 +94,17 @@ describe("library: publishing a Series", () => {
     expect(read?.chapterList[2]?.title).not.toContain("Lina");
   });
 
+  it("an Admin reads a hidden Public Story, but not an unpublished one (private again)", async () => {
+    const seriesId = await world.seriesOf(amina, await world.story(amina, ["Adam"], "Adam"));
+    await world.publish(amina, seriesId);
+    await world.library.report(seriesId, "no-consent", "", "visitor");
+    expect(await world.library.read(seriesId)).toBeNull();
+    expect(await world.library.read(seriesId, { admin: true })).toMatchObject({ visible: false });
+    await world.library.unpublish(amina.id, seriesId);
+    expect(await world.library.read(seriesId, { admin: true })).toBeNull();
+    expect(await world.moderation.reported()).toEqual([]);
+  });
+
   it("unpublishing takes it out of the library; the owner still sees it", async () => {
     const seriesId = await world.seriesOf(amina, await world.story(amina, ["Adam"], "Adam"));
     await world.publish(amina, seriesId);

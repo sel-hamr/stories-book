@@ -2,7 +2,7 @@
 
 import { useMessages } from "../../i18n/client";
 import { directionOf, format } from "../../i18n/index";
-import type { Attribution, Credit, PublicStoryView } from "../../library/index";
+import type { Attribution, AttributionLink, PublicStoryView } from "../../library/index";
 import { cx } from "../../ui/index";
 import { PublicFrame } from "./public-frame";
 import { RemixDrawer, type RemixFormProps } from "./remix-drawer";
@@ -108,7 +108,7 @@ export function PublicStoryPage({ story, signedIn, admin, report, remix }: Publi
 /** "Remix of …" and the first original, each a link or "original no longer available". */
 export function Credits({ attribution }: { attribution: Attribution }) {
   const text = useMessages().library.read;
-  const link = (credit: Credit) =>
+  const link = (credit: AttributionLink) =>
     credit ? (
       <a href={`/library/${credit.seriesId}`} className={cx("underline", FOCUS)} dir="auto">
         {credit.title}

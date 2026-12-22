@@ -55,13 +55,13 @@ export interface PublishForm {
 }
 
 /** One side of a Remix's attribution; null when that Story is no longer available. */
-export type Credit = { seriesId: string; title: string } | null;
+export type AttributionLink = { seriesId: string; title: string } | null;
 
 export interface Attribution {
   /** The first original of the chain. */
-  origin: Credit;
+  origin: AttributionLink;
   /** The Story remixed directly; absent when it is the first original. */
-  parent?: Credit;
+  parent?: AttributionLink;
 }
 
 export interface LibraryQuery {
@@ -98,7 +98,7 @@ export interface PublicChapter {
   pages: { number: number; text: string; illustrated: boolean }[];
 }
 
-/** Who is reading: the owner and Admins may still open a hidden or unpublished Story. */
+/** Who is reading: the owner may still open a hidden or unpublished Story; an Admin, a hidden one. */
 export interface Viewer {
   accountId?: string;
   admin?: boolean;
@@ -107,7 +107,7 @@ export interface Viewer {
 export interface PublicStoryView extends Omit<PublicCard, "coverStoryId"> {
   /** The viewer owns it. */
   mine: boolean;
-  /** Not in the library now (hidden, unpublished or owner banned): only the owner or an Admin sees it. */
+  /** Not in the library now (hidden, unpublished or owner banned): only its owner (or an Admin, when hidden) sees it. */
   visible: boolean;
   hidden: PublicStatus["hidden"];
   length: RemixInput["length"];
@@ -157,6 +157,17 @@ export interface Library {
     reporter: string,
   ): Promise<ReportResult>;
 
-  /** Queues a Remix of a visible Public Story's first Chapter, recast with the Account's children. */
+  /**
+   * What a Remix of this visible Public Story costs the Account: the first Chapter's length when
+   * the Plan allows it, else the longest it allows. Null when it can't be remixed.
+   */
+  remixQuote(
+    accountId: string,
+    seriesId: string,
+  ): Promise<{ length: RemixInput["length"]; cost: number; balance: number } | null>;
+  /**
+   * Queues a Remix of a visible Public Story's first Chapter, recast with the Account's children,
+   * at the length `remixQuote` gives (the input's length is ignored).
+   */
   remix(accountId: string, seriesId: string, input: RemixInput): Promise<RemixResult>;
 }

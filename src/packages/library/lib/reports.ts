@@ -1,6 +1,6 @@
 // Reports from anyone, rate-limited per reporter. Three distinct reporters hide a Story until an
 // Admin reviews it; one "my child without consent" hides it at once.
-import { and, count, countDistinct, eq, gte, isNull } from "drizzle-orm";
+import { and, count, countDistinct, eq, gte, isNull, sql } from "drizzle-orm";
 import type { Clock } from "../../clock/index";
 import type { Database } from "../../db/index";
 import { publicReport, publicSeries } from "../../db/schema";
@@ -24,6 +24,8 @@ export function createReports(
     if (!(await isVisible(seriesId))) return "not-found";
     const now = clock.now();
     return db.transaction(async (tx) => {
+      // One Report per reporter at a time, so parallel requests can't slip past the limit.
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`reports:${reporter}`}))`);
       const [recent] = await tx
         .select({ total: count() })
         .from(publicReport)

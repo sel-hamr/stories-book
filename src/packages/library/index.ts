@@ -5,7 +5,7 @@ export { MAX_PSEUDONYM, MAX_SPELLINGS } from "./lib/names";
 export { REPORTS_PER_HOUR, REPORTS_TO_HIDE } from "./lib/reports";
 export {
   type Attribution,
-  type Credit,
+  type AttributionLink,
   type Library,
   type LibraryQuery,
   type NameChoice,

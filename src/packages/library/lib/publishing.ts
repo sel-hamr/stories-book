@@ -5,7 +5,7 @@ import type { Clock } from "../../clock/index";
 import { createConsents } from "../../consents/index";
 import type { Database } from "../../db/index";
 import { type PublicName, publicSeries, storyPage, storySeries } from "../../db/schema";
-import { castOf, display, readyChapters } from "./chapters";
+import { castOf, display, hiddenOf, readyChapters } from "./chapters";
 import { cleanName, MAX_SPELLINGS, recast, sameName, suggestPseudonyms } from "./names";
 import type { Library, NameChoice, PublicStatus } from "./types";
 
@@ -30,9 +30,7 @@ function cleanChoices(cast: readonly string[], choices: unknown): PublicName[] |
 
 const statusOf = (row: typeof publicSeries.$inferSelect): PublicStatus => ({
   published: row.published,
-  hidden: row.hiddenAt
-    ? { by: row.hiddenBy ?? "admin", reason: row.hiddenBy === "admin" ? row.hiddenReason : null }
-    : null,
+  hidden: hiddenOf(row),
   names: row.names,
 });
 

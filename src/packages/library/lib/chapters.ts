@@ -83,6 +83,19 @@ export function display(names: readonly PublicName[]) {
   };
 }
 
+/** `VISIBLE` for one row already read with its owner's ban. */
+export const isVisible = (row: PublicRow, ownerBanned: boolean) =>
+  row.published && !row.hiddenAt && !ownerBanned;
+
+/** How a Series was hidden, as its owner and readers are told: an Admin's reason, never a reporter's. */
+export const hiddenOf = (row: PublicRow) =>
+  row.hiddenAt
+    ? {
+        by: row.hiddenBy ?? ("admin" as const),
+        reason: row.hiddenBy === "admin" ? row.hiddenReason : null,
+      }
+    : null;
+
 /** The visible Public Series of these ids, with their owner. */
 export async function visibleSeries(db: Database, seriesIds: string[]): Promise<PublicRow[]> {
   if (seriesIds.length === 0) return [];
