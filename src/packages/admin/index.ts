@@ -9,4 +9,5 @@ export {
   type DashboardPeriod,
   type Metric,
 } from "./lib/dashboard";
-export type { AccountView, Admin, AdminDependencies } from "./lib/types";
+export type { AccountView, Admin, AdminDashboard, AdminDependencies } from "./lib/types";
+export { accountTarget } from "./lib/types";

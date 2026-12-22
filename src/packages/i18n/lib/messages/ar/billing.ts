@@ -20,6 +20,8 @@ export const billingAr: Pick<Messages, "paymentEmails" | "priceEmails" | "billin
   priceEmails: {
     subject: "يتغيّر سعر خطة {plan} في {date}",
     body: "في {date} تنتقل خطة {plan} إلى نسخة جديدة بسعر {amount} شهريًا (بدلًا من {previous}). لا شيء يتغيّر قبل ذلك، ويمكنك تغيير خطتك أو إلغاؤها من حسابك.",
+    bodyYearly:
+      "في {date} تنتقل خطة {plan} إلى نسخة جديدة بسعر {amount} سنويًا (بدلًا من {previous}). لا شيء يتغيّر قبل ذلك، ويمكنك تغيير خطتك أو إلغاؤها من حسابك.",
     action: "الذهاب إلى حسابي",
   },
   billing: {

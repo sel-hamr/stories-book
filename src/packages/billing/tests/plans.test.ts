@@ -103,7 +103,17 @@ describe("billing: Plans as admin data", () => {
     expect(result).toEqual({
       kind: "migrated",
       immediate: [],
-      scheduled: [{ accountId: amina, effectiveAt, fromMinor: 0, toMinor: 1000 }],
+      scheduled: [
+        {
+          accountId: amina,
+          planName: "Free",
+          effectiveAt,
+          period: "monthly",
+          fromMinor: 0,
+          toMinor: 1000,
+          locale: null,
+        },
+      ],
     });
     expect(await plans.pendingOf(amina)).toEqual({ planVersionId: version.id, effectiveAt });
 

@@ -15,6 +15,7 @@
 | **identity**      | Accounts, sessions, admin flag, 2FA, consents record, Account deletion and ban   |
 | **children**      | Child Profiles and the Plan's Child Profile cap                                  |
 | **stories**       | Story creation inputs, Series and Chapters, library, deletion, Avatars lifecycle |
+| **catalogue**     | Themes, Illustration Styles, Tones: admin-managed, FR/EN/AR, retired not deleted |
 | **generation**    | Generation jobs, AI adapter calls, progressive pages, failure refund             |
 | **rendering**     | Reader data, PDF (watermarked or clean), narration audio                         |
 | **billing**       | Plans, Plan Versions, Overrides, Credits ledger, Credit Packs, Subscriptions     |

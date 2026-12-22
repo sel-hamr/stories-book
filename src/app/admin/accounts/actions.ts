@@ -3,10 +3,13 @@
 import { refresh } from "next/cache";
 import { getAdmin } from "../../../packages/admin/server";
 import type { ActionState } from "../../../packages/admin-pages/index";
-import type { OverrideFeatures } from "../../../packages/billing/index";
+import {
+  type OverrideFeatures,
+  STORY_LENGTHS,
+  type StoryLength,
+} from "../../../packages/billing/index";
+import { field } from "../form";
 import { adminForAction } from "../guard";
-
-const field = (formData: FormData, name: string) => String(formData.get(name) ?? "").trim();
 
 const REFUSALS: Record<string, string> = {
   "reason-required": "A reason is required.",
@@ -41,6 +44,11 @@ function overrideOf(formData: FormData): OverrideFeatures {
     const value = field(formData, name);
     if (value !== "") features[name] = value === "true";
   }
+  const lengths = formData
+    .getAll("storyLengths")
+    .map(String)
+    .filter((length): length is StoryLength => STORY_LENGTHS.includes(length as StoryLength));
+  if (lengths.length > 0) features.storyLengths = lengths;
   return features;
 }
 

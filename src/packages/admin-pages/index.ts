@@ -1,5 +1,5 @@
 // Admin pages: the admin panel (dashboard, Accounts, Plans, catalogues, failed Generations, audit
-// log) and its 2FA gate. Staff tooling: labels in English.
+// log) and its 2FA gate. Used by Admins only: its labels are in English.
 
 export type { AccountActions } from "./lib/account-actions";
 export { AdminAccountsPage } from "./lib/accounts-page";

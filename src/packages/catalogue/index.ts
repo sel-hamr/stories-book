@@ -8,4 +8,4 @@ export type {
   CatalogueLabels,
   SaveCatalogueResult,
 } from "./lib/catalogue";
-export { CATALOGUE_KINDS, createCatalogue } from "./lib/catalogue";
+export { CATALOGUE_KINDS, CATALOGUE_LIMITS, createCatalogue } from "./lib/catalogue";

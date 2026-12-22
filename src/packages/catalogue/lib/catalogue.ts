@@ -42,9 +42,16 @@ export interface Catalogue {
   setActive(kind: CatalogueKind, id: string, active: boolean): Promise<boolean>;
 }
 
-const ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const MAX_LABEL = 80;
-const MAX_PROMPT = 600;
+/** What an item may hold: a lowercase dashed id, a label per language, the AI prompt. */
+export const CATALOGUE_LIMITS = {
+  idPattern: "[a-z0-9]+(-[a-z0-9]+)*",
+  maxId: 40,
+  maxLabel: 80,
+  maxPrompt: 600,
+} as const;
+const ID = new RegExp(`^${CATALOGUE_LIMITS.idPattern}$`);
+const MAX_LABEL = CATALOGUE_LIMITS.maxLabel;
+const MAX_PROMPT = CATALOGUE_LIMITS.maxPrompt;
 
 type Row = typeof catalogueItem.$inferSelect;
 
@@ -103,7 +110,11 @@ export function createCatalogue({ db }: { db: Database }): Catalogue {
 
     async save(input) {
       if (!CATALOGUE_KINDS.includes(input.kind)) return { kind: "invalid", field: "kind" };
-      if (typeof input.id !== "string" || !ID.test(input.id) || input.id.length > 40) {
+      if (
+        typeof input.id !== "string" ||
+        !ID.test(input.id) ||
+        input.id.length > CATALOGUE_LIMITS.maxId
+      ) {
         return { kind: "invalid", field: "id" };
       }
       const labels = cleanLabels(input.labels);

@@ -47,8 +47,14 @@ describe("admin: Plans, catalogues, failed Generations and the dashboard", () =>
     expect((await billing.entitlements(amina)).childProfileCap).toBe(2);
     expect((await billing.entitlements(omar)).childProfileCap).toBe(1);
 
-    const actions = (await admin.auditLog()).map((entry) => entry.action);
-    expect(actions).toEqual(["plan.migrate", "plan.publish", "plan.draft"]);
+    const log = await admin.auditLog();
+    expect(log.map((entry) => entry.action)).toEqual([
+      "plan.migrate",
+      "plan.publish",
+      "plan.draft",
+    ]);
+    // A new draft has no before; editing it again would log the previous draft.
+    expect(log[2]).toMatchObject({ before: null, after: { version: 2, priceMonthlyMinor: 2900 } });
     expect((await admin.auditLog())[0]).toMatchObject({
       after: {
         planVersionId: target,
@@ -56,6 +62,32 @@ describe("admin: Plans, catalogues, failed Generations and the dashboard", () =>
         scheduled: [{ accountId: amina, effectiveAt: effectiveAt.toISOString() }],
       },
     });
+  });
+
+  it("tells a yearly Pro Parent the new yearly price, in the language they paid in", async () => {
+    const { admin, sara, billing, subscriptions, email } = world;
+    const amina = await world.parent("Amina");
+    const pro = await billing.publishedVersion("pro");
+    await subscriptions.activate({
+      accountId: amina,
+      planVersionId: pro.id,
+      period: "yearly",
+      reference: "SB-Y",
+      amountMinor: 99000,
+      locale: "en",
+    });
+    await admin.saveDraft(sara, "pro", { priceYearlyMinor: 119000 });
+    const published = await admin.publishPlan(sara, "pro");
+    if (published.kind !== "published") throw new Error("not published");
+
+    const migrated = await admin.migrate(sara, [amina], published.version.id);
+    expect(migrated).toMatchObject({
+      scheduled: [{ accountId: amina, period: "yearly", fromMinor: 99000, toMinor: 119000 }],
+    });
+    const [notice] = email.sentTo("amina@example.com");
+    expect(notice?.subject).toMatch(/Pro Plan price changes/);
+    expect(notice?.text).toMatch(/1,190\.00 a year/);
+    expect(notice?.text).toMatch(/990\.00/);
   });
 
   it("edits Credit costs and Credit Packs, logged", async () => {
@@ -153,6 +185,8 @@ describe("admin: Plans, catalogues, failed Generations and the dashboard", () =>
     expect(month.failureRate.total).toBeCloseTo(1 / 3);
     expect(month.aiCostUsd.trend).toHaveLength(30);
     expect(month.aiCostUsd.total).toBeGreaterThan(0);
+
+    expect(month.commerce).toEqual({ activePro: 0, revenueMinorByMethod: { card: 0 } });
 
     const year = await admin.dashboard("12m");
     expect(year.signUps.trend).toHaveLength(12);

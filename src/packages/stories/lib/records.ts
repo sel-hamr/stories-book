@@ -95,9 +95,8 @@ export function createStoryRecords({
         .from(story)
         .where(eq(story.id, storyId));
       if (row?.status !== "failed") return "not-failed";
-      if (await billing.refunded(row.spendId)) return "already-refunded";
-      await billing.refund(row.spendId, `story:${storyId}:admin-refund`);
-      return "refunded";
+      const now = await billing.refund(row.spendId, `story:${storyId}:admin-refund`);
+      return now ? "refunded" : "already-refunded";
     },
 
     async purgeFiles(accountId) {

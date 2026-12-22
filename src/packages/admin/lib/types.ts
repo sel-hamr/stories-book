@@ -20,12 +20,8 @@ import type {
 import type { Clock } from "../../clock/index";
 import type { Database } from "../../db/index";
 import type { Email } from "../../email/index";
-import type {
-  AccountContent,
-  AccountRecord,
-  AdminIdentity,
-  SetAdminResult,
-} from "../../identity/accounts";
+import type { AccountRecord, AdminIdentity, SetAdminResult } from "../../identity/accounts";
+import type { Dashboard as CommerceNumbers, Payments } from "../../payments/index";
 import type { Storage } from "../../storage/index";
 import type { FailedGeneration, RefundResult, StoryMetadata } from "../../stories/records";
 import type { AuditEntry } from "./audit";
@@ -36,8 +32,18 @@ export interface AdminDependencies {
   clock: Clock;
   email: Email;
   storage: Storage;
+  /** Only read here: the dashboard's Pro and revenue numbers come from payments. */
+  payments: Payments;
   /** Public origin of the app, for links in emails. */
   appUrl: string;
+}
+
+/** The audit log's name for an Account, as `auditLog({ target })` filters it. */
+export const accountTarget = (accountId: string) => `account:${accountId}`;
+
+/** The base numbers, plus the active Pro Accounts and card revenue since the period began. */
+export interface AdminDashboard extends DashboardNumbers {
+  commerce: CommerceNumbers;
 }
 
 export type Done = { kind: "done" };
@@ -57,10 +63,8 @@ export interface AccountView {
 }
 
 export interface Admin {
-  /** What deleting an Account removes besides its rows (its Story files), for self-deletion too. */
-  content: AccountContent;
   auditLog(options?: { target?: string; limit?: number }): Promise<AuditEntry[]>;
-  dashboard(period: DashboardPeriod): Promise<DashboardNumbers>;
+  dashboard(period: DashboardPeriod): Promise<AdminDashboard>;
 
   lookup(text: string): Promise<AccountRecord[]>;
   /** The Accounts with these exact emails, for picking whom to migrate. */

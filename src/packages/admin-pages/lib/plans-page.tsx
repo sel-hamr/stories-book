@@ -51,7 +51,7 @@ function Versions({ versions }: { versions: PlanVersionView[] }) {
                 .join(", ") || "—"}
               {` · ${version.storyLengths.join("/")}`}
               {version.printedBookDiscountPercent > 0 &&
-                ` · -${version.printedBookDiscountPercent}% book`}
+                ` · -${version.printedBookDiscountPercent}% Printed Book`}
             </td>
           </tr>
         ))}

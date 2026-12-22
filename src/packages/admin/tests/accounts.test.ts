@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createConsents } from "../../consents/index";
 import { createAccounts } from "../../identity/accounts";
 import { createStoryRecords } from "../../stories/records";
+import { accountTarget } from "../index";
 import { type AdminWorld, createAdminWorld } from "./world";
 
 describe("admin: Accounts, with every action in the audit log", () => {
@@ -26,7 +27,7 @@ describe("admin: Accounts, with every action in the audit log", () => {
     });
     expect(await billing.balance(amina)).toEqual({ plan: 2, pack: 5, total: 7 });
 
-    const [entry] = await admin.auditLog({ target: `account:${amina}` });
+    const [entry] = await admin.auditLog({ target: accountTarget(amina) });
     expect(entry).toMatchObject({
       actorId: sara.id,
       actorEmail: sara.email,
@@ -52,7 +53,7 @@ describe("admin: Accounts, with every action in the audit log", () => {
 
     await admin.setOverride(sara, amina, {}, "Back to the Plan");
     expect((await billing.entitlements(amina)).childProfileCap).toBe(1);
-    const log = await admin.auditLog({ target: `account:${amina}` });
+    const log = await admin.auditLog({ target: accountTarget(amina) });
     expect(log.map((entry) => [entry.action, entry.before, entry.after])).toEqual([
       ["override.set", { features: { childProfileCap: 3 }, reason: "Twins" }, null],
       ["override.set", null, { features: { childProfileCap: 3 }, reason: "Twins" }],
@@ -83,7 +84,7 @@ describe("admin: Accounts, with every action in the audit log", () => {
     expect(await admin.setBanned(sara, amina, false, "")).toEqual({ kind: "done" });
     expect((await admin.account(amina))?.account.banned).toBe(false);
     expect((await subscriptions.due()).length).toBeGreaterThan(0);
-    const actions = (await admin.auditLog({ target: `account:${amina}` })).map(
+    const actions = (await admin.auditLog({ target: accountTarget(amina) })).map(
       (entry) => entry.action,
     );
     expect(actions).toEqual(["account.unban", "account.ban"]);
@@ -97,7 +98,7 @@ describe("admin: Accounts, with every action in the audit log", () => {
     expect((await admin.account(omar))?.account.admin).toBe(true);
     expect((await admin.auditLog())[0]).toMatchObject({
       action: "admin.grant",
-      target: `account:${omar}`,
+      target: accountTarget(omar),
       before: { admin: false },
       after: { admin: true },
     });
@@ -140,11 +141,10 @@ describe("admin: Accounts, with every action in the audit log", () => {
     expect(await world.stories.list(amina)).toEqual([]);
     expect(await admin.lookup("amina")).toEqual([]);
     expect(await consents.list(amina)).toEqual(given);
-    expect((await admin.auditLog())[0]).toMatchObject({
-      action: "account.delete",
-      before: { email: "amina@example.com" },
-      reason: "Asked by email",
-    });
+    const [entry] = await admin.auditLog();
+    expect(entry).toMatchObject({ action: "account.delete", reason: "Asked by email" });
+    // Kept forever, so it names the Account by id only.
+    expect(JSON.stringify(entry)).not.toContain("amina@example.com");
   });
 
   it("a Parent deletes their own Account the same way", async () => {

@@ -130,13 +130,7 @@ function AccountDetail({
           <dd>{override ? `${JSON.stringify(override.features)} (${override.reason})` : "—"}</dd>
         </dl>
       </div>
-      <AccountActionsPanel
-        accountId={account.id}
-        account={account}
-        override={override}
-        actions={actions}
-        self={self}
-      />
+      <AccountActionsPanel account={account} override={override} actions={actions} self={self} />
       <div className={CARD}>
         <h3 className={H2}>Stories</h3>
         <p className="mt-1 text-[13px] text-muted-foreground">

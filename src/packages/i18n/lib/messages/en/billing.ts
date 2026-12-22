@@ -18,6 +18,8 @@ export const billingEn = {
   priceEmails: {
     subject: "Your {plan} Plan price changes on {date}",
     body: "On {date}, your {plan} Plan moves to a new version at {amount} a month (it was {previous}). Nothing changes before then, and you can change or cancel your Plan from your Account.",
+    bodyYearly:
+      "On {date}, your {plan} Plan moves to a new version at {amount} a year (it was {previous}). Nothing changes before then, and you can change or cancel your Plan from your Account.",
     action: "Go to my Account",
   },
   billing: {

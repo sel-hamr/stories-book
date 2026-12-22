@@ -1,9 +1,9 @@
 "use client";
 
-import type { DashboardNumbers, DashboardPeriod, Metric } from "../../admin/index";
+import type { AdminDashboard, DashboardPeriod, Metric } from "../../admin/index";
 import { cx } from "../../ui/index";
 import { AdminFrame } from "./admin-frame";
-import { CARD, FOCUS } from "./styles";
+import { CARD, FOCUS, mad } from "./styles";
 
 const PERIODS: { id: DashboardPeriod; label: string }[] = [
   { id: "7d", label: "7 days" },
@@ -60,7 +60,7 @@ const count = (value: number) => String(Math.round(value));
 const percent = (value: number) => `${(value * 100).toFixed(1)}%`;
 const usd = (value: number) => `$${value.toFixed(2)}`;
 
-export function AdminDashboardPage({ numbers }: { numbers: DashboardNumbers }) {
+export function AdminDashboardPage({ numbers }: { numbers: AdminDashboard }) {
   return (
     <AdminFrame area="/admin" title="Admin" lead="How the business is doing.">
       <nav aria-label="Period" className="flex gap-2">
@@ -86,6 +86,20 @@ export function AdminDashboardPage({ numbers }: { numbers: DashboardNumbers }) {
         <Tile label="Stories generated" metric={numbers.storiesGenerated} show={count} />
         <Tile label="Generation failure rate" metric={numbers.failureRate} show={percent} />
         <Tile label="AI cost (USD)" metric={numbers.aiCostUsd} show={usd} />
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className={CARD}>
+          <p className="text-[14px] text-muted-foreground">Active Pro Accounts (now)</p>
+          <p className="mt-1 font-display text-[36px] leading-none tabular-nums">
+            {numbers.commerce.activePro}
+          </p>
+        </div>
+        <div className={CARD}>
+          <p className="text-[14px] text-muted-foreground">Card revenue over the period</p>
+          <p className="mt-1 font-display text-[36px] leading-none tabular-nums">
+            {mad(numbers.commerce.revenueMinorByMethod.card)}
+          </p>
+        </div>
       </div>
     </AdminFrame>
   );

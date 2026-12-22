@@ -1,18 +1,20 @@
 "use client";
 
-import type { OverrideFeatures } from "../../billing/index";
+import { type OverrideFeatures, STORY_LENGTHS } from "../../billing/index";
 import type { AccountRecord } from "../../identity/accounts";
 import { ActionForm, type AdminAction } from "./action-form";
 import { CARD, H2, INPUT, LABEL } from "./styles";
 
-/** Server actions taking the Account id first. */
-export interface AccountActions {
-  gift: (accountId: string, ...args: Parameters<AdminAction>) => ReturnType<AdminAction>;
-  override: (accountId: string, ...args: Parameters<AdminAction>) => ReturnType<AdminAction>;
-  ban: (accountId: string, ...args: Parameters<AdminAction>) => ReturnType<AdminAction>;
-  setAdmin: (accountId: string, ...args: Parameters<AdminAction>) => ReturnType<AdminAction>;
-  remove: (accountId: string, ...args: Parameters<AdminAction>) => ReturnType<AdminAction>;
-}
+/** A server action on one Account: the id comes first. */
+type AccountAction = (
+  accountId: string,
+  ...args: Parameters<AdminAction>
+) => ReturnType<AdminAction>;
+
+export type AccountActions = Record<
+  "gift" | "override" | "ban" | "setAdmin" | "remove",
+  AccountAction
+>;
 
 function Reason({ required = true }: { required?: boolean }) {
   return (
@@ -24,19 +26,17 @@ function Reason({ required = true }: { required?: boolean }) {
 }
 
 export function AccountActionsPanel({
-  accountId,
   account,
   override,
   actions,
   self,
 }: {
-  accountId: string;
   account: AccountRecord;
   override: { features: OverrideFeatures; reason: string } | null;
   actions: AccountActions;
   self: boolean;
 }) {
-  const bind = (action: AccountActions[keyof AccountActions]) => action.bind(null, accountId);
+  const bind = (action: AccountActions[keyof AccountActions]) => action.bind(null, account.id);
   const features = override?.features ?? {};
   return (
     <div className="grid gap-4 lg:grid-cols-2">
@@ -79,6 +79,22 @@ export function AccountActionsPanel({
                 className={INPUT}
               />
             </label>
+            <fieldset className="sm:col-span-2">
+              <legend className={LABEL}>Story lengths (none checked: the Plan's)</legend>
+              <div className="mt-1 flex gap-4 text-[14px]">
+                {STORY_LENGTHS.map((length) => (
+                  <label key={length} className="flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      name="storyLengths"
+                      value={length}
+                      defaultChecked={features.storyLengths?.includes(length)}
+                    />
+                    {length}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
             {(["hd", "narration", "cleanPdf"] as const).map((flag) => (
               <label key={flag} className="block space-y-1">
                 <span className={LABEL}>{flag}</span>

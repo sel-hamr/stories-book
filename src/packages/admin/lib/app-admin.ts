@@ -1,6 +1,7 @@
 import { systemClock } from "../../clock/index";
 import { getDatabase } from "../../db/index";
 import { emailFromEnv } from "../../email/index";
+import { paymentsFromEnv } from "../../payments/index";
 import { storageFromEnv } from "../../storage/index";
 import { createAdmin } from "./admin";
 import type { Admin } from "./types";
@@ -17,6 +18,7 @@ export function getAdmin(): Admin {
     clock: systemClock,
     email: emailFromEnv(),
     storage: storageFromEnv(),
+    payments: paymentsFromEnv(),
     appUrl,
   });
   return appAdmin;

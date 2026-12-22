@@ -1,6 +1,6 @@
 "use client";
 
-import type { CatalogueItem, CatalogueKind } from "../../catalogue/index";
+import { CATALOGUE_LIMITS, type CatalogueItem, type CatalogueKind } from "../../catalogue/index";
 import { ActionForm, type AdminAction } from "./action-form";
 import { AdminFrame } from "./admin-frame";
 import { CARD, H2, INPUT, LABEL } from "./styles";
@@ -42,7 +42,7 @@ function ItemForm({
             required
             defaultValue={item?.id}
             readOnly={item !== undefined}
-            pattern="[a-z0-9]+(-[a-z0-9]+)*"
+            pattern={CATALOGUE_LIMITS.idPattern}
             className={INPUT}
           />
         </label>

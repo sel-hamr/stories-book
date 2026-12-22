@@ -3,10 +3,15 @@
 import { refresh } from "next/cache";
 import { getAdmin } from "../../../packages/admin/server";
 import type { ActionState } from "../../../packages/admin-pages/index";
-import { type PlanDraft, STORY_LENGTHS, type StoryLength } from "../../../packages/billing/index";
+import {
+  type PlanDraft,
+  PRICE_NOTICE_DAYS,
+  STORY_LENGTHS,
+  type StoryLength,
+} from "../../../packages/billing/index";
+import { field } from "../form";
 import { adminForAction } from "../guard";
 
-const field = (formData: FormData, name: string) => String(formData.get(name) ?? "").trim();
 const done = (ok: string): ActionState => {
   refresh();
   return { ok };
@@ -59,7 +64,7 @@ export async function previewMigration(
   const { accountIds, planVersionId } = await migrationOf(formData);
   const preview = await getAdmin().previewMigration(accountIds, planVersionId);
   const increase = preview.priceIncrease
-    ? " Price rises: Parents are emailed, it applies in 30 days."
+    ? ` Price rises: Parents are emailed, it applies in ${PRICE_NOTICE_DAYS} days.`
     : "";
   return { ok: `${preview.affected} Account(s) would move.${increase}` };
 }
@@ -70,7 +75,7 @@ export async function migrate(_state: ActionState, formData: FormData): Promise<
   const result = await getAdmin().migrate(actor, accountIds, planVersionId);
   if (result.kind !== "migrated") return { error: "Pick a published version." };
   return done(
-    `${result.immediate.length} moved now, ${result.scheduled.length} in 30 days (emailed).`,
+    `${result.immediate.length} moved now, ${result.scheduled.length} in ${PRICE_NOTICE_DAYS} days (emailed).`,
   );
 }
 

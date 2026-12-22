@@ -1,6 +1,6 @@
 "use client";
 
-import type { CreditPackView, PlanVersionView } from "../../billing/index";
+import { type CreditPackView, type PlanVersionView, STORY_LENGTHS } from "../../billing/index";
 import { ActionForm, type AdminAction } from "./action-form";
 import { INPUT, LABEL } from "./styles";
 
@@ -73,7 +73,7 @@ export function DraftForm({
           <NumberField name="childProfileCap" label="Child Profiles" value={base.childProfileCap} />
           <NumberField
             name="printedBookDiscountPercent"
-            label="Book discount %"
+            label="Printed Book discount %"
             value={base.printedBookDiscountPercent}
             max={100}
           />
@@ -84,7 +84,7 @@ export function DraftForm({
               <input type="checkbox" name={flag} defaultChecked={base[flag]} /> {flag}
             </label>
           ))}
-          {(["short", "medium", "long"] as const).map((length) => (
+          {STORY_LENGTHS.map((length) => (
             <label key={length} className="flex items-center gap-2">
               <input
                 type="checkbox"

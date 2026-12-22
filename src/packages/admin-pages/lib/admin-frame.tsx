@@ -5,7 +5,7 @@ import { AccountFrame } from "../../account-pages/shell";
 import { cx } from "../../ui/index";
 import { FOCUS } from "./styles";
 
-// The admin panel is staff tooling: its own labels are in English. What Parents see (catalogue
+// The admin panel is used by Admins only: its own labels are in English. What Parents see (catalogue
 // labels, emails) stays translated.
 const AREAS = [
   { href: "/admin", label: "Dashboard" },

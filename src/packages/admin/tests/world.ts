@@ -11,6 +11,7 @@ import { authUser } from "../../db/schema";
 import { createTestDatabase, type TestDatabase } from "../../db/testing";
 import { createFakeEmail, type FakeEmail } from "../../email/testing";
 import type { AdminIdentity } from "../../identity/accounts";
+import { createFakePayments } from "../../payments/testing";
 import { createFakeStorage, type FakeStorage } from "../../storage/testing";
 import { createStories, type Stories } from "../../stories/index";
 import { type Admin, createAdmin } from "../index";
@@ -73,7 +74,8 @@ export async function createAdminWorld(): Promise<AdminWorld> {
     email,
     appUrl: "https://app.test",
   });
-  const admin = createAdmin({ db, clock, email, storage, appUrl: "https://app.test" });
+  const payments = createFakePayments({ webhookSecret: "whsec" });
+  const admin = createAdmin({ db, clock, email, storage, payments, appUrl: "https://app.test" });
 
   async function parent(name: string) {
     const id = crypto.randomUUID();

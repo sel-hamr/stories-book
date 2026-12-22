@@ -73,8 +73,11 @@ export interface Billing {
   costOf(actions: readonly CreditAction[]): Promise<number>;
   /** Takes Plan Credits first, then Pack Credits. Nothing is taken when the balance is short. */
   spend(accountId: string, credits: number, reason: string): Promise<SpendResult>;
-  /** Returns a spend to the buckets it came from. A second refund of the same spend does nothing. */
-  refund(spendId: string, reason: string): Promise<void>;
+  /**
+   * Returns a spend to the buckets it came from. A second refund of the same spend does nothing:
+   * false then.
+   */
+  refund(spendId: string, reason: string): Promise<boolean>;
   /** Pack Credits (a Credit Pack or an Admin gift): never reset. */
   grantPackCredits(accountId: string, credits: number, reason: string): Promise<void>;
   /** Replaces the Account's Override. An empty one removes it. */
@@ -225,8 +228,8 @@ export function createBilling({ db, clock }: BillingDependencies): Billing {
       });
     },
 
-    async refund(spendId, reason) {
-      await db.transaction(async (tx) => {
+    refund(spendId, reason) {
+      return db.transaction(async (tx) => {
         const debits = await tx
           .select()
           .from(creditEntry)
@@ -234,7 +237,7 @@ export function createBilling({ db, clock }: BillingDependencies): Billing {
         const [first] = debits;
         if (!first) throw new Error(`No spend ${spendId}`);
         await lockAccount(tx, first.accountId);
-        await tx
+        const refunded = await tx
           .insert(creditEntry)
           .values(
             debits.map((debit) => ({
@@ -247,7 +250,9 @@ export function createBilling({ db, clock }: BillingDependencies): Billing {
               createdAt: clock.now(),
             })),
           )
-          .onConflictDoNothing();
+          .onConflictDoNothing()
+          .returning({ id: creditEntry.id });
+        return refunded.length > 0;
       });
     },
 

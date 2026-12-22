@@ -45,7 +45,8 @@ export interface PlanView {
 }
 
 export type SaveDraftResult =
-  | { kind: "saved"; version: PlanVersionView }
+  /** `before` is the draft as it was, or null when this started a new draft. */
+  | { kind: "saved"; before: PlanVersionView | null; version: PlanVersionView }
   | { kind: "not-found" }
   | { kind: "invalid"; field: keyof PlanDraft };
 
@@ -54,9 +55,14 @@ export type PublishResult = { kind: "published"; version: PlanVersionView } | { 
 /** A dearer version the Account moves to later, once told. */
 export interface ScheduledMigration {
   accountId: string;
+  planName: string;
   effectiveAt: Date;
+  /** The price the Parent pays now and will pay, per their Subscription's period (monthly without one). */
+  period: "monthly" | "yearly";
   fromMinor: number;
   toMinor: number;
+  /** The Subscription's language, for telling the Parent; null without a Subscription. */
+  locale: "fr" | "en" | "ar" | null;
 }
 
 export type MigrateResult =
@@ -161,13 +167,22 @@ export function createPlans({ db, clock }: { db: Database; clock: Clock }): Plan
     return row ?? null;
   }
 
-  /** The chosen Accounts on another version of the target's Plan, with their current version. */
+  /**
+   * The chosen Accounts on another version of the target's Plan, with their current version and
+   * Subscription (period, language) if any.
+   */
   async function movable(accountIds: string[], target: VersionRow) {
     if (accountIds.length === 0) return [];
     return db
-      .select({ accountId: billingAccount.accountId, from: planVersion })
+      .select({
+        accountId: billingAccount.accountId,
+        from: planVersion,
+        period: subscription.period,
+        locale: subscription.locale,
+      })
       .from(billingAccount)
       .innerJoin(planVersion, eq(planVersion.id, billingAccount.planVersionId))
+      .leftJoin(subscription, eq(subscription.accountId, billingAccount.accountId))
       .where(
         and(
           inArray(billingAccount.accountId, [...new Set(accountIds)]),
@@ -220,6 +235,7 @@ export function createPlans({ db, clock }: { db: Database; clock: Clock }): Plan
       if (invalid) return { kind: "invalid", field: invalid };
       const [latest] = await versionsOf(planId);
       if (!latest) return { kind: "not-found" };
+      const before = latest.status === "draft" ? viewOf(latest) : null;
       const set = Object.fromEntries(
         Object.entries(changes).filter(([, value]) => value !== undefined),
       ) as PlanDraft;
@@ -229,14 +245,14 @@ export function createPlans({ db, clock }: { db: Database; clock: Clock }): Plan
           .set(set)
           .where(eq(planVersion.id, latest.id))
           .returning();
-        return { kind: "saved", version: viewOf(row as VersionRow) };
+        return { kind: "saved", before, version: viewOf(row as VersionRow) };
       }
       const { id: _id, publishedAt: _at, ...base } = latest;
       const [row] = await db
         .insert(planVersion)
         .values({ ...base, ...set, version: latest.version + 1, status: "draft" })
         .returning();
-      return { kind: "saved", version: viewOf(row as VersionRow) };
+      return { kind: "saved", before, version: viewOf(row as VersionRow) };
     },
 
     async publish(planId) {
@@ -261,7 +277,11 @@ export function createPlans({ db, clock }: { db: Database; clock: Clock }): Plan
       const immediate: string[] = [];
       const scheduled: ScheduledMigration[] = [];
       const effectiveAt = new Date(clock.now().getTime() + PRICE_NOTICE_DAYS * DAY_MS);
-      for (const { accountId, from } of await movable(accountIds, target)) {
+      const [{ name: planName } = { name: target.planId }] = await db
+        .select({ name: plan.name })
+        .from(plan)
+        .where(eq(plan.id, target.planId));
+      for (const { accountId, from, period, locale } of await movable(accountIds, target)) {
         if (!dearer(from, target)) {
           await moveNow(accountId, target);
           immediate.push(accountId);
@@ -271,11 +291,17 @@ export function createPlans({ db, clock }: { db: Database; clock: Clock }): Plan
           .update(billingAccount)
           .set({ pendingPlanVersionId: target.id, pendingAt: effectiveAt })
           .where(eq(billingAccount.accountId, accountId));
+        const paid = period ?? "monthly";
+        const priceOf = (version: VersionRow) =>
+          paid === "yearly" ? version.priceYearlyMinor : version.priceMonthlyMinor;
         scheduled.push({
           accountId,
+          planName,
           effectiveAt,
-          fromMinor: from.priceMonthlyMinor,
-          toMinor: target.priceMonthlyMinor,
+          period: paid,
+          fromMinor: priceOf(from),
+          toMinor: priceOf(target),
+          locale,
         });
       }
       return { kind: "migrated", immediate, scheduled };

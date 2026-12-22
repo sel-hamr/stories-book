@@ -20,6 +20,8 @@ export const billingFr: Pick<Messages, "paymentEmails" | "priceEmails" | "billin
   priceEmails: {
     subject: "Le prix de votre offre {plan} change le {date}",
     body: "Le {date}, votre offre {plan} passe à une nouvelle version à {amount} par mois (contre {previous} aujourd'hui). Rien ne change d'ici là, et vous pouvez changer ou résilier votre offre depuis votre compte.",
+    bodyYearly:
+      "Le {date}, votre offre {plan} passe à une nouvelle version à {amount} par an (contre {previous} aujourd'hui). Rien ne change d'ici là, et vous pouvez changer ou résilier votre offre depuis votre compte.",
     action: "Aller à mon compte",
   },
   billing: {
