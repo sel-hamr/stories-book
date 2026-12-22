@@ -1,0 +1,65 @@
+// A finished Story as a PDF. A Story is final once ready, so each variant is printed once and kept
+// in storage under the Story's keys (deleted with it). The Plan decides the variant at download
+// time: a Parent who goes Pro gets the clean one, one who goes back to Free the watermarked one.
+import type { Billing } from "../../billing/index";
+import type { PdfRenderer } from "../../pdf/index";
+import type { Storage } from "../../storage/index";
+import { derivedKeys, imageTypeOf, type Stories } from "../../stories/index";
+import { pdfDocument } from "./pdf-document";
+import type { PdfResult } from "./types";
+
+/** `Adam and the Sea Turtle` → `adam-and-the-sea-turtle.pdf`; Arabic letters are kept. */
+export function pdfFileName(title: string): string {
+  const slug = title
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 80);
+  return `${slug || "story"}.pdf`;
+}
+
+function dataUrl(bytes: Uint8Array): string {
+  const type = imageTypeOf(bytes) ?? "application/octet-stream";
+  return `data:${type};base64,${Buffer.from(bytes).toString("base64")}`;
+}
+
+export function createPdfExport(deps: {
+  billing: Billing;
+  storage: Storage;
+  pdf: PdfRenderer;
+  stories: Stories;
+}) {
+  const { billing, storage, pdf, stories } = deps;
+  return async function exportPdf(accountId: string, storyId: string): Promise<PdfResult> {
+    const story = await stories.get(accountId, storyId);
+    if (!story) return { kind: "not-found" };
+    if (story.status !== "ready") return { kind: "not-ready" };
+    const { cleanPdf } = await billing.entitlements(accountId);
+    const variant = cleanPdf ? "clean" : "watermarked";
+    const title = story.title ?? "";
+    const fileName = pdfFileName(title);
+    const key = derivedKeys.pdf(story.id, variant);
+    const kept = await storage.get(key);
+    if (kept) return { kind: "pdf", pdf: { fileName, variant, bytes: kept } };
+    const pages = await Promise.all(
+      story.pages.map(async (page) => {
+        const image = await stories.pageImage(accountId, story.id, page.number);
+        return { number: page.number, text: page.text, image: image ? dataUrl(image.bytes) : null };
+      }),
+    );
+    const bytes = await pdf.render({
+      html: pdfDocument({
+        title,
+        language: story.language,
+        starring: story.starring,
+        chapter: story.chapter,
+        pages,
+        watermarked: variant === "watermarked",
+      }),
+    });
+    await storage.put(key, bytes);
+    return { kind: "pdf", pdf: { fileName, variant, bytes } };
+  };
+}

@@ -130,3 +130,29 @@ export const storyPage = pgTable(
   },
   (table) => [primaryKey({ columns: [table.storyId, table.number] })],
 );
+
+/**
+ * A Story's narration (rendering package), added on demand by a Pro Parent and paid in Credits.
+ * One per Story; it runs in the background like a generation (lease, retries), one audio file per
+ * page, and refunds its Credits on final failure. Its audio files go with the Story.
+ */
+export const storyNarration = pgTable("story_narration", {
+  storyId: text("story_id")
+    .primaryKey()
+    .references(() => story.id, { onDelete: "cascade" }),
+  accountId: text("account_id")
+    .notNull()
+    .references(() => authUser.id, { onDelete: "cascade" }),
+  status: text("status", { enum: ["queued", "generating", "ready", "failed"] }).notNull(),
+  /** Pages read aloud so far, from page 1: a resumed run starts after them. */
+  pagesDone: integer("pages_done").notNull().default(0),
+  credits: integer("credits").notNull(),
+  spendId: text("spend_id").notNull(),
+  /** Speech cost in USD, summed over the pages read. */
+  costUsd: doublePrecision("cost_usd").notNull().default(0),
+  failure: text("failure"),
+  leaseUntil: timestamp("lease_until", { withTimezone: true }),
+  leaseToken: text("lease_token"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+  finishedAt: timestamp("finished_at", { withTimezone: true }),
+});

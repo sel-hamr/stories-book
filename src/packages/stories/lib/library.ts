@@ -2,7 +2,7 @@
 import { and, asc, desc, eq, inArray, max } from "drizzle-orm";
 import { story, storyChild, storyPage, storySeries } from "../../db/schema";
 import { lockAccount, type StoryRow } from "./enqueue";
-import { imageTypeOf } from "./files";
+import { derivedKeys, imageTypeOf } from "./files";
 import { PAGE_COUNTS } from "./options";
 import type {
   PageImage,
@@ -193,6 +193,7 @@ export function createLibrary({ db, storage }: Pick<StoriesDependencies, "db" | 
         if (!left) await tx.delete(storySeries).where(eq(storySeries.id, row.seriesId));
       });
       await deleteFiles(cast, pages);
+      for (const key of derivedKeys.all(row.id, pages.length)) await storage.delete(key);
       return { kind: "removed" };
     },
   };

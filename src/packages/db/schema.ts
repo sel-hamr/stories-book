@@ -27,6 +27,7 @@ export {
   publicSeries,
   story,
   storyChild,
+  storyNarration,
   storyPage,
   storySeries,
   subscription,

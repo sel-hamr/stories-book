@@ -10,6 +10,7 @@ import { landingEndAr } from "./landing-end";
 import { landingStoryAr } from "./landing-story";
 import { landingTrustAr } from "./landing-trust";
 import { libraryAr } from "./library";
+import { renderingAr } from "./rendering";
 import { storiesAr } from "./stories";
 import { storyOptionsAr } from "./story-options";
 import { transferAr } from "./transfer";
@@ -29,4 +30,5 @@ export const ar: Messages = {
   ...billingAr,
   ...transferAr,
   ...libraryAr,
+  ...renderingAr,
 };

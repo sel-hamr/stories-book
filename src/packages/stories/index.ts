@@ -2,7 +2,7 @@
 // with the next Chapter, the library, deletion, generating it in the background (Avatars,
 // text, one illustration per page, with retries and a Credit refund on failure) and reading it.
 
-export { imageTypeOf } from "./lib/files";
+export { derivedKeys, imageTypeOf, type PdfVariant } from "./lib/files";
 export {
   MAX_SECONDARY_CHARACTERS,
   PAGE_COUNTS,

@@ -26,7 +26,14 @@ export {
   authUser,
   authVerification,
 } from "./auth-schema";
-export { childProfile, story, storyChild, storyPage, storySeries } from "./story-schema";
+export {
+  childProfile,
+  story,
+  storyChild,
+  storyNarration,
+  storyPage,
+  storySeries,
+} from "./story-schema";
 
 import { authUser } from "./auth-schema";
 import { PAYMENT_METHODS } from "./payment-schema";

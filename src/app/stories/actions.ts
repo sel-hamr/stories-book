@@ -6,6 +6,8 @@ import { after } from "next/server";
 import type { StoryLength } from "../../packages/billing/index";
 import { currentAccount } from "../../packages/identity/server";
 import { getNotifications } from "../../packages/notifications/server";
+import type { AddNarrationResult } from "../../packages/rendering/index";
+import { getRendering, runNarration } from "../../packages/rendering/server";
 import type {
   ContinueResult,
   ReadingLevel,
@@ -131,4 +133,17 @@ export async function deleteStory(
 export async function markNotificationsRead(): Promise<void> {
   await getNotifications().markAllRead(await signedInId());
   refresh();
+}
+
+/** Adds narration to a finished Story (Pro, paid in Credits) and records it after the response. */
+export async function addNarration(
+  storyId: string,
+): Promise<Exclude<AddNarrationResult, { kind: "queued" }> | { kind: "queued" }> {
+  const result = await getRendering().addNarration(await signedInId(), storyId);
+  if (result.kind === "queued") {
+    after(() => runNarration(storyId));
+    refresh();
+    return { kind: "queued" };
+  }
+  return result;
 }

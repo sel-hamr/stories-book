@@ -1,15 +1,17 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
+import { getBilling } from "../../../packages/billing/server";
 import { getMessages } from "../../../packages/i18n/index";
 import { getLocale } from "../../../packages/i18n/server";
 import { currentAccount } from "../../../packages/identity/server";
 import { getLibrary } from "../../../packages/library/server";
 import { Credits, PublishDrawer } from "../../../packages/library-pages/index";
+import { getRendering } from "../../../packages/rendering/server";
 import { PHOTO_PROVIDER } from "../../../packages/stories/index";
 import { getStories } from "../../../packages/stories/server";
 import { StoryReaderPage } from "../../../packages/story-pages/index";
 import { publishSeries, unpublishSeries } from "../../library/actions";
-import { continueStory, deleteStory } from "../actions";
+import { addNarration, continueStory, deleteStory } from "../actions";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -28,14 +30,20 @@ export default async function Page({ params }: Params) {
   if (!story) notFound();
   const choices = story.continuable ? await service.choices(account.id) : null;
   const library = getLibrary();
-  const [publishForm, attribution] = await Promise.all([
+  const [publishForm, attribution, narration, entitlements] = await Promise.all([
     library.publishForm(account.id, story.seriesId),
     library.attribution(story.seriesId),
+    story.status === "ready" ? getRendering().narration(account.id, story.id) : null,
+    getBilling().entitlements(account.id),
   ]);
   return (
     <StoryReaderPage
       story={story}
       remove={deleteStory.bind(null, story.id)}
+      watermarkedPdf={!entitlements.cleanPdf}
+      narration={
+        narration ? { view: narration, add: addNarration.bind(null, story.id) } : undefined
+      }
       credits={attribution && <Credits attribution={attribution} />}
       actions={
         publishForm && (

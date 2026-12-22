@@ -7,6 +7,7 @@ import { useMessages } from "../../i18n/client";
 import { directionOf, format } from "../../i18n/index";
 import type { StoryView } from "../../stories/index";
 import { ContinueDrawer, type ContinueFormProps } from "./continue-drawer";
+import { NarrationPanel, type NarrationProps, PageAudio } from "./narration-panel";
 import { SECONDARY } from "./styles";
 
 /** Why a delete did nothing. */
@@ -21,6 +22,10 @@ export interface StoryReaderPageProps {
   actions?: ReactNode;
   /** Under the title, e.g. a Remix's credits. */
   credits?: ReactNode;
+  /** Narration's state and how to add it. */
+  narration?: Omit<NarrationProps, "storyId">;
+  /** The Plan prints a watermark on the PDF (Free). */
+  watermarkedPdf?: boolean;
 }
 
 const REFRESH_MS = 5000;
@@ -35,6 +40,8 @@ export function StoryReaderPage({
   remove,
   actions,
   credits,
+  narration,
+  watermarkedPdf = false,
 }: StoryReaderPageProps) {
   const messages = useMessages();
   const text = messages.stories;
@@ -63,6 +70,16 @@ export function StoryReaderPage({
       aside={
         <div className="flex flex-wrap gap-2">
           {continuing && <ContinueDrawer {...continuing} />}
+          {story.status === "ready" && (
+            <a
+              href={`/stories/${story.id}/pdf`}
+              download
+              title={watermarkedPdf ? messages.rendering.pdf.watermarked : undefined}
+              className={SECONDARY}
+            >
+              {messages.rendering.pdf.download}
+            </a>
+          )}
           {actions}
           <a href="/stories" className={SECONDARY}>
             {text.reader.back}
@@ -85,9 +102,16 @@ export function StoryReaderPage({
           {format(text.reader.failed, { credits: story.credits })}
         </p>
       )}
+      {story.status === "ready" && narration && (
+        <NarrationPanel storyId={story.id} {...narration} />
+      )}
       <ol className="space-y-12" lang={story.language} dir={directionOf(story.language)}>
         {story.pages.map((page) => (
-          <li key={page.number} className="grid items-center gap-6 lg:grid-cols-2">
+          <li
+            key={page.number}
+            id={`page-${page.number}`}
+            className="grid scroll-mt-24 items-center gap-6 lg:grid-cols-2"
+          >
             <div className="aspect-square overflow-hidden rounded-3xl bg-muted">
               {page.illustrated ? (
                 // biome-ignore lint/performance/noImgElement: private images streamed by a route handler
@@ -109,6 +133,9 @@ export function StoryReaderPage({
               <p className="mt-3 font-display text-[clamp(20px,2vw,26px)] leading-[1.5]">
                 {page.text}
               </p>
+              {narration && page.number <= narration.view.pagesDone && (
+                <PageAudio storyId={story.id} page={page.number} />
+              )}
             </div>
           </li>
         ))}

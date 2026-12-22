@@ -36,3 +36,20 @@ export const storageKeys = {
   avatar: (storyId: string, position: number) => `stories/${storyId}/avatars/${position}`,
   page: (storyId: string, number: number) => `stories/${storyId}/pages/${number}`,
 };
+
+export type PdfVariant = "clean" | "watermarked";
+
+/**
+ * Files the rendering package derives from a finished Story: a page read aloud and the PDFs. They
+ * live under the Story's keys so its deletion (or its Account's) removes them too.
+ */
+export const derivedKeys = {
+  audio: (storyId: string, number: number) => `stories/${storyId}/audio/${number}`,
+  pdf: (storyId: string, variant: PdfVariant) => `stories/${storyId}/pdf/${variant}`,
+  /** Every derived file a Story of this many pages may have. */
+  all: (storyId: string, pageCount: number) => [
+    ...Array.from({ length: pageCount }, (_, index) => derivedKeys.audio(storyId, index + 1)),
+    derivedKeys.pdf(storyId, "clean"),
+    derivedKeys.pdf(storyId, "watermarked"),
+  ],
+};

@@ -1,10 +1,11 @@
 // What the business sees of Stories without reading them: metadata only (title, status, date,
 // Credits), failed generations and their refund, and the files to purge with an Account.
-import { and, asc, desc, eq, inArray } from "drizzle-orm";
+import { asc, desc, eq, inArray } from "drizzle-orm";
 import type { Billing } from "../../billing/index";
 import type { Database } from "../../db/index";
 import { story, storyChild, storyPage } from "../../db/schema";
 import type { Storage } from "../../storage/index";
+import { derivedKeys } from "./files";
 import type { StoryStatus } from "./types";
 
 /** A Story as an Admin may see a private one: no text, no pictures, no children. */
@@ -36,7 +37,7 @@ export interface StoryRecords {
   failed(): Promise<FailedGeneration[]>;
   /** Gives a failed Story's Credits back to the buckets they came from, once. */
   refund(storyId: string): Promise<RefundResult>;
-  /** Deletes the stored files (photos, Avatars, pages) of every Story the Account owns. */
+  /** Deletes the stored files (photos, Avatars, pages, audio, PDFs) of every Story the Account owns. */
   purgeFiles(accountId: string): Promise<void>;
 }
 
@@ -107,9 +108,9 @@ export function createStoryRecords({
       const [cast, pages] = await Promise.all([
         db.select().from(storyChild).where(inArray(storyChild.storyId, ids)),
         db
-          .select({ imageKey: storyPage.imageKey })
+          .select({ storyId: storyPage.storyId, imageKey: storyPage.imageKey })
           .from(storyPage)
-          .where(and(inArray(storyPage.storyId, ids))),
+          .where(inArray(storyPage.storyId, ids)),
       ]);
       const keys = new Set<string>();
       for (const child of cast) {
@@ -117,6 +118,10 @@ export function createStoryRecords({
         if (child.avatarKey) keys.add(child.avatarKey);
       }
       for (const page of pages) if (page.imageKey) keys.add(page.imageKey);
+      for (const id of ids) {
+        const pageCount = pages.filter((page) => page.storyId === id).length;
+        for (const key of derivedKeys.all(id, pageCount)) keys.add(key);
+      }
       for (const key of keys) await storage.delete(key);
     },
   };

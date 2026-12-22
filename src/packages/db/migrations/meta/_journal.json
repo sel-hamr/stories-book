@@ -92,6 +92,13 @@
       "when": 1797950975333,
       "tag": "0012_public_series_updated_at",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797955600866,
+      "tag": "0013_narration",
+      "breakpoints": true
     }
   ]
 }
