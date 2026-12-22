@@ -40,6 +40,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@ai-hero/sandcastle": "^0.14.2",
     "@biomejs/biome": "^2.6.11",
     "@electric-sql/pglite": "^0.6.3",
     "@swc/core": "^1.16.31",
@@ -48,6 +49,7 @@
     "@types/pg": "^8.23.1",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
+    "agent-browser": "^0.45.1",
     "dependency-cruiser": "^18.9.1",
     "drizzle-kit": "^0.31.11",
     "lefthook": "^2.3.3",
