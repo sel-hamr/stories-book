@@ -5,6 +5,7 @@ import { ColorModeSwitch } from "../../color-mode/index";
 import { Reveal } from "../../motion-kit/index";
 import { CONTAINER } from "../../ui/index";
 import { AccountNav } from "./account-nav";
+import { TITLE_TYPE } from "./auth-title";
 
 interface AccountFrameProps {
   title: string;
@@ -25,9 +26,7 @@ export function AccountFrame({ title, lead, aside, admin, children }: AccountFra
         <Reveal y={20} blur={8} amount={0}>
           <div className="flex flex-wrap items-end justify-between gap-6">
             <div>
-              <h1 className="font-display text-[clamp(36px,4.4vw,56px)] leading-[1.02] font-medium tracking-[-0.035em] text-balance">
-                {title}
-              </h1>
+              <h1 className={`${TITLE_TYPE} text-[clamp(36px,4.4vw,56px)]`}>{title}</h1>
               <p className="mt-3 text-base text-pretty text-muted-foreground">{lead}</p>
             </div>
             {aside}
