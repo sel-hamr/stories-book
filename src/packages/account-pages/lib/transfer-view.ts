@@ -4,7 +4,10 @@
 export interface TransferView {
   reference: string;
   amountMinor: number;
-  purchase: { kind: "pro"; period: "monthly" | "yearly" } | { kind: "pack"; credits: number };
+  purchase:
+    | { kind: "pro"; period: "monthly" | "yearly" }
+    | { kind: "pack"; credits: number }
+    | { kind: "book"; orderId: string };
   status: "awaiting-receipt" | "in-review" | "validated" | "rejected";
   rejectionReason: string | null;
 }
@@ -16,6 +19,7 @@ export function transferView(transfer: {
   purchase:
     | { kind: "subscription"; period: "monthly" | "yearly" }
     | { kind: "credit-pack"; credits: number }
+    | { kind: "printed-book"; orderId: string }
     | null;
   status: TransferView["status"];
   rejectionReason: string | null;
@@ -28,7 +32,9 @@ export function transferView(transfer: {
     purchase:
       purchase.kind === "subscription"
         ? { kind: "pro", period: purchase.period }
-        : { kind: "pack", credits: purchase.credits },
+        : purchase.kind === "credit-pack"
+          ? { kind: "pack", credits: purchase.credits }
+          : { kind: "book", orderId: purchase.orderId },
     status: transfer.status,
     rejectionReason: transfer.rejectionReason,
   };

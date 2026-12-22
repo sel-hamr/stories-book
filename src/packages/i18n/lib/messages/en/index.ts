@@ -9,6 +9,7 @@ import { landingEndEn } from "./landing-end";
 import { landingStoryEn } from "./landing-story";
 import { landingTrustEn } from "./landing-trust";
 import { libraryEn } from "./library";
+import { printingEn } from "./printing";
 import { renderingEn } from "./rendering";
 import { storiesEn } from "./stories";
 import { storyOptionsEn } from "./story-options";
@@ -31,6 +32,7 @@ export const en = {
   ...transferEn,
   ...libraryEn,
   ...renderingEn,
+  ...printingEn,
 };
 
 type Widen<T> = T extends string

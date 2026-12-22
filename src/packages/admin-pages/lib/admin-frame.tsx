@@ -11,6 +11,7 @@ const AREAS = [
   { href: "/admin", label: "Dashboard" },
   { href: "/admin/accounts", label: "Accounts" },
   { href: "/admin/payments", label: "Pending payments" },
+  { href: "/admin/printed-books", label: "Printed Books" },
   { href: "/admin/public-stories", label: "Public Stories" },
   { href: "/admin/plans", label: "Plans" },
   { href: "/admin/catalogues", label: "Catalogues" },

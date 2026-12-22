@@ -46,6 +46,7 @@ export {
   paymentEvent,
   paymentTransfer,
 } from "./payment-schema";
+export { PRINTED_BOOK_STATUSES, printedBook } from "./printing-schema";
 
 // Billing package. Plans are data: each Plan has numbered Plan Versions (draft, then published);
 // an Account sits on one Plan Version until migrated. Credits are a ledger of signed entries in two
@@ -76,6 +77,8 @@ export const planVersion = pgTable(
     childProfileCap: integer("child_profile_cap").notNull(),
     storyLengths: text("story_lengths").array().notNull(),
     printedBookDiscountPercent: integer("printed_book_discount_percent").notNull(),
+    /** A Printed Book's price before the discount and delivery, MAD centimes. */
+    printedBookPriceMinor: integer("printed_book_price_minor").notNull().default(24900),
   },
   (table) => [uniqueIndex("plan_version_plan_id_version_idx").on(table.planId, table.version)],
 );

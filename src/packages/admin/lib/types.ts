@@ -27,11 +27,13 @@ import type {
   Payments,
   Transfer,
 } from "../../payments/index";
+import type { PrintedBookStatus } from "../../printing/index";
 import type { Storage } from "../../storage/index";
 import type { FailedGeneration, RefundResult, StoryMetadata } from "../../stories/records";
 import type { AuditEntry } from "./audit";
 import type { DashboardNumbers, DashboardPeriod } from "./dashboard";
 import type { ModerationAdmin } from "./moderation-admin";
+import type { PrintingAdmin } from "./printing-admin";
 
 export interface AdminDependencies {
   db: Database;
@@ -52,6 +54,8 @@ export interface AdminDashboard extends DashboardNumbers {
   commerce: CommerceNumbers;
   /** Public Stories waiting in the To review queue, and those reported or hidden by Reports. */
   moderation: { reviews: number; reports: number };
+  /** Printed Book orders in each status now. */
+  printedBooks: Record<PrintedBookStatus, number>;
 }
 
 export type Done = { kind: "done" };
@@ -70,8 +74,8 @@ export interface AccountView {
   stories: StoryMetadata[];
 }
 
-/** The To review and Reports area: see ModerationAdmin. */
-export interface Admin extends ModerationAdmin {
+/** The To review and Reports area: see ModerationAdmin. Printed Book orders: see PrintingAdmin. */
+export interface Admin extends ModerationAdmin, PrintingAdmin {
   auditLog(options?: { target?: string; limit?: number }): Promise<AuditEntry[]>;
   dashboard(period: DashboardPeriod): Promise<AdminDashboard>;
 

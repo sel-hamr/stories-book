@@ -50,8 +50,8 @@ function Versions({ versions }: { versions: PlanVersionView[] }) {
                 .filter(Boolean)
                 .join(", ") || "—"}
               {` · ${version.storyLengths.join("/")}`}
-              {version.printedBookDiscountPercent > 0 &&
-                ` · -${version.printedBookDiscountPercent}% Printed Book`}
+              {` · Printed Book ${mad(version.printedBookPriceMinor)}`}
+              {version.printedBookDiscountPercent > 0 && ` -${version.printedBookDiscountPercent}%`}
             </td>
           </tr>
         ))}

@@ -2,9 +2,10 @@
 
 import type { AdminDashboard, DashboardPeriod, Metric } from "../../admin/index";
 import type { PaymentMethod } from "../../payments/index";
+import { PRINTED_BOOK_STATUSES } from "../../printing/index";
 import { cx } from "../../ui/index";
 import { AdminFrame } from "./admin-frame";
-import { CARD, FOCUS, mad } from "./styles";
+import { CARD, FOCUS, mad, STATUS_LABELS } from "./styles";
 
 const PERIODS: { id: DashboardPeriod; label: string }[] = [
   { id: "7d", label: "7 days" },
@@ -125,6 +126,24 @@ export function AdminDashboardPage({ numbers }: { numbers: AdminDashboard }) {
           />
         </a>
       </div>
+      <section aria-label="Printed Books by status (now)" className={CARD}>
+        <p className="text-[14px] text-muted-foreground">Printed Books by status (now)</p>
+        <ul className="mt-3 flex flex-wrap gap-x-6 gap-y-2">
+          {PRINTED_BOOK_STATUSES.map((status) => (
+            <li key={status}>
+              <a
+                href={`/admin/printed-books?status=${status}`}
+                className={cx("text-[14px] hover:underline", FOCUS)}
+              >
+                {STATUS_LABELS[status]}{" "}
+                <span className="font-display text-[22px] tabular-nums">
+                  {numbers.printedBooks[status]}
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
       <div className="grid gap-4 sm:grid-cols-3">
         {Object.entries(REVENUE_LABELS).map(([method, label]) => (
           <Figure

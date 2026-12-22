@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import type { Balance } from "../../billing/index";
 import type { ChildProfile } from "../../children/index";
 import { useMessages } from "../../i18n/client";
@@ -29,6 +29,8 @@ interface AccountPageProps {
   planActions: PlanActions;
   consents: ConsentSummary[];
   privacyActions: PrivacyActions;
+  /** The Parent's Printed Book orders, shown under the Plan. */
+  printedBooks?: ReactNode;
   /** The Account is an Admin: link to the admin panel. */
   admin?: boolean;
 }
@@ -71,6 +73,7 @@ export function AccountPage({
   planActions,
   consents,
   privacyActions,
+  printedBooks,
   admin,
 }: AccountPageProps) {
   const { auth, stories } = useMessages();
@@ -102,6 +105,11 @@ export function AccountPage({
         <Panel span="lg:col-span-5" delay={0.15}>
           <ChangeEmailForm email={email} />
         </Panel>
+        {printedBooks && (
+          <Panel span="lg:col-span-12" delay={0.2}>
+            {printedBooks}
+          </Panel>
+        )}
         <Panel span="lg:col-span-12" delay={0.2}>
           <AccountPrivacy consents={consents} actions={privacyActions} />
         </Panel>

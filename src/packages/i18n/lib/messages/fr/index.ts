@@ -10,6 +10,7 @@ import { landingEndFr } from "./landing-end";
 import { landingStoryFr } from "./landing-story";
 import { landingTrustFr } from "./landing-trust";
 import { libraryFr } from "./library";
+import { printingFr } from "./printing";
 import { renderingFr } from "./rendering";
 import { storiesFr } from "./stories";
 import { storyOptionsFr } from "./story-options";
@@ -31,4 +32,5 @@ export const fr: Messages = {
   ...transferFr,
   ...libraryFr,
   ...renderingFr,
+  ...printingFr,
 };

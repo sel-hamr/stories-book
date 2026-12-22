@@ -9,6 +9,7 @@ import type { Clock } from "../../clock/index";
 import type { Database } from "../../db/index";
 import type { Email } from "../../email/index";
 import type { Locale } from "../../i18n/index";
+import { createPrinting, type Printing } from "../../printing/index";
 import type { Storage } from "../../storage/index";
 import { type Checkouts, createCheckouts, type WebhookResult } from "./checkouts";
 import { applyPaymentEvent } from "./effects";
@@ -54,6 +55,8 @@ export type PurchaseResult =
   | { kind: "checkout"; session: CheckoutSession }
   | { kind: "already-subscribed" }
   | { kind: "unknown-pack" }
+  /** The Printed Book order is not this Account's, or no longer awaits payment. */
+  | { kind: "not-payable" }
   | { kind: "unavailable" };
 
 export interface RenewalRun {
@@ -87,6 +90,8 @@ export interface Commerce {
   readonly bank: BankDetails | null;
   /** The payment methods offered (card always; YouCan Pay and transfer when set up). */
   readonly methods: readonly PaymentMethod[];
+  /** Printed Book orders, paid through these checkouts. */
+  readonly printing: Printing;
   subscription(accountId: string): Promise<Subscription | null>;
   /**
    * Starts a checkout for Pro (current Plan Version). Paid → Pro at once, with Plan Credits. By
@@ -101,6 +106,15 @@ export interface Commerce {
   buyCreditPack(
     accountId: string,
     packId: string,
+    options: PurchaseOptions,
+  ): Promise<PurchaseResult>;
+  /**
+   * Starts the online payment of a Printed Book order: its total, or its deposit for cash on
+   * delivery. Paid (or validated) → Paid / Deposit paid, and the Parent is emailed.
+   */
+  buyPrintedBook(
+    accountId: string,
+    orderId: string,
     options: PurchaseOptions,
   ): Promise<PurchaseResult>;
   /** Voluntary cancel: Pro stays until the end of the paid period, then Free. No refund. */
@@ -129,12 +143,19 @@ export function createCommerce(deps: CommerceDependencies): Commerce {
   const billing = createBilling({ db, clock });
   const subscriptions = createSubscriptions({ db, clock });
   const emails = createPaymentEmails(deps);
+  const printingDeps = { clock, email: deps.email, appUrl: deps.appUrl };
+  const printing = createPrinting({ db, ...printingDeps });
+  const printingOn = {
+    on: (tx: Database) => createPrinting({ db: tx, ...printingDeps }),
+    app: printing,
+  };
   const checkouts = createCheckouts({
     db,
     payments,
     youcanpay,
     clock,
-    onEvent: (event, checkout, tx) => applyPaymentEvent({ event, checkout, tx, clock, emails }),
+    onEvent: (event, checkout, tx) =>
+      applyPaymentEvent({ event, checkout, tx, clock, emails, printing: printingOn }),
   });
   const transfers = createTransfers({ db, clock, storage, checkouts, emails });
 
@@ -177,6 +198,7 @@ export function createCommerce(deps: CommerceDependencies): Commerce {
     transfers,
     bank,
     methods,
+    printing,
 
     subscription: (accountId) => subscriptions.of(accountId),
 
@@ -199,6 +221,13 @@ export function createCommerce(deps: CommerceDependencies): Commerce {
       if (!pack) return { kind: "unknown-pack" };
       const item = itemText({ kind: "credit-pack", packId: pack.id, credits: pack.credits });
       return start(accountId, item, pack.priceMinor, options);
+    },
+
+    async buyPrintedBook(accountId, orderId, options) {
+      const order = await printing.of(accountId, orderId);
+      if (order?.status !== "pending-payment") return { kind: "not-payable" };
+      const item = itemText({ kind: "printed-book", orderId: order.id });
+      return start(accountId, item, order.dueOnlineMinor, options);
     },
 
     cancel: (accountId) => subscriptions.setCancelAtPeriodEnd(accountId, true),

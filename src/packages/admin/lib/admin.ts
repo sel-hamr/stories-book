@@ -9,6 +9,7 @@ import { createCatalogueAdmin } from "./catalogue-admin";
 import { dashboardNumbers } from "./dashboard";
 import { createModerationAdmin } from "./moderation-admin";
 import { sendPriceNotice } from "./price-emails";
+import { createPrintingAdmin } from "./printing-admin";
 import { servicesOn, transactional } from "./services";
 import { type Admin, type AdminDependencies, accountTarget, type Done } from "./types";
 
@@ -30,11 +31,12 @@ export function createAdmin(deps: AdminDependencies): Admin {
     auditLog: (options) => audit.list(options),
     async dashboard(period) {
       const numbers = await dashboardNumbers({ db, clock }, period);
-      const [commerceNumbers, moderation] = await Promise.all([
+      const [commerceNumbers, moderation, printedBooks] = await Promise.all([
         commerce.dashboard(numbers.since),
         createModeration({ db, clock }).queueSizes(),
+        commerce.printing.countsByStatus(),
       ]);
-      return { ...numbers, commerce: commerceNumbers, moderation };
+      return { ...numbers, commerce: commerceNumbers, moderation, printedBooks };
     },
     lookup: (text) => accounts.lookup(text),
     accountIdsByEmail: (emails) => accounts.idsByEmail(emails),
@@ -223,6 +225,7 @@ export function createAdmin(deps: AdminDependencies): Admin {
 
     ...createCatalogueAdmin(inTransaction),
     ...createModerationAdmin(deps),
+    ...createPrintingAdmin(commerce.printing, clock),
 
     pendingPayments: () => commerce.transfers.pending(),
     transferReceipt: (reference) => commerce.transfers.receipt(reference),

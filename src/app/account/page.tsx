@@ -11,6 +11,7 @@ import { getLocale } from "../../packages/i18n/server";
 import { currentAccount } from "../../packages/identity/server";
 import { transferPageUrl } from "../../packages/payments/index";
 import { getCommerce } from "../../packages/payments/server";
+import { PrintedBooksList } from "../../packages/printing-pages/index";
 import { createChildProfile, deleteChildProfile, updateChildProfile } from "./actions";
 import { buyCreditPack, buyPro, cancelSubscription, resumeSubscription } from "./billing-actions";
 import { deleteOwnAccount } from "./privacy-actions";
@@ -45,6 +46,7 @@ export default async function Page({
     packs,
     given,
     transfers,
+    printedBooks,
   ] = await Promise.all([
     billing.entitlements(account.id),
     billing.balance(account.id),
@@ -55,6 +57,7 @@ export default async function Page({
     billing.creditPacks(),
     consents.list(account.id),
     commerce.transfers.ofAccount(account.id),
+    commerce.printing.ofAccount(account.id),
   ]);
   const plan: PlanSummary = {
     planName: entitlements.plan.name,
@@ -113,6 +116,7 @@ export default async function Page({
           typeof consent.details.firstName === "string" ? consent.details.firstName : undefined,
       }))}
       privacyActions={{ deleteAccount: deleteOwnAccount }}
+      printedBooks={printedBooks.length > 0 && <PrintedBooksList orders={printedBooks} />}
       admin={account.admin}
     />
   );

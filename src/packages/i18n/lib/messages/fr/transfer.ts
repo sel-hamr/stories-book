@@ -15,6 +15,7 @@ export const transferFr: Pick<Messages, "transfer" | "paymentMethods"> = {
     purchase: "Pour",
     pro: { monthly: "Pro, un mois", yearly: "Pro, un an" },
     pack: "{credits} crédits",
+    book: "Livre imprimé {order}",
     statusLabel: "Statut",
     status: {
       "awaiting-receipt": "En attente de votre justificatif",

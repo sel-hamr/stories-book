@@ -72,6 +72,11 @@ export function DraftForm({
           <NumberField name="monthlyCredits" label="Monthly Credits" value={base.monthlyCredits} />
           <NumberField name="childProfileCap" label="Child Profiles" value={base.childProfileCap} />
           <NumberField
+            name="printedBookPriceMinor"
+            label="Printed Book (centimes)"
+            value={base.printedBookPriceMinor}
+          />
+          <NumberField
             name="printedBookDiscountPercent"
             label="Printed Book discount %"
             value={base.printedBookDiscountPercent}

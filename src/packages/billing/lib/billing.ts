@@ -91,6 +91,11 @@ export interface Billing {
   planVersion(id: number): Promise<PlanVersionPrice>;
   /** The Credit Packs on sale. */
   creditPacks(): Promise<CreditPackOffer[]>;
+  /**
+   * What a Printed Book costs this Account before delivery: its Plan Version's book price and the
+   * Plan's discount (with Overrides).
+   */
+  printedBookPrice(accountId: string): Promise<{ bookMinor: number; discountPercent: number }>;
   /** Puts the Account on another Plan Version. Credits are untouched. */
   moveToPlanVersion(accountId: string, planVersionId: number): Promise<void>;
   /**
@@ -300,6 +305,23 @@ export function createBilling({ db, clock }: BillingDependencies): Billing {
         .from(creditPack)
         .where(eq(creditPack.active, true))
         .orderBy(asc(creditPack.priceMinor)),
+
+    async printedBookPrice(accountId) {
+      const [row] = await db
+        .select({
+          bookMinor: planVersion.printedBookPriceMinor,
+          discountPercent: planVersion.printedBookDiscountPercent,
+          override: billingOverride.features,
+        })
+        .from(billingAccount)
+        .innerJoin(planVersion, eq(planVersion.id, billingAccount.planVersionId))
+        .leftJoin(billingOverride, eq(billingOverride.accountId, billingAccount.accountId))
+        .where(eq(billingAccount.accountId, accountId));
+      if (!row) throw new Error(`Account ${accountId} is not enrolled in billing`);
+      const override = (row.override ?? {}) as OverrideFeatures;
+      const discountPercent = override.printedBookDiscountPercent ?? row.discountPercent;
+      return { bookMinor: row.bookMinor, discountPercent };
+    },
 
     async moveToPlanVersion(accountId, planVersionId) {
       const moved = await db

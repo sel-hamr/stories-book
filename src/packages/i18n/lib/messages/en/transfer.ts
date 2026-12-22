@@ -13,6 +13,7 @@ export const transferEn = {
     purchase: "For",
     pro: { monthly: "Pro, one month", yearly: "Pro, one year" },
     pack: "{credits} Credits",
+    book: "Printed Book {order}",
     statusLabel: "Status",
     status: {
       "awaiting-receipt": "Waiting for your receipt",

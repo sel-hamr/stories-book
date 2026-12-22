@@ -80,6 +80,15 @@ export function StoryReaderPage({
               {messages.rendering.pdf.download}
             </a>
           )}
+          {story.status === "ready" && (
+            <a
+              href={`/stories/${story.id}/print`}
+              title={messages.printing.orderHint}
+              className={SECONDARY}
+            >
+              {messages.printing.order}
+            </a>
+          )}
           {actions}
           <a href="/stories" className={SECONDARY}>
             {text.reader.back}

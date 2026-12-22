@@ -11,5 +11,7 @@ export {
 } from "./lib/dashboard";
 export type { ModerateResult } from "./lib/moderation-admin";
 export { publicStoryTarget } from "./lib/moderation-admin";
+export type { PrintingAdmin } from "./lib/printing-admin";
+export { printedBookTarget } from "./lib/printing-admin";
 export type { AccountView, Admin, AdminDashboard, AdminDependencies } from "./lib/types";
 export { accountTarget } from "./lib/types";

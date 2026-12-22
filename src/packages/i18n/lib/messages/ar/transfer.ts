@@ -15,6 +15,7 @@ export const transferAr: Pick<Messages, "transfer" | "paymentMethods"> = {
     purchase: "مقابل",
     pro: { monthly: "Pro، شهر واحد", yearly: "Pro، سنة واحدة" },
     pack: "{credits} رصيدًا",
+    book: "كتاب مطبوع {order}",
     statusLabel: "الحالة",
     status: {
       "awaiting-receipt": "في انتظار إيصالك",

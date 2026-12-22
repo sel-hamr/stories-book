@@ -13,9 +13,9 @@ export interface PaymentActions {
 function purchaseOf(transfer: Transfer): string {
   const { purchase } = transfer;
   if (!purchase) return "Unknown item";
-  return purchase.kind === "subscription"
-    ? `Pro, ${purchase.period}`
-    : `Credit Pack (${purchase.credits} Credits)`;
+  if (purchase.kind === "subscription") return `Pro, ${purchase.period}`;
+  if (purchase.kind === "credit-pack") return `Credit Pack (${purchase.credits} Credits)`;
+  return `Printed Book ${purchase.orderId}`;
 }
 
 /** The Pending payments queue: bank transfer receipts to validate or reject, oldest first. */

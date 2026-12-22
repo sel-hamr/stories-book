@@ -7,6 +7,7 @@ import {
 } from "../../billing/index";
 import type { Clock } from "../../clock/index";
 import { contactOf } from "../../identity/contact";
+import type { Printing } from "../../printing/index";
 import type { Checkout, Transaction } from "./checkouts";
 import type { PaymentEmails } from "./emails";
 import { parseItem } from "./items";
@@ -18,6 +19,8 @@ interface EffectInput {
   tx: Transaction;
   clock: Clock;
   emails: PaymentEmails;
+  /** Printed Book orders, in the transaction (to mark one paid) and outside it (to email). */
+  printing: { on(tx: Transaction): Printing; app: Printing };
 }
 
 /**
@@ -31,6 +34,7 @@ export async function applyPaymentEvent({
   tx,
   clock,
   emails,
+  printing,
 }: EffectInput): Promise<(() => Promise<void>) | undefined> {
   // A deleted Account keeps its accounting records, and nothing is granted to it.
   if (!(await contactOf(tx, checkout.accountId))) return undefined;
@@ -66,6 +70,14 @@ export async function applyPaymentEvent({
         checkout.accountId,
         item.credits,
         `credit-pack:${checkout.reference}`,
+      );
+    } else if (item?.kind === "printed-book") {
+      if (await printing.on(tx).markPaid(item.orderId, checkout.reference)) {
+        return () => printing.app.emailStatus(item.orderId);
+      }
+      // Cancelled meanwhile, or already paid by another checkout: nothing to print for it.
+      console.error(
+        `[payments] ${checkout.reference} paid Printed Book ${item.orderId}, not awaiting payment: refund it`,
       );
     }
     return undefined;

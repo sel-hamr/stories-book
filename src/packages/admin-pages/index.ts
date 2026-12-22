@@ -12,4 +12,5 @@ export { AdminGenerationsPage } from "./lib/generations-page";
 export { AdminPaymentsPage, type PaymentActions } from "./lib/payments-page";
 export type { PlanActions } from "./lib/plan-forms";
 export { AdminPlansPage } from "./lib/plans-page";
+export { AdminPrintedBooksPage, type PrintedBookActions } from "./lib/printed-books-page";
 export { AdminPublicStoriesPage, type PublicStoryActions } from "./lib/public-stories-page";

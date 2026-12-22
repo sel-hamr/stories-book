@@ -31,6 +31,8 @@ export interface PlanVersionView {
   childProfileCap: number;
   storyLengths: StoryLength[];
   printedBookDiscountPercent: number;
+  /** A Printed Book's price before the discount and delivery. */
+  printedBookPriceMinor: number;
 }
 
 /** What an Admin edits in a draft. Anything left out keeps the draft's (or latest version's) value. */
@@ -120,6 +122,7 @@ const viewOf = (row: VersionRow): PlanVersionView => ({
   childProfileCap: row.childProfileCap,
   storyLengths: row.storyLengths as StoryLength[],
   printedBookDiscountPercent: row.printedBookDiscountPercent,
+  printedBookPriceMinor: row.printedBookPriceMinor,
 });
 
 const COUNTS = [
@@ -128,6 +131,7 @@ const COUNTS = [
   "welcomeCredits",
   "monthlyCredits",
   "childProfileCap",
+  "printedBookPriceMinor",
 ] as const;
 
 /** The first field that can't be saved, or null. */

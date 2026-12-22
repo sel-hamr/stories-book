@@ -1,3 +1,4 @@
+import type { PrintedBookStatus } from "../../printing/index";
 import { cx } from "../../ui/index";
 
 export const FOCUS =
@@ -36,3 +37,14 @@ const dateTime = new Intl.DateTimeFormat("en-GB", {
 });
 export const when = (date: Date | null) => (date ? dateTime.format(date) : "—");
 export const mad = (minor: number) => `${(minor / 100).toFixed(2)} MAD`;
+
+/** Printed Book statuses as the admin panel names them. */
+export const STATUS_LABELS: Record<PrintedBookStatus, string> = {
+  "pending-payment": "Pending payment",
+  paid: "Paid",
+  "deposit-paid": "Deposit paid (COD)",
+  printing: "Printing",
+  shipped: "Shipped",
+  delivered: "Delivered",
+  cancelled: "Cancelled",
+};

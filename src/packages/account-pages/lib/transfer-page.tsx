@@ -60,7 +60,9 @@ export function TransferPage({
   const purchase =
     transfer.purchase.kind === "pro"
       ? text.pro[transfer.purchase.period]
-      : format(text.pack, { credits: transfer.purchase.credits });
+      : transfer.purchase.kind === "pack"
+        ? format(text.pack, { credits: transfer.purchase.credits })
+        : format(text.book, { order: transfer.purchase.orderId });
   const open = transfer.status === "awaiting-receipt" || transfer.status === "in-review";
   return (
     <AccountFrame admin={admin} title={text.title} lead={text.lead}>

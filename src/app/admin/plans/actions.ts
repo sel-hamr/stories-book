@@ -26,6 +26,7 @@ function draftOf(formData: FormData): PlanDraft {
     monthlyCredits: number("monthlyCredits"),
     childProfileCap: number("childProfileCap"),
     printedBookDiscountPercent: number("printedBookDiscountPercent"),
+    printedBookPriceMinor: number("printedBookPriceMinor"),
     hd: formData.get("hd") === "on",
     narration: formData.get("narration") === "on",
     cleanPdf: formData.get("cleanPdf") === "on",
