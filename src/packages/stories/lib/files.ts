@@ -46,9 +46,12 @@ export type PdfVariant = "clean" | "watermarked";
 export const derivedKeys = {
   audio: (storyId: string, number: number) => `stories/${storyId}/audio/${number}`,
   pdf: (storyId: string, variant: PdfVariant) => `stories/${storyId}/pdf/${variant}`,
-  /** Every derived file a Story of this many pages may have. */
+  /** Every derived file a Story of this many pages may have, each page's audio type included. */
   all: (storyId: string, pageCount: number) => [
-    ...Array.from({ length: pageCount }, (_, index) => derivedKeys.audio(storyId, index + 1)),
+    ...Array.from({ length: pageCount }, (_, index) => {
+      const audio = derivedKeys.audio(storyId, index + 1);
+      return [audio, `${audio}.type`];
+    }).flat(),
     derivedKeys.pdf(storyId, "clean"),
     derivedKeys.pdf(storyId, "watermarked"),
   ],

@@ -1,3 +1,5 @@
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import { describe, expect, it } from "vitest";
 import { createChromePdf, findChrome, isPdf } from "../index";
 
@@ -29,11 +31,25 @@ describe.skipIf(!chrome)("Chrome PDF adapter", () => {
     expect(text).toContain("IBMPlexSansArabic");
   }, 60_000);
 
-  it("never loads anything from the network", async () => {
-    const pdf = createChromePdf({ executablePath: chrome ?? "" });
-    const html = `<!doctype html><html><head></head><body>
-      <img src="https://example.com/tracker.png"><p>Offline</p></body></html>`;
-    expect(isPdf(await pdf.render({ html }))).toBe(true);
+  it("never loads anything from the network, and never runs the document's scripts", async () => {
+    const requests: string[] = [];
+    const server = createServer((request, response) => {
+      requests.push(request.url ?? "");
+      response.end("x");
+    });
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const { port } = server.address() as AddressInfo;
+    try {
+      const pdf = createChromePdf({ executablePath: chrome ?? "" });
+      const html = `<!doctype html><html><head></head><body>
+        <img src="http://127.0.0.1:${port}/tracker.png">
+        <script>new Image().src = "http://127.0.0.1:${port}/script";</script>
+        <p>Offline</p></body></html>`;
+      expect(isPdf(await pdf.render({ html }))).toBe(true);
+      expect(requests).toEqual([]);
+    } finally {
+      server.close();
+    }
   }, 60_000);
 });
 

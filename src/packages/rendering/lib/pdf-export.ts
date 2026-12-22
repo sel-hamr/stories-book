@@ -4,7 +4,7 @@
 import type { Billing } from "../../billing/index";
 import type { PdfRenderer } from "../../pdf/index";
 import type { Storage } from "../../storage/index";
-import { derivedKeys, imageTypeOf, type Stories } from "../../stories/index";
+import { derivedKeys, type PdfVariant, type Stories, toDataUrl } from "../../stories/index";
 import { pdfDocument } from "./pdf-document";
 import type { PdfResult } from "./types";
 
@@ -20,11 +20,6 @@ export function pdfFileName(title: string): string {
   return `${slug || "story"}.pdf`;
 }
 
-function dataUrl(bytes: Uint8Array): string {
-  const type = imageTypeOf(bytes) ?? "application/octet-stream";
-  return `data:${type};base64,${Buffer.from(bytes).toString("base64")}`;
-}
-
 export function createPdfExport(deps: {
   billing: Billing;
   storage: Storage;
@@ -32,12 +27,17 @@ export function createPdfExport(deps: {
   stories: Stories;
 }) {
   const { billing, storage, pdf, stories } = deps;
-  return async function exportPdf(accountId: string, storyId: string): Promise<PdfResult> {
+
+  /** Clean when the Plan (with its Overrides) has the clean PDF feature, watermarked otherwise. */
+  async function variantFor(accountId: string): Promise<PdfVariant> {
+    return (await billing.entitlements(accountId)).cleanPdf ? "clean" : "watermarked";
+  }
+
+  async function exportPdf(accountId: string, storyId: string): Promise<PdfResult> {
     const story = await stories.get(accountId, storyId);
     if (!story) return { kind: "not-found" };
     if (story.status !== "ready") return { kind: "not-ready" };
-    const { cleanPdf } = await billing.entitlements(accountId);
-    const variant = cleanPdf ? "clean" : "watermarked";
+    const variant = await variantFor(accountId);
     const title = story.title ?? "";
     const fileName = pdfFileName(title);
     const key = derivedKeys.pdf(story.id, variant);
@@ -46,7 +46,8 @@ export function createPdfExport(deps: {
     const pages = await Promise.all(
       story.pages.map(async (page) => {
         const image = await stories.pageImage(accountId, story.id, page.number);
-        return { number: page.number, text: page.text, image: image ? dataUrl(image.bytes) : null };
+        const dataUrl = image ? toDataUrl(image.bytes) : null;
+        return { number: page.number, text: page.text, image: dataUrl };
       }),
     );
     const bytes = await pdf.render({
@@ -59,7 +60,10 @@ export function createPdfExport(deps: {
         watermarked: variant === "watermarked",
       }),
     });
-    await storage.put(key, bytes);
+    // Deleted while it printed: its files are gone, so this one is not kept either.
+    if (await stories.get(accountId, storyId)) await storage.put(key, bytes);
     return { kind: "pdf", pdf: { fileName, variant, bytes } };
-  };
+  }
+
+  return { exportPdf, variantFor };
 }

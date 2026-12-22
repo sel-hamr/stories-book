@@ -5,12 +5,14 @@ import type { Rendering, RenderingDependencies } from "./types";
 /** Rendering reads Stories through their own interface (ownership, pages, illustrations). */
 export function createRendering(deps: RenderingDependencies): Rendering {
   const narration = createNarration(deps);
+  const pdf = createPdfExport(deps);
   return {
-    pdf: createPdfExport(deps),
+    pdf: pdf.exportPdf,
+    pdfVariant: pdf.variantFor,
     narration: narration.narration,
     addNarration: narration.add,
     narrate: narration.narrate,
-    unfinished: narration.unfinished,
+    unfinishedNarrations: narration.unfinished,
     pageAudio: narration.pageAudio,
   };
 }

@@ -7,7 +7,7 @@ import { useMessages } from "../../i18n/client";
 import { directionOf, format } from "../../i18n/index";
 import type { StoryView } from "../../stories/index";
 import { ContinueDrawer, type ContinueFormProps } from "./continue-drawer";
-import { NarrationPanel, type NarrationProps, PageAudio } from "./narration-panel";
+import { NarrationPanel, type NarrationProps, PageNarration } from "./narration-panel";
 import { SECONDARY } from "./styles";
 
 /** Why a delete did nothing. */
@@ -134,7 +134,7 @@ export function StoryReaderPage({
                 {page.text}
               </p>
               {narration && page.number <= narration.view.pagesDone && (
-                <PageAudio storyId={story.id} page={page.number} />
+                <PageNarration storyId={story.id} page={page.number} />
               )}
             </div>
           </li>

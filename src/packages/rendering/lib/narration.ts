@@ -45,18 +45,34 @@ export function createNarration(deps: RenderingDependencies) {
       eq(storyNarration.leaseToken, row.leaseToken ?? ""),
     );
 
-  /** Records one page's progress (and cost) if this runner still holds the lease. */
-  async function progress(row: NarrationRow, pagesDone: number, costUsd: number) {
-    const done = await db
+  /**
+   * Extends the lease, and counts a page read (with its cost) when given; LeaseLost when another
+   * runner took over or the Story is gone.
+   */
+  async function renew(
+    row: NarrationRow,
+    read?: { pagesDone: number; costUsd: number },
+  ): Promise<void> {
+    const progress = read && {
+      pagesDone: read.pagesDone,
+      costUsd: sql`${storyNarration.costUsd} + ${read.costUsd}`,
+    };
+    const renewed = await db
       .update(storyNarration)
-      .set({
-        pagesDone,
-        costUsd: sql`${storyNarration.costUsd} + ${costUsd}`,
-        leaseUntil: leaseEnd(),
-      })
+      .set({ ...progress, leaseUntil: leaseEnd() })
       .where(held(row))
       .returning({ storyId: storyNarration.storyId });
-    if (done.length === 0) throw new LeaseLost();
+    if (renewed.length === 0) throw new LeaseLost();
+  }
+
+  /** The type of each stored page, next to its audio, since MP3 and WAV (dev) both occur. */
+  const typeKey = (storyId: string, page: number) => `${derivedKeys.audio(storyId, page)}.type`;
+
+  async function deleteAudio(storyId: string, pages: number): Promise<void> {
+    for (let page = 1; page <= pages; page += 1) {
+      await storage.delete(derivedKeys.audio(storyId, page));
+      await storage.delete(typeKey(storyId, page));
+    }
   }
 
   async function settle(row: NarrationRow, outcome: Partial<NarrationRow>): Promise<boolean> {
@@ -68,22 +84,49 @@ export function createNarration(deps: RenderingDependencies) {
     return settled.length > 0;
   }
 
+  /** Reads one page aloud, each try under a renewed lease; the file is stored, then counted. */
   async function readPage(row: NarrationRow, story: StoryView, index: number) {
     const page = story.pages[index];
     if (!page) throw new Error(`Page ${index + 1} is missing`);
     let lastError: unknown;
     for (let tries = 0; tries < NARRATION_ATTEMPTS; tries += 1) {
+      await renew(row);
+      let spoken: Awaited<ReturnType<typeof speech.speak>>;
       try {
-        const spoken = await speech.speak({ text: page.text, language: story.language });
-        await storage.put(derivedKeys.audio(story.id, page.number), spoken.audio);
-        await progress(row, index + 1, spoken.costUsd);
-        return;
+        spoken = await speech.speak({ text: page.text, language: story.language });
       } catch (error) {
-        if (error instanceof LeaseLost) throw error;
         lastError = error;
+        continue;
       }
+      await storage.put(derivedKeys.audio(story.id, page.number), spoken.audio);
+      await storage.put(typeKey(story.id, page.number), new TextEncoder().encode(spoken.type));
+      try {
+        await renew(row, { pagesDone: index + 1, costUsd: spoken.costUsd });
+      } catch (error) {
+        // The Story was deleted meanwhile: its files are already gone, so this one must go too.
+        if (!(await rowOf(story.id))) await deleteAudio(story.id, page.number);
+        throw error;
+      }
+      return;
     }
     throw lastError;
+  }
+
+  /**
+   * Refunded, so nothing of it stays: its pages are deleted while this runner still holds the
+   * lease (a retry can't start before), then it settles as failed and the Credits go back.
+   */
+  async function fail(row: NarrationRow, error: unknown): Promise<void> {
+    const [current] = await db
+      .select({ pagesDone: storyNarration.pagesDone })
+      .from(storyNarration)
+      .where(held(row));
+    if (!current) return;
+    await deleteAudio(row.storyId, current.pagesDone);
+    const failure = error instanceof Error ? error.message : String(error);
+    if (await settle(row, { status: "failed", failure, pagesDone: 0 })) {
+      await billing.refund(row.spendId, `narration:${row.storyId}:failed`);
+    }
   }
 
   async function view(accountId: string, story: StoryView): Promise<NarrationView> {
@@ -98,7 +141,8 @@ export function createNarration(deps: RenderingDependencies) {
       status: row?.status ?? null,
       pagesDone: row?.pagesDone ?? 0,
       pageCount: story.pages.length,
-      credits: row && row.status !== "failed" ? row.credits : cost,
+      credits: row?.credits ?? cost,
+      price: cost,
       allowed,
       canAdd: allowed && open && story.status === "ready" && balance.total >= cost,
       balance,
@@ -164,19 +208,7 @@ export function createNarration(deps: RenderingDependencies) {
       } catch (error) {
         if (error instanceof LeaseLost) return;
         console.error(`[narration] Story ${storyId} failed`, error);
-        const failure = error instanceof Error ? error.message : String(error);
-        if (await settle(row, { status: "failed", failure })) {
-          await billing.refund(row.spendId, `narration:${storyId}:failed`);
-          // Refunded, so nothing of it stays: a retry records every page again.
-          const pages = (await rowOf(storyId))?.pagesDone ?? 0;
-          for (let page = 1; page <= pages; page += 1) {
-            await storage.delete(derivedKeys.audio(storyId, page));
-          }
-          await db
-            .update(storyNarration)
-            .set({ pagesDone: 0 })
-            .where(eq(storyNarration.storyId, storyId));
-        }
+        await fail(row, error);
         return;
       }
       await settle(row, { status: "ready" });
@@ -196,10 +228,12 @@ export function createNarration(deps: RenderingDependencies) {
       if (!row || row.accountId !== accountId || row.status === "failed") return null;
       // Pages play as soon as they are recorded, before the rest is done.
       if (page < 1 || page > row.pagesDone) return null;
-      const bytes = await storage.get(derivedKeys.audio(storyId, page));
+      const [bytes, type] = await Promise.all([
+        storage.get(derivedKeys.audio(storyId, page)),
+        storage.get(typeKey(storyId, page)),
+      ]);
       if (!bytes) return null;
-      const wav = Buffer.from(bytes.slice(0, 4)).toString("ascii") === "RIFF";
-      return { type: wav ? "audio/wav" : "audio/mpeg", bytes };
+      return { type: type ? new TextDecoder().decode(type) : "audio/mpeg", bytes };
     },
   };
 }

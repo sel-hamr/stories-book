@@ -39,8 +39,10 @@ export interface NarrationView {
   /** Pages read aloud so far. */
   pagesDone: number;
   pageCount: number;
-  /** Credits it cost, or would cost now. */
+  /** Credits it cost (refunded when it failed), or the price when there is none yet. */
   credits: number;
+  /** What adding it (or trying again) costs now: the admin-set narration price. */
+  price: number;
   /** Whether the Plan includes narration. */
   allowed: boolean;
   /** Whether the Parent may start it now: allowed, Story ready, none yet or failed, and enough Credits. */
@@ -68,6 +70,8 @@ export interface Rendering {
    * Printed once per variant, then served from storage.
    */
   pdf(accountId: string, storyId: string): Promise<PdfResult>;
+  /** Which PDF this Parent's Plan gives now, to say so before downloading. */
+  pdfVariant(accountId: string): Promise<PdfVariant>;
   /** Narration state for the reader. Null when the Story is not the Account's. */
   narration(accountId: string, storyId: string): Promise<NarrationView | null>;
   /** Debits the narration's Credits and queues it. A failed narration can be tried again. */
@@ -78,7 +82,7 @@ export interface Rendering {
    */
   narrate(storyId: string): Promise<void>;
   /** Ids of Stories whose narration waits or is stuck, oldest first (for the sweep). */
-  unfinished(): Promise<string[]>;
+  unfinishedNarrations(): Promise<string[]>;
   /** One page's narration, only for its own Parent. */
   pageAudio(accountId: string, storyId: string, page: number): Promise<PageAudio | null>;
 }

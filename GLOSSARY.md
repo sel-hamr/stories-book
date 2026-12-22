@@ -60,6 +60,10 @@ _Avoid_: Mood, genre
 A ready-made premise a **Parent** picks to start a **Story** instead of writing their own prompt.
 _Avoid_: Template, category
 
+**Narration**:
+A **Story** read aloud page by page by a synthetic voice, added by a Pro **Parent** to a finished Story for its admin-set **Credits** and played in the reader.
+_Avoid_: Audiobook, voice-over, TTS (in UI)
+
 **Public Story**:
 A **Series** (or a lone **Story**) its owner has published for anyone to read, Avatars visible and each child shown by real name or **Pseudonym**.
 _Avoid_: Shared story, community story

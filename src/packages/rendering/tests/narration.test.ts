@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createPlans } from "../../billing/index";
 import { FAKE_AUDIO } from "../../speech/testing";
 import { NARRATION_ATTEMPTS } from "../index";
 import { createRenderingWorld, PRO, type RenderingWorld } from "./world";
@@ -120,7 +121,7 @@ describe("rendering: narration on Pro", () => {
     await world.rendering.narrate(storyId);
     expect(world.speech.calls).toHaveLength(3);
     world.clock.advance({ minutes: 11 });
-    expect(await world.rendering.unfinished()).toEqual([storyId]);
+    expect(await world.rendering.unfinishedNarrations()).toEqual([storyId]);
     await world.rendering.narrate(storyId);
 
     expect(world.speech.calls.map((call) => call.text.slice(-3))).toEqual([
@@ -134,7 +135,7 @@ describe("rendering: narration on Pro", () => {
       "(7)",
       "(8)",
     ]);
-    expect(await world.rendering.unfinished()).toEqual([]);
+    expect(await world.rendering.unfinishedNarrations()).toEqual([]);
     expect(await world.rendering.narration(parent.id, storyId)).toMatchObject({
       status: "ready",
       pagesDone: 8,
@@ -152,6 +153,40 @@ describe("rendering: narration on Pro", () => {
     await world.stories.remove(parent.id, storyId);
 
     expect(world.storage.keys().filter((key) => key.includes(storyId))).toEqual([]);
-    expect(await world.rendering.unfinished()).toEqual([]);
+    expect(await world.rendering.unfinishedNarrations()).toEqual([]);
+  });
+
+  it("deleting the Story while it is being narrated leaves no audio behind", async () => {
+    await world.rendering.addNarration(parent.id, storyId);
+    world.speech.beforeCall = async (request) => {
+      // The Parent deletes the Story while page 2 is being read.
+      if (request.text.endsWith("(2)")) await world.stories.remove(parent.id, storyId);
+    };
+
+    await world.rendering.narrate(storyId);
+
+    expect(world.storage.keys().filter((key) => key.includes(storyId))).toEqual([]);
+  });
+
+  it("a failed narration shows the Credits it refunded, and a retry costs the price now", async () => {
+    await world.rendering.addNarration(parent.id, storyId);
+    for (let call = 1; call <= NARRATION_ATTEMPTS; call += 1) world.speech.failAt(call);
+    await world.rendering.narrate(storyId);
+    await createPlans({ db: world.database.db, clock: world.clock }).setCreditCost("narration", 2);
+
+    expect(await world.rendering.narration(parent.id, storyId)).toMatchObject({
+      status: "failed",
+      credits: 1,
+      price: 2,
+    });
+    expect(await world.rendering.addNarration(parent.id, storyId)).toMatchObject({
+      kind: "queued",
+    });
+  });
+
+  it("says which PDF the Plan gives", async () => {
+    expect(await world.rendering.pdfVariant(parent.id)).toBe("clean");
+    const free = await world.parent();
+    expect(await world.rendering.pdfVariant(free.id)).toBe("watermarked");
   });
 });

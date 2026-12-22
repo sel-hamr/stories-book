@@ -38,7 +38,7 @@ export async function runNarration(storyId: string): Promise<void> {
 
 /** Resumes every queued or interrupted narration, one after the other. */
 export async function runUnfinishedNarrations(): Promise<number> {
-  const ids = await getRendering().unfinished();
+  const ids = await getRendering().unfinishedNarrations();
   for (const id of ids) await runNarration(id);
   return ids.length;
 }

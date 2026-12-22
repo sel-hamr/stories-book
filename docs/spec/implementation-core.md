@@ -51,7 +51,7 @@ Each module exposes a small entry point. Web routes and server actions are thin 
   - **Illustration Style** and **Tone** from admin-managed lists,
   - **Language** FR/EN/AR, defaulting to the UI language,
   - one **photo per starring child**, uploaded for this Story.
-- Before confirming, the Parent sees the **Credit cost** (by length, plus narration if chosen) and must hold enough Credits.
+- Before confirming, the Parent sees the **Credit cost** (by length) and must hold enough Credits. Narration is added later, from the reader ([ADR 0006](../adr/0006-pdf-and-narration.md)).
 - On confirm: Credits are debited, the transfer-abroad consent is recorded, and a generation job is queued.
 
 ## Generation
@@ -60,7 +60,7 @@ Each module exposes a small entry point. Web routes and server actions are thin 
   1. derives one **Avatar** per photo with the image model, then **deletes the photo** immediately,
   2. generates the text and pagination with the text model under the **generation system prompt** (child-appropriate content, Tone, reading level, Language, Secondary Characters),
   3. generates one illustration per page, passing the Avatars as references and the Illustration Style, HD if the Plan allows it,
-  4. optionally generates narration (Pro).
+  4. narration is not part of generation: a Pro Parent adds it to a finished Story from the reader, as its own background job ([ADR 0006](../adr/0006-pdf-and-narration.md)).
 - **Story text is never drawn in illustrations.** It goes in the page layout.
 - Pages are stored and shown as they finish. The Story's status moves `queued → generating → ready` or `failed`.
 - The Parent is notified (email and in-app) when the Story is ready.

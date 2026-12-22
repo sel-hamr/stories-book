@@ -41,7 +41,7 @@ export function NarrationPanel({ storyId, view, add }: NarrationProps) {
   }, [recording, router]);
 
   const start = () => {
-    if (!window.confirm(format(text.confirm, { cost: view.credits }))) return;
+    if (!window.confirm(format(text.confirm, { cost: view.price }))) return;
     startTransition(async () => {
       const result = await add();
       setRefusal(result.kind === "queued" ? null : result.kind);
@@ -66,7 +66,7 @@ export function NarrationPanel({ storyId, view, add }: NarrationProps) {
           {view.status === "failed" && format(text.status.failed, { credits: view.credits })}
         </p>
         {view.allowed && view.canAdd === false && view.status !== "ready" && !recording && (
-          <p className="text-[13px] text-coral">{format(text.notEnough, { cost: view.credits })}</p>
+          <p className="text-[13px] text-coral">{format(text.notEnough, { cost: view.price })}</p>
         )}
       </div>
       <div className="flex shrink-0 gap-2">
@@ -84,7 +84,7 @@ export function NarrationPanel({ storyId, view, add }: NarrationProps) {
             aria-busy={pending}
             className={cx(PRIMARY, "h-10 px-5 text-sm")}
           >
-            {format(view.status === "failed" ? text.retry : text.add, { cost: view.credits })}
+            {format(view.status === "failed" ? text.retry : text.add, { cost: view.price })}
           </button>
         )}
       </div>
@@ -135,7 +135,7 @@ function PlayAll({ storyId, pageCount }: { storyId: string; pageCount: number })
 }
 
 /** One page's narration, under its text, once recorded. */
-export function PageAudio({ storyId, page }: { storyId: string; page: number }) {
+export function PageNarration({ storyId, page }: { storyId: string; page: number }) {
   const text = useMessages().rendering.narration;
   return (
     // biome-ignore lint/a11y/useMediaCaption: the page's text is printed right above it

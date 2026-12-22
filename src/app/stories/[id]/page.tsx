@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
-import { getBilling } from "../../../packages/billing/server";
 import { getMessages } from "../../../packages/i18n/index";
 import { getLocale } from "../../../packages/i18n/server";
 import { currentAccount } from "../../../packages/identity/server";
@@ -30,17 +29,18 @@ export default async function Page({ params }: Params) {
   if (!story) notFound();
   const choices = story.continuable ? await service.choices(account.id) : null;
   const library = getLibrary();
-  const [publishForm, attribution, narration, entitlements] = await Promise.all([
+  const rendering = getRendering();
+  const [publishForm, attribution, narration, pdfVariant] = await Promise.all([
     library.publishForm(account.id, story.seriesId),
     library.attribution(story.seriesId),
-    story.status === "ready" ? getRendering().narration(account.id, story.id) : null,
-    getBilling().entitlements(account.id),
+    story.status === "ready" ? rendering.narration(account.id, story.id) : null,
+    rendering.pdfVariant(account.id),
   ]);
   return (
     <StoryReaderPage
       story={story}
       remove={deleteStory.bind(null, story.id)}
-      watermarkedPdf={!entitlements.cleanPdf}
+      watermarkedPdf={pdfVariant === "watermarked"}
       narration={
         narration ? { view: narration, add: addNarration.bind(null, story.id) } : undefined
       }

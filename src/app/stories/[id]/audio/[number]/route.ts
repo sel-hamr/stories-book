@@ -10,8 +10,9 @@ function rangeOf(header: string | null, size: number): { start: number; end: num
   return start <= end ? { start, end } : null;
 }
 
-// A page's narration, only for the Story's own Parent. Private: never cached by shared caches.
-// Answers byte ranges, which Safari needs to play audio.
+// A page's narration, only for the Story's own Parent. Private, and revalidated each time: a
+// failed narration tried again records new audio at the same address. Answers byte ranges, which
+// Safari needs to play audio; a range past the end gets 416.
 export async function GET(
   request: Request,
   { params }: { params: Promise<{ id: string; number: string }> },
@@ -27,9 +28,13 @@ export async function GET(
   const headers = {
     "Content-Type": audio.type,
     "Accept-Ranges": "bytes",
-    "Cache-Control": "private, max-age=86400",
+    "Cache-Control": "private, no-cache",
   };
-  const range = rangeOf(request.headers.get("range"), size);
+  const asked = request.headers.get("range");
+  const range = rangeOf(asked, size);
+  if (asked && !range && /^bytes=\d+-\d*$/.test(asked)) {
+    return new Response(null, { status: 416, headers: { "Content-Range": `bytes */${size}` } });
+  }
   if (!range) {
     return new Response(new Blob([new Uint8Array(audio.bytes)]), {
       headers: { ...headers, "Content-Length": String(size) },
