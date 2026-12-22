@@ -74,6 +74,7 @@ describe("stories: every creation option reaches generation", () => {
     const story = await world.stories.get(world.accountId, storyId);
     expect(story).toMatchObject({ readingLevel: "3-5", pageCount: 16, starring: ["Adam", "Lina"] });
     expect(textOf(world.ai.calls)).toContain("Pages: exactly 16");
+    expect(textOf(world.ai.calls)).toContain("ages 3 to 5");
   });
 
   it("passes Style, Tone and Language through", async () => {
