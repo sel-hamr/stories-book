@@ -3,12 +3,16 @@ import { redirect } from "next/navigation";
 import { AccountPage, type PlanSummary } from "../../packages/account-pages/index";
 import { getBilling } from "../../packages/billing/server";
 import { getChildren } from "../../packages/children/server";
+import { systemClock } from "../../packages/clock/index";
+import { createConsents } from "../../packages/consents/index";
+import { getDatabase } from "../../packages/db/index";
 import { getMessages } from "../../packages/i18n/index";
 import { getLocale } from "../../packages/i18n/server";
 import { currentAccount } from "../../packages/identity/server";
 import { getCommerce } from "../../packages/payments/server";
 import { createChildProfile, deleteChildProfile, updateChildProfile } from "./actions";
 import { buyCreditPack, buyPro, cancelSubscription, resumeSubscription } from "./billing-actions";
+import { deleteOwnAccount } from "./privacy-actions";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { auth } = getMessages(await getLocale());
@@ -27,7 +31,8 @@ export default async function Page({
     redirect(error ? `/sign-in?error=${encodeURIComponent(error)}` : "/sign-in");
   }
   const billing = getBilling();
-  const [entitlements, balance, shortStoryCost, childProfiles, subscription, pro, packs] =
+  const consents = createConsents({ db: getDatabase(), clock: systemClock });
+  const [entitlements, balance, shortStoryCost, childProfiles, subscription, pro, packs, given] =
     await Promise.all([
       billing.entitlements(account.id),
       billing.balance(account.id),
@@ -36,6 +41,7 @@ export default async function Page({
       getCommerce().subscription(account.id),
       billing.publishedVersion("pro"),
       billing.creditPacks(),
+      consents.list(account.id),
     ]);
   const plan: PlanSummary = {
     planName: entitlements.plan.name,
@@ -75,6 +81,17 @@ export default async function Page({
         cancel: cancelSubscription,
         resume: resumeSubscription,
       }}
+      consents={given.map((consent) => ({
+        id: consent.id,
+        type: consent.type,
+        createdAt: consent.createdAt,
+        provider:
+          typeof consent.details.provider === "string" ? consent.details.provider : undefined,
+        firstName:
+          typeof consent.details.firstName === "string" ? consent.details.firstName : undefined,
+      }))}
+      privacyActions={{ deleteAccount: deleteOwnAccount }}
+      admin={account.admin}
     />
   );
 }

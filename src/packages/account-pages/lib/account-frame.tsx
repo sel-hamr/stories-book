@@ -11,14 +11,16 @@ interface AccountFrameProps {
   lead: ReactNode;
   /** Shown at the end of the title row, e.g. New Story. */
   aside?: ReactNode;
+  /** Show the Admin link in the header. */
+  admin?: boolean;
   children: ReactNode;
 }
 
 /** The frame of signed-in pages: same header as the Account pages, content across the full width. */
-export function AccountFrame({ title, lead, aside, children }: AccountFrameProps) {
+export function AccountFrame({ title, lead, aside, admin, children }: AccountFrameProps) {
   return (
     <div className="flex min-h-svh flex-col pb-16">
-      <AccountNav />
+      <AccountNav admin={admin} />
       <main id="main-content" className={`${CONTAINER} flex-1 pt-[124px] lg:pt-[148px]`}>
         <Reveal y={20} blur={8} amount={0}>
           <div className="flex flex-wrap items-end justify-between gap-6">

@@ -1,6 +1,9 @@
+import { eq } from "drizzle-orm";
 import { headers } from "next/headers";
 import { getDatabase } from "../../db/index";
+import { authUser } from "../../db/schema";
 import { emailFromEnv } from "../../email/index";
+import { type AdminAccess, adminAccess } from "./admin-access";
 import { createIdentity, type GoogleCredentials, type Identity } from "./identity";
 
 let appIdentity: Identity | undefined;
@@ -38,6 +41,8 @@ export interface SignedInAccount {
   id: string;
   name: string;
   email: string;
+  /** An Admin (whether or not this session passed 2FA). */
+  admin: boolean;
 }
 
 /** The Account signed in on the current request, or null. */
@@ -45,7 +50,21 @@ export async function currentAccount(): Promise<SignedInAccount | null> {
   // Read the request first: it marks the page as dynamic, so the build never builds the identity.
   const requestHeaders = await headers();
   const session = await getIdentity().api.getSession({ headers: requestHeaders });
-  return session
-    ? { id: session.user.id, name: session.user.name, email: session.user.email }
-    : null;
+  if (!session) return null;
+  const [row] = await getDatabase()
+    .select({ admin: authUser.admin })
+    .from(authUser)
+    .where(eq(authUser.id, session.user.id));
+  return {
+    id: session.user.id,
+    name: session.user.name,
+    email: session.user.email,
+    admin: row?.admin === true,
+  };
+}
+
+/** Whether the current request may use the admin panel, or what stands in the way. */
+export async function currentAdminAccess(): Promise<AdminAccess> {
+  const requestHeaders = await headers();
+  return adminAccess(getDatabase(), getIdentity(), requestHeaders);
 }

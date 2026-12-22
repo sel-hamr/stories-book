@@ -1,6 +1,7 @@
 # Free cron with no server of our own: GitHub calls the app's two sweeps every hour.
 # - /api/generation: resumes Stories whose generation stopped.
 # - /api/payments/renewals: monthly Plan Credits, card renewals and retries, downgrades.
+# - /api/admin/due: Plan Version migrations whose 30-day price notice has run out.
 # Needs two repository secrets (Settings > Secrets and variables > Actions):
 #   APP_URL      public origin of the deployed app, e.g. https://storiesbook.ma
 #   CRON_SECRET  the same value as the app's CRON_SECRET env var
@@ -33,3 +34,7 @@ jobs:
         if: always() && steps.configured.outputs.ok == 'true'
         run: |
           curl --fail-with-body --silent --show-error --max-time 300 -X POST -H "Authorization: Bearer $CRON_SECRET" "$APP_URL/api/generation"
+      - name: Scheduled Plan migrations
+        if: always() && steps.configured.outputs.ok == 'true'
+        run: |
+          curl --fail-with-body --silent --show-error --max-time 300 -X POST -H "Authorization: Bearer $CRON_SECRET" "$APP_URL/api/admin/due"

@@ -126,7 +126,8 @@ export function createIdentity({
     },
     plugins: [
       // TOTP with backup codes. Admins must set it up; Parents may.
-      twoFactor({ issuer: "Stories Book" }),
+      // A Google-only Admin has no password to confirm 2FA setup with.
+      twoFactor({ issuer: "Stories Book", allowPasswordless: true }),
       secondFactorProof(db),
       // Always registered; the route refuses unless dev login is enabled (never in production).
       devLogin(db),

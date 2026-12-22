@@ -49,7 +49,7 @@ describe("identity: Admins need TOTP 2FA; banned Accounts can't sign in", () => 
     expect(await access(createBrowser(identity))).toEqual({ kind: "signed-out" });
 
     expect(await accounts.grantFirstAdmin(ADMIN.email)).toBe(true);
-    expect(await access(browser)).toEqual({ kind: "setup-2fa" });
+    expect(await access(browser)).toEqual({ kind: "setup-2fa", hasPassword: true });
 
     const enabled = await browser.post("/two-factor/enable", { password: ADMIN.password });
     const { totpURI, backupCodes } = (await enabled.json()) as {
@@ -58,7 +58,7 @@ describe("identity: Admins need TOTP 2FA; banned Accounts can't sign in", () => 
     };
     expect(backupCodes.length).toBeGreaterThan(0);
     // Enabled but not confirmed with a code yet: still no panel.
-    expect(await access(browser)).toEqual({ kind: "setup-2fa" });
+    expect(await access(browser)).toEqual({ kind: "setup-2fa", hasPassword: true });
 
     const verified = await browser.post("/two-factor/verify-totp", { code: totpCode(totpURI) });
     expect(verified.status).toBe(200);

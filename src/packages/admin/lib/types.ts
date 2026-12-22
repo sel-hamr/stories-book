@@ -63,6 +63,8 @@ export interface Admin {
   dashboard(period: DashboardPeriod): Promise<DashboardNumbers>;
 
   lookup(text: string): Promise<AccountRecord[]>;
+  /** The Accounts with these exact emails, for picking whom to migrate. */
+  accountIdsByEmail(emails: string[]): Promise<string[]>;
   account(accountId: string): Promise<AccountView | null>;
   /** Pack Credits, with a reason. */
   giftCredits(

@@ -1,6 +1,6 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import type { Database } from "../../db/index";
-import { authSession, authUser } from "../../db/schema";
+import { authAccount, authSession, authUser } from "../../db/schema";
 import type { Identity } from "./identity";
 
 export interface AdminIdentity {
@@ -17,8 +17,8 @@ export type AdminAccess =
   | { kind: "admin"; admin: AdminIdentity }
   | { kind: "signed-out" }
   | { kind: "not-admin" }
-  /** An Admin without TOTP yet: set it up first. */
-  | { kind: "setup-2fa" }
+  /** An Admin without TOTP yet: set it up first (confirming with their password if they have one). */
+  | { kind: "setup-2fa"; hasPassword: boolean }
   /** An Admin whose session didn't pass TOTP (opened before 2FA was set up). */
   | { kind: "verify-2fa" };
 
@@ -43,7 +43,14 @@ export async function adminAccess(
     .where(eq(authSession.id, session.session.id));
   if (!row) return { kind: "signed-out" };
   if (!row.admin) return { kind: "not-admin" };
-  if (!row.twoFactorEnabled) return { kind: "setup-2fa" };
+  if (!row.twoFactorEnabled) {
+    const [password] = await db
+      .select({ id: authAccount.id })
+      .from(authAccount)
+      .where(and(eq(authAccount.userId, row.id), eq(authAccount.providerId, "credential")))
+      .limit(1);
+    return { kind: "setup-2fa", hasPassword: password !== undefined };
+  }
   if (!row.verified) return { kind: "verify-2fa" };
   return { kind: "admin", admin: { id: row.id, name: row.name, email: row.email } };
 }

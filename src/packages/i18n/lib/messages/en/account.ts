@@ -84,7 +84,39 @@ export const accountEn = {
       submit: "Change my email",
       signOut: "Sign out",
     },
+    privacy: {
+      consentsTitle: "Your consents",
+      noConsents: "No consent recorded yet.",
+      types: {
+        personalisation: "Personalised Stories",
+        "transfer-abroad": "Photo of {name} sent to {provider}",
+        publishing: "Publishing a Story",
+      },
+      deleteTitle: "Delete your Account",
+      deleteLead:
+        "Deletes your Account and everything in it at once: Child Profiles, Stories, Avatars, Credits. Payment records are kept for accounting, and your consents as legal evidence.",
+      typeDelete: "Type DELETE to confirm",
+      deleteSubmit: "Delete my Account",
+      confirm: "Delete your Account and everything in it? This can't be undone.",
+      errors: {
+        confirm: "Type DELETE to confirm.",
+        admin:
+          "An Admin Account can't delete itself. Ask another Admin to revoke your admin first.",
+      },
+    },
+    twoFactor: {
+      lead: "Enter the 6-digit code from your authenticator app.",
+      backupLead: "Enter one of the backup codes you saved when setting up 2FA. Each works once.",
+      code: "Code",
+      backupCode: "Backup code",
+      trustDevice: "Trust this device for 30 days",
+      submit: "Verify",
+      useBackup: "Use a backup code instead",
+      useApp: "Use the authenticator app",
+    },
     errors: {
+      INVALID_CODE: "That code is not right. Check your app and try again.",
+      ACCOUNT_BANNED: "This Account is suspended. Contact us if you think this is a mistake.",
       INVALID_EMAIL_OR_PASSWORD: "That email and password do not match.",
       EMAIL_NOT_VERIFIED: "Please verify your email first. We just sent you a new link.",
       PASSWORD_TOO_SHORT: "Use at least 8 characters for your password.",

@@ -91,7 +91,41 @@ export const accountFr: Pick<Messages, "auth"> = {
       submit: "Changer mon e-mail",
       signOut: "Se déconnecter",
     },
+    privacy: {
+      consentsTitle: "Vos consentements",
+      noConsents: "Aucun consentement enregistré pour l'instant.",
+      types: {
+        personalisation: "Histoires personnalisées",
+        "transfer-abroad": "Photo de {name} envoyée à {provider}",
+        publishing: "Publication d'une Histoire",
+      },
+      deleteTitle: "Supprimer votre compte",
+      deleteLead:
+        "Supprime votre compte et tout son contenu immédiatement : profils d'enfants, Histoires, Avatars, crédits. Les paiements restent pour la comptabilité, et vos consentements comme preuve légale.",
+      typeDelete: "Tapez DELETE pour confirmer",
+      deleteSubmit: "Supprimer mon compte",
+      confirm: "Supprimer votre compte et tout son contenu ? C'est définitif.",
+      errors: {
+        confirm: "Tapez DELETE pour confirmer.",
+        admin:
+          "Un compte Admin ne peut pas se supprimer. Demandez d'abord à un autre Admin de retirer vos droits.",
+      },
+    },
+    twoFactor: {
+      lead: "Saisissez le code à 6 chiffres de votre application d'authentification.",
+      backupLead:
+        "Saisissez l'un des codes de secours notés à l'activation de la 2FA. Chacun ne sert qu'une fois.",
+      code: "Code",
+      backupCode: "Code de secours",
+      trustDevice: "Faire confiance à cet appareil pendant 30 jours",
+      submit: "Vérifier",
+      useBackup: "Utiliser un code de secours",
+      useApp: "Utiliser l'application d'authentification",
+    },
     errors: {
+      INVALID_CODE: "Ce code n'est pas le bon. Vérifiez votre application et réessayez.",
+      ACCOUNT_BANNED:
+        "Ce compte est suspendu. Contactez-nous si vous pensez qu'il s'agit d'une erreur.",
       INVALID_EMAIL_OR_PASSWORD: "Cet e-mail et ce mot de passe ne correspondent pas.",
       EMAIL_NOT_VERIFIED:
         "Vérifiez d'abord votre e-mail. Nous venons de vous envoyer un nouveau lien.",

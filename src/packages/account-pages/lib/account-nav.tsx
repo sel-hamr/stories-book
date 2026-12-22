@@ -14,8 +14,8 @@ const LINK = cx(
   FOCUS,
 );
 
-/** The header of signed-in pages: the app's places, language and Sign out. */
-export function AccountNav() {
+/** The header of signed-in pages: the app's places (Admin for Admins), language and Sign out. */
+export function AccountNav({ admin = false }: { admin?: boolean }) {
   const { common, auth, stories } = useMessages();
   const path = usePathname();
   const [signingOut, setSigningOut] = useState(false);
@@ -25,6 +25,7 @@ export function AccountNav() {
   const links = [
     { href: "/stories", label: stories.title },
     { href: "/account", label: auth.account.metaTitle },
+    ...(admin ? [{ href: "/admin", label: "Admin" }] : []),
   ];
   const active = links.findIndex((link) => path === link.href || path.startsWith(`${link.href}/`));
   // The underline marks the current page and slides to whichever link is hovered.

@@ -8,6 +8,7 @@ import { format } from "../../i18n/index";
 import { authClient } from "../../identity/client";
 import { Reveal } from "../../motion-kit/index";
 import { AccountFrame } from "./account-frame";
+import { AccountPrivacy, type ConsentSummary, type PrivacyActions } from "./account-privacy";
 import { type ChildProfileActions, ChildProfiles } from "./child-profiles";
 import { CreditsBalance } from "./credits-balance";
 import { Dashboard, Panel, StoryCallout } from "./dashboard";
@@ -26,6 +27,10 @@ interface AccountPageProps {
   childProfileActions: ChildProfileActions;
   plan: PlanSummary;
   planActions: PlanActions;
+  consents: ConsentSummary[];
+  privacyActions: PrivacyActions;
+  /** The Account is an Admin: link to the admin panel. */
+  admin?: boolean;
 }
 
 function ChangeEmailForm({ email }: { email: string }) {
@@ -64,11 +69,15 @@ export function AccountPage({
   childProfileActions,
   plan,
   planActions,
+  consents,
+  privacyActions,
+  admin,
 }: AccountPageProps) {
   const { auth, stories } = useMessages();
   const text = auth.account;
   return (
     <AccountFrame
+      admin={admin}
       title={`${text.title} ${name}.`}
       lead={format(text.signedInAs, { email })}
       aside={
@@ -92,6 +101,9 @@ export function AccountPage({
         </Panel>
         <Panel span="lg:col-span-5" delay={0.15}>
           <ChangeEmailForm email={email} />
+        </Panel>
+        <Panel span="lg:col-span-12" delay={0.2}>
+          <AccountPrivacy consents={consents} actions={privacyActions} />
         </Panel>
       </Dashboard>
     </AccountFrame>

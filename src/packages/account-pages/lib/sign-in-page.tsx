@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useMessages } from "../../i18n/client";
 import { authClient } from "../../identity/client";
 import type { TestAccount } from "../../identity/dev-login";
@@ -8,6 +8,7 @@ import { useAuthErrorMessage } from "./auth-error";
 import { AuthShell, TextLink } from "./auth-shell";
 import { DevLoginBox } from "./dev-login-box";
 import { Divider, Field, FormMessage, GoogleMark, SecondaryButton, SubmitButton } from "./fields";
+import { TwoFactorForm } from "./two-factor-form";
 import { useSubmit } from "./use-submit";
 
 export function GoogleButton() {
@@ -56,14 +57,27 @@ export function SignInPage({ google, linkError, notice, testAccounts }: SignInPa
     "password-reset": text.passwordReset,
     "signed-out": text.signedOut,
   };
+  // With 2FA on, the password opens no session yet: the code (or a backup code) does.
+  const [secondFactor, setSecondFactorState] = useState(false);
+  const secondFactorRef = useRef(false);
+  const setSecondFactor = (on: boolean) => {
+    secondFactorRef.current = on;
+    setSecondFactorState(on);
+  };
   const { busy, error, onSubmit } = useSubmit(
-    ({ email, password }) =>
-      authClient.signIn.email({
+    async ({ email, password }) => {
+      const result = await authClient.signIn.email({
         email: email ?? "",
         password: password ?? "",
         callbackURL: "/account",
-      }),
-    () => window.location.assign("/account"),
+      });
+      const data = result.data as { twoFactorRedirect?: boolean } | null;
+      if (data?.twoFactorRedirect) setSecondFactor(true);
+      return result;
+    },
+    () => {
+      if (!secondFactorRef.current) window.location.assign("/account");
+    },
   );
   return (
     <AuthShell
@@ -86,17 +100,21 @@ export function SignInPage({ google, linkError, notice, testAccounts }: SignInPa
             <Divider />
           </>
         )}
-        <form onSubmit={onSubmit} className="space-y-5">
-          <Field label={auth.email} name="email" type="email" autoComplete="email" />
-          <Field
-            label={auth.password}
-            name="password"
-            type="password"
-            autoComplete="current-password"
-          />
-          <FormMessage tone="error">{error}</FormMessage>
-          <SubmitButton busy={busy}>{text.submit}</SubmitButton>
-        </form>
+        {secondFactor ? (
+          <TwoFactorForm onVerified={() => window.location.assign("/account")} />
+        ) : (
+          <form onSubmit={onSubmit} className="space-y-5">
+            <Field label={auth.email} name="email" type="email" autoComplete="email" />
+            <Field
+              label={auth.password}
+              name="password"
+              type="password"
+              autoComplete="current-password"
+            />
+            <FormMessage tone="error">{error}</FormMessage>
+            <SubmitButton busy={busy}>{text.submit}</SubmitButton>
+          </form>
+        )}
         <p className="text-center text-[14px]">
           <TextLink href="/forgot-password">{text.forgot}</TextLink>
         </p>

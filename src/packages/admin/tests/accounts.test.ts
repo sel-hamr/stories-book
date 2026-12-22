@@ -159,8 +159,24 @@ describe("admin: Accounts, with every action in the audit log", () => {
       db: world.database.db,
       content: { purge: (id) => records.purgeFiles(id) },
     });
-    expect(await accounts.remove(amina)).toBe(true);
+    expect(await accounts.removeOwn(amina)).toEqual({ kind: "done" });
     expect(world.storage.keys()).toEqual([]);
     expect(await world.admin.account(amina)).toBeNull();
+
+    // An Admin can't: another Admin revokes admin first, so one always remains.
+    expect(await accounts.removeOwn(world.sara.id)).toEqual({ kind: "done" });
+    const omar = await world.parent("Omar");
+    await accounts.grantFirstAdmin("omar@example.com");
+    expect(await accounts.removeOwn(omar)).toEqual({ kind: "admin" });
+    expect(await world.admin.account(omar)).not.toBeNull();
+  });
+
+  it("finds Accounts by exact email for a migration", async () => {
+    const amina = await world.parent("Amina");
+    const omar = await world.parent("Omar");
+    expect(
+      await world.admin.accountIdsByEmail([" AMINA@example.com", "omar@example.com", "x@y.z"]),
+    ).toEqual(expect.arrayContaining([amina, omar]));
+    expect(await world.admin.accountIdsByEmail(["amina"])).toEqual([]);
   });
 });

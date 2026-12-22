@@ -42,6 +42,7 @@ export function createAdmin(deps: AdminDependencies): Admin {
     auditLog: (options) => audit.list(options),
     dashboard: (period) => dashboardNumbers({ db, clock }, period),
     lookup: (text) => accounts.lookup(text),
+    accountIdsByEmail: (emails) => accounts.idsByEmail(emails),
 
     async account(accountId) {
       const account = await accounts.get(accountId);
