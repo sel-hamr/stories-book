@@ -10,7 +10,7 @@ pre-commit:
 
     - name: lint
       glob: "*.{js,jsx,ts,tsx,mjs,cjs}"
-      run: node_modules/.bin/oxlint {staged_files}
+      run: node_modules/.bin/oxlint --no-error-on-unmatched-pattern {staged_files}
 
     - name: tokens
       run: node scripts/check-tokens.mjs {staged_files}
