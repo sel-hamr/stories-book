@@ -27,7 +27,9 @@ jobs:
           if [ -n "$APP_URL" ] && [ -n "$CRON_SECRET" ]; then echo "ok=true" >> "$GITHUB_OUTPUT"; else echo "APP_URL or CRON_SECRET secret missing: skipped."; fi
       - name: Payment renewals
         if: steps.configured.outputs.ok == 'true'
-        run: curl --fail-with-body --silent --show-error --max-time 300 -X POST -H "Authorization: Bearer $CRON_SECRET" "$APP_URL/api/payments/renewals"
+        run: |
+          curl --fail-with-body --silent --show-error --max-time 300 -X POST -H "Authorization: Bearer $CRON_SECRET" "$APP_URL/api/payments/renewals"
       - name: Unfinished Story generations
         if: always() && steps.configured.outputs.ok == 'true'
-        run: curl --fail-with-body --silent --show-error --max-time 300 -X POST -H "Authorization: Bearer $CRON_SECRET" "$APP_URL/api/generation"
+        run: |
+          curl --fail-with-body --silent --show-error --max-time 300 -X POST -H "Authorization: Bearer $CRON_SECRET" "$APP_URL/api/generation"
