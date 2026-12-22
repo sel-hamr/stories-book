@@ -112,6 +112,18 @@ export function AdminDashboardPage({ numbers }: { numbers: AdminDashboard }) {
             value={String(numbers.commerce.pendingPayments)}
           />
         </a>
+        <a href="/admin/public-stories" className={cx("block hover:bg-muted/50", FOCUS)}>
+          <Figure
+            label="Public Stories to review (now)"
+            value={String(numbers.moderation.reviews)}
+          />
+        </a>
+        <a href="/admin/public-stories" className={cx("block hover:bg-muted/50", FOCUS)}>
+          <Figure
+            label="Reported Public Stories (now)"
+            value={String(numbers.moderation.reports)}
+          />
+        </a>
       </div>
       <div className="grid gap-4 sm:grid-cols-3">
         {Object.entries(REVENUE_LABELS).map(([method, label]) => (

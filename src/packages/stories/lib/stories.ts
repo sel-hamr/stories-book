@@ -4,7 +4,14 @@ import { story } from "../../db/schema";
 import { type CastMember, createEnqueue, type Queued } from "./enqueue";
 import { createGeneration } from "./generation";
 import { createLibrary } from "./library";
-import { ageOn, cleanSecondaryCharacters, isOneOf, STORY_LANGUAGES } from "./options";
+import {
+  ageOn,
+  cleanRemixText,
+  cleanSecondaryCharacters,
+  isOneOf,
+  READING_LEVELS,
+  STORY_LANGUAGES,
+} from "./options";
 import type {
   CatalogueChoice,
   CreateStoryResult,
@@ -18,6 +25,7 @@ import { cleanStart, invalid, newCast, pickReadingLevel } from "./validate";
 interface Draft {
   accountId: string;
   after?: Queued["after"];
+  remix?: Queued["remix"];
   start: Pick<Queued["fields"], "mode" | "theme" | "prompt">;
   cast: CastMember[];
   length: StoryInput["length"];
@@ -37,6 +45,17 @@ export function createStories(deps: StoriesDependencies): Stories {
   const library = createLibrary(deps);
   const catalogue = createCatalogue({ db });
 
+  const styleAndLanguageOk = async (input: Pick<StoryInput, "illustrationStyle" | "language">) =>
+    typeof input.illustrationStyle === "string" &&
+    (await catalogue.isActive("style", input.illustrationStyle)) &&
+    isOneOf(STORY_LANGUAGES, input.language);
+
+  /** Only a Chapter can find its Series moved on. */
+  const newSeries = (queued: CreateStoryResult | { kind: "not-continuable" }) => {
+    if (queued.kind === "not-continuable") throw new Error("A new Series can't be continued");
+    return queued;
+  };
+
   const offered = async (kind: CatalogueKind): Promise<CatalogueChoice[]> =>
     (await catalogue.list(kind)).map(({ id, labels }) => ({ id, labels }));
 
@@ -54,6 +73,7 @@ export function createStories(deps: StoriesDependencies): Stories {
     return enqueue({
       accountId: draft.accountId,
       after: draft.after,
+      remix: draft.remix,
       length: draft.length,
       cast: draft.cast,
       fields: {
@@ -99,16 +119,37 @@ export function createStories(deps: StoriesDependencies): Stories {
       const cast = await newCast(children, accountId, input, clock.now());
       if ("kind" in cast) return cast;
       const optionsOk =
-        typeof input.illustrationStyle === "string" &&
         typeof input.tone === "string" &&
-        (await catalogue.isActive("style", input.illustrationStyle)) &&
         (await catalogue.isActive("tone", input.tone)) &&
-        isOneOf(STORY_LANGUAGES, input.language);
+        (await styleAndLanguageOk(input));
       if (!optionsOk) return invalid("options");
-      const queued = await queue({ ...input, accountId, start, cast });
-      // Only a Chapter can find its Series moved on.
-      if (queued.kind === "not-continuable") throw new Error("A new Series can't be continued");
-      return queued;
+      return newSeries(await queue({ ...input, accountId, start, cast }));
+    },
+
+    async remix(accountId, input, source) {
+      const text = cleanRemixText(source.text);
+      if (!text) return invalid("prompt");
+      if (input.childIds.length === 0) return invalid("children");
+      const cast = await newCast(children, accountId, input, clock.now());
+      if ("kind" in cast) return cast;
+      if (!(await styleAndLanguageOk(input))) return invalid("options");
+      // The Public Story's Tone stays, retired or not: the AI keeps its words anyway.
+      if (!isOneOf(READING_LEVELS, source.readingLevel)) return invalid("options");
+      return newSeries(
+        await queue({
+          accountId,
+          remix: { of: source.seriesId, origin: source.originSeriesId },
+          // The Theme is kept for the library's filters; own text ignores it when writing.
+          start: { mode: "own-text", theme: source.theme, prompt: text },
+          cast,
+          length: input.length,
+          readingLevel: source.readingLevel,
+          illustrationStyle: input.illustrationStyle,
+          tone: source.tone,
+          language: input.language,
+          secondaryCharacters: source.secondaryCharacters,
+        }),
+      );
     },
 
     async continue(accountId, storyId, input) {

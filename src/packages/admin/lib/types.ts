@@ -31,6 +31,7 @@ import type { Storage } from "../../storage/index";
 import type { FailedGeneration, RefundResult, StoryMetadata } from "../../stories/records";
 import type { AuditEntry } from "./audit";
 import type { DashboardNumbers, DashboardPeriod } from "./dashboard";
+import type { ModerationAdmin } from "./moderation-admin";
 
 export interface AdminDependencies {
   db: Database;
@@ -49,6 +50,8 @@ export const accountTarget = (accountId: string) => `account:${accountId}`;
 /** The base numbers, plus active Pro Accounts, the Pending payments queue and revenue by method. */
 export interface AdminDashboard extends DashboardNumbers {
   commerce: CommerceNumbers;
+  /** Public Stories waiting in the To review queue, and those reported or hidden by Reports. */
+  moderation: { reviews: number; reports: number };
 }
 
 export type Done = { kind: "done" };
@@ -67,7 +70,8 @@ export interface AccountView {
   stories: StoryMetadata[];
 }
 
-export interface Admin {
+/** The To review and Reports area: see ModerationAdmin. */
+export interface Admin extends ModerationAdmin {
   auditLog(options?: { target?: string; limit?: number }): Promise<AuditEntry[]>;
   dashboard(period: DashboardPeriod): Promise<AdminDashboard>;
 

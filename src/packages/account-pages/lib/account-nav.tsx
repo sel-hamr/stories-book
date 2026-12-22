@@ -16,7 +16,7 @@ const LINK = cx(
 
 /** The header of signed-in pages: the app's places (Admin for Admins), language and Sign out. */
 export function AccountNav({ admin = false }: { admin?: boolean }) {
-  const { common, auth, stories } = useMessages();
+  const { common, auth, stories, library } = useMessages();
   const path = usePathname();
   const [signingOut, setSigningOut] = useState(false);
   const [hovered, setHovered] = useState<number | null>(null);
@@ -24,6 +24,7 @@ export function AccountNav({ admin = false }: { admin?: boolean }) {
   const scrolled = useScrolled();
   const links = [
     { href: "/stories", label: stories.title },
+    { href: "/library", label: library.nav },
     { href: "/account", label: auth.account.metaTitle },
     ...(admin ? [{ href: "/admin", label: "Admin" }] : []),
   ];

@@ -1,8 +1,6 @@
 // The whole Drizzle schema. drizzle-kit reads this file to generate migrations (see drizzle.config.ts).
 import {
   boolean,
-  date,
-  doublePrecision,
   index,
   integer,
   jsonb,
@@ -21,102 +19,20 @@ export const exampleNote = pgTable("example_note", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
 });
 
-// Better Auth tables (identity package). The JS property names are the field names Better Auth
-// expects; the SQL names are snake_case. `auth_user` holds one row per Account; `auth_account`
-// links an Account to its sign-in methods (password, Google).
+export {
+  authAccount,
+  authSession,
+  authTwoFactor,
+  authUser,
+  authVerification,
+} from "./auth-schema";
+export { childProfile, story, storyChild, storyPage, storySeries } from "./story-schema";
 
-export const authUser = pgTable("auth_user", {
-  id: text("id").primaryKey(),
-  name: text("name").notNull(),
-  email: text("email").notNull().unique(),
-  emailVerified: boolean("email_verified").notNull().default(false),
-  image: text("image"),
-  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
-  /** Better Auth's two-factor plugin: TOTP is set up and verified. */
-  twoFactorEnabled: boolean("two_factor_enabled").notNull().default(false),
-  /** An Admin runs the business through the admin panel. */
-  admin: boolean("admin").notNull().default(false),
-  /** A banned Account can't sign in; nothing it owns is deleted. */
-  banned: boolean("banned").notNull().default(false),
-});
-
-/** Better Auth's two-factor plugin: one TOTP secret and backup codes per Account. */
-export const authTwoFactor = pgTable(
-  "auth_two_factor",
-  {
-    id: text("id").primaryKey(),
-    secret: text("secret").notNull(),
-    backupCodes: text("backup_codes").notNull(),
-    userId: text("user_id")
-      .notNull()
-      .references(() => authUser.id, { onDelete: "cascade" }),
-    verified: boolean("verified").default(true),
-    failedVerificationCount: integer("failed_verification_count").default(0),
-    lockedUntil: timestamp("locked_until", { withTimezone: true }),
-  },
-  (table) => [
-    index("auth_two_factor_user_id_idx").on(table.userId),
-    index("auth_two_factor_secret_idx").on(table.secret),
-  ],
-);
-
-export const authSession = pgTable(
-  "auth_session",
-  {
-    id: text("id").primaryKey(),
-    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
-    token: text("token").notNull().unique(),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
-    ipAddress: text("ip_address"),
-    userAgent: text("user_agent"),
-    /** The session was opened through a second factor (TOTP or a backup code). */
-    twoFactorVerified: boolean("two_factor_verified").notNull().default(false),
-    userId: text("user_id")
-      .notNull()
-      .references(() => authUser.id, { onDelete: "cascade" }),
-  },
-  (table) => [index("auth_session_user_id_idx").on(table.userId)],
-);
-
-export const authAccount = pgTable(
-  "auth_account",
-  {
-    id: text("id").primaryKey(),
-    accountId: text("account_id").notNull(),
-    providerId: text("provider_id").notNull(),
-    userId: text("user_id")
-      .notNull()
-      .references(() => authUser.id, { onDelete: "cascade" }),
-    accessToken: text("access_token"),
-    refreshToken: text("refresh_token"),
-    idToken: text("id_token"),
-    accessTokenExpiresAt: timestamp("access_token_expires_at", { withTimezone: true }),
-    refreshTokenExpiresAt: timestamp("refresh_token_expires_at", { withTimezone: true }),
-    scope: text("scope"),
-    password: text("password"),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
-  },
-  (table) => [index("auth_account_user_id_idx").on(table.userId)],
-);
-
-export const authVerification = pgTable(
-  "auth_verification",
-  {
-    id: text("id").primaryKey(),
-    identifier: text("identifier").notNull(),
-    value: text("value").notNull(),
-    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
-  },
-  (table) => [index("auth_verification_identifier_idx").on(table.identifier)],
-);
-
+import { authUser } from "./auth-schema";
 import { PAYMENT_METHODS } from "./payment-schema";
+import { story } from "./story-schema";
 
+export { type PublicName, publicReport, publicSeries } from "./library-schema";
 export {
   PAYMENT_METHODS,
   paymentCheckout,
@@ -244,117 +160,6 @@ export const creditEntry = pgTable(
     index("credit_entry_account_id_idx").on(table.accountId),
     uniqueIndex("credit_entry_spend_idx").on(table.spendId, table.kind, table.bucket),
   ],
-);
-
-// Children package: a Child Profile belongs to one Account and goes with it.
-
-export const childProfile = pgTable(
-  "child_profile",
-  {
-    id: text("id").primaryKey(),
-    accountId: text("account_id")
-      .notNull()
-      .references(() => authUser.id, { onDelete: "cascade" }),
-    firstName: text("first_name").notNull(),
-    birthDate: date("birth_date", { mode: "string" }).notNull(),
-    preferences: text("preferences").notNull(),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
-    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull(),
-  },
-  (table) => [index("child_profile_account_id_idx").on(table.accountId)],
-);
-
-// Stories package. Every Story belongs to a Series (a lone Story is a Series with one Chapter).
-// A Story's starring children keep their first name, the uploaded photo (deleted right after the
-// Avatar is derived) and the Avatar. Pages fill in as generation goes: text first, then images.
-
-export const storySeries = pgTable("story_series", {
-  id: text("id").primaryKey(),
-  accountId: text("account_id")
-    .notNull()
-    .references(() => authUser.id, { onDelete: "cascade" }),
-  createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
-});
-
-export const story = pgTable(
-  "story",
-  {
-    id: text("id").primaryKey(),
-    accountId: text("account_id")
-      .notNull()
-      .references(() => authUser.id, { onDelete: "cascade" }),
-    seriesId: text("series_id")
-      .notNull()
-      .references(() => storySeries.id, { onDelete: "cascade" }),
-    chapter: integer("chapter").notNull(),
-    /** How the Parent started it: from a Theme, their prompt, or their own text to paginate. */
-    mode: text("mode", { enum: ["theme", "prompt", "own-text"] }).notNull(),
-    /** The Theme's id in `theme` mode. */
-    theme: text("theme"),
-    /** The prompt, the Parent's own text, or what happens next in a Chapter. Empty for a Theme. */
-    prompt: text("prompt").notNull(),
-    /** Up to 3 characters described in text only, with no Avatar. */
-    secondaryCharacters: text("secondary_characters").array().notNull().default([]),
-    /** HD illustrations, when the Plan allowed it at creation. */
-    hd: boolean("hd").notNull().default(false),
-    length: text("length", { enum: ["short", "medium", "long"] }).notNull(),
-    readingLevel: text("reading_level", { enum: ["3-5", "6-8", "9-12"] }).notNull(),
-    illustrationStyle: text("illustration_style").notNull(),
-    tone: text("tone").notNull(),
-    language: text("language", { enum: ["fr", "en", "ar"] }).notNull(),
-    status: text("status", { enum: ["queued", "generating", "ready", "failed"] }).notNull(),
-    title: text("title"),
-    credits: integer("credits").notNull(),
-    spendId: text("spend_id").notNull(),
-    /** AI cost of the generation in USD, summed over every call that reported one. */
-    costUsd: doublePrecision("cost_usd").notNull().default(0),
-    failure: text("failure"),
-    /** While set and in the future, one runner owns the generation; others leave it alone. */
-    leaseUntil: timestamp("lease_until", { withTimezone: true }),
-    /** Which runner holds the lease: only it may write the generation's progress and outcome. */
-    leaseToken: text("lease_token"),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
-    finishedAt: timestamp("finished_at", { withTimezone: true }),
-  },
-  (table) => [
-    index("story_account_id_idx").on(table.accountId),
-    uniqueIndex("story_series_chapter_idx").on(table.seriesId, table.chapter),
-  ],
-);
-
-export const storyChild = pgTable(
-  "story_child",
-  {
-    storyId: text("story_id")
-      .notNull()
-      .references(() => story.id, { onDelete: "cascade" }),
-    position: integer("position").notNull(),
-    /** Null once the Child Profile is deleted: the Story keeps the name it was written with. */
-    childProfileId: text("child_profile_id").references(() => childProfile.id, {
-      onDelete: "set null",
-    }),
-    firstName: text("first_name").notNull(),
-    age: integer("age").notNull(),
-    preferences: text("preferences").notNull(),
-    photoKey: text("photo_key"),
-    /** Shared by the Chapters that inherit it; its file goes with the last row naming it. */
-    avatarKey: text("avatar_key"),
-  },
-  (table) => [primaryKey({ columns: [table.storyId, table.position] })],
-);
-
-export const storyPage = pgTable(
-  "story_page",
-  {
-    storyId: text("story_id")
-      .notNull()
-      .references(() => story.id, { onDelete: "cascade" }),
-    number: integer("number").notNull(),
-    text: text("text").notNull(),
-    illustration: text("illustration").notNull(),
-    imageKey: text("image_key"),
-  },
-  (table) => [primaryKey({ columns: [table.storyId, table.number] })],
 );
 
 /**

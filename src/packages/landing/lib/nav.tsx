@@ -10,13 +10,14 @@ const CTA =
   "inline-flex h-12 items-center rounded-full bg-forest px-6 text-[14px] font-medium whitespace-nowrap text-[#f8f4ec] transition-[background-color,scale] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-forest/85 dark:bg-sun dark:text-[#14342a] dark:hover:bg-sun/85 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring active:scale-[0.97]";
 
 export function Nav() {
-  const { nav, common } = useMessages();
+  const { nav, common, library } = useMessages();
   const { rtl } = useLocale();
   const links = [
     { label: nav.howItWorks, href: "#how-it-works" },
     { label: nav.styles, href: "#styles" },
     { label: nav.pricing, href: "#pricing" },
     { label: nav.questions, href: "#faq" },
+    { label: library.nav, href: "/library" },
   ];
   const started = useIntroStarted();
   const reduced = useReducedMotion();

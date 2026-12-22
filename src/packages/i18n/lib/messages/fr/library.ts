@@ -1,0 +1,111 @@
+import type { Messages } from "../en/index";
+
+export const libraryFr: Pick<Messages, "libraryEmails" | "library"> = {
+  libraryEmails: {
+    hidden: {
+      subject: "Votre Histoire publique « {title} » a été masquée",
+      body: "Un Admin a masqué « {title} » de la bibliothèque publique. La raison donnée : {reason}. Elle reste dans vos Histoires.",
+      action: "Ouvrir mes Histoires",
+    },
+  },
+  library: {
+    metaTitle: "Bibliothèque publique",
+    metaDescription:
+      "Des Histoires illustrées pour enfants partagées par des familles : lisez-les gratuitement, puis remixez-les avec vos propres enfants en héros.",
+    title: "Bibliothèque publique",
+    lead: "Des Histoires que des familles ont choisi de partager. Lisez-les gratuitement ou remixez-en une avec vos enfants.",
+    nav: "Bibliothèque",
+    filters: {
+      search: "Chercher un titre",
+      language: "Langue",
+      theme: "Thème",
+      tone: "Ton",
+      readingLevel: "Niveau de lecture",
+      any: "Tous",
+      sort: "Trier",
+      newest: "Les plus récentes",
+      remixed: "Les plus remixées",
+      apply: "Afficher",
+    },
+    empty: "Aucune Histoire publique ne correspond. Essayez moins de filtres.",
+    more: "Plus d'Histoires",
+    chapters: "{count} Chapitres",
+    remixes: "{count} remix",
+    starring: "Avec {names}",
+    read: {
+      back: "Bibliothèque publique",
+      chapter: "Chapitre {number}",
+      page: "Page {number}",
+      remixOf: "Remix de {title}",
+      firstOriginal: "Original : {title}",
+      unavailable: "original plus disponible",
+      notVisible:
+        "Vous seul voyez cette page pour l'instant : elle n'est pas dans la bibliothèque publique.",
+      hiddenByReports: "Masquée après des signalements, jusqu'à l'examen d'un Admin.",
+      hiddenByAdmin: "Masquée par un Admin : {reason}",
+    },
+    report: {
+      action: "Signaler",
+      title: "Signaler cette",
+      accent: "Histoire",
+      lead: "Dites-nous ce qui ne va pas. Un Admin examine chaque signalement.",
+      reason: "Raison",
+      reasons: {
+        inappropriate: "Contenu inapproprié",
+        "no-consent": "L'image de mon enfant, sans mon accord",
+        other: "Autre",
+      },
+      noConsentHint: "L'Histoire est masquée aussitôt, jusqu'à l'examen d'un Admin.",
+      note: "Précisions (facultatif)",
+      submit: "Envoyer le signalement",
+      received: "Merci. Votre signalement a bien été reçu.",
+      "rate-limited": "Trop de signalements de votre part. Réessayez dans une heure.",
+      "not-found": "Cette Histoire n'est plus publique.",
+      invalid: "Choisissez une raison.",
+    },
+    publish: {
+      action: "Publier",
+      manage: "Réglages publics",
+      title: "Publier dans la",
+      accent: "bibliothèque",
+      lead: "Toute la Série devient publique, ses Chapitres suivants aussi. Tout le monde peut la lire et la remixer. Les Avatars figurent dans chaque illustration.",
+      child: "Comment {name} apparaît",
+      pseudonym: "Pseudonyme",
+      realName: "Vrai prénom",
+      pseudonymLabel: "Pseudonyme",
+      spellings: "Autres graphies à remplacer (facultatif)",
+      spellingsHint:
+        "Séparées par des virgules : comment le prénom peut être écrit dans l'Histoire, par exemple en lettres arabes.",
+      preview: "Première page, telle que les lecteurs la verront",
+      consent:
+        "Je suis le tuteur légal de {names} et j'accepte qu'ils soient publics dans cette Histoire, avec leurs Avatars.",
+      submit: "Publier",
+      update: "Enregistrer et publier",
+      unpublish: "Dépublier",
+      unpublishConfirm:
+        "Retirer cette Histoire de la bibliothèque publique ? Les remix qui en sont issus restent.",
+      published: "Publique dans la bibliothèque.",
+      notPublished: "Privée.",
+      pending:
+        "Un Chapitre avec un enfant non nommé lors de la publication reste privé jusqu'à ce que vous publiiez à nouveau.",
+      errors: {
+        "not-found": "Cette Histoire n'existe plus.",
+        "not-ready": "Publiez une fois un Chapitre terminé.",
+        "consent-required": "Cochez le consentement pour publier.",
+        "invalid-names":
+          "Chaque enfant a besoin d'un Pseudonyme différent, qui n'est pas un vrai prénom de l'Histoire.",
+      },
+    },
+    remix: {
+      action: "Remixer avec mes enfants",
+      signIn: "Se connecter pour remixer",
+      title: "Remixer cette",
+      accent: "Histoire",
+      lead: "Vos enfants prennent la place des héros. Nous gardons le texte et illustrons à nouveau chaque page. Une Série repart de son premier Chapitre.",
+      places: "Vos enfants, dans l'ordre, prennent la place de {names}.",
+      style: "Style d'illustration",
+      language: "Langue",
+      submit: "Créer le remix",
+    },
+  },
+};

@@ -46,7 +46,7 @@ These were left unresolved on the map. Each becomes its own research or decision
 1. **Model evaluation**: test image and text models through the OpenRouter API (child consistency across pages, EN/FR/AR text quality, latency, cost per Story) before launch, and confirm the starting constants (`openai/gpt-image-2`, `anthropic/claude-sonnet-5.5`). The result feeds the Pro Credit allowance.
 2. **TTS provider** for narration: which provider, how narration is generated (with the Story or on demand), its Credit cost, and how audio is stored.
 3. **PDF generation**: screen PDF vs print-ready PDF, the physical format of a Printed Book, and the unit printing cost (checks the 249 MAD price). Also how several Chapters combine into one Printed Book.
-4. **SEO and sharing** for Public Stories (indexable pages, share previews, child-name handling in metadata).
+4. **SEO and sharing** for Public Stories (indexable pages, share previews, child-name handling in metadata). Resolved: pages indexable, illustrations never; a generated share card with no Avatar; children by Pseudonym or chosen name in metadata ([ADR 0005](../adr/0005-public-stories-seo-and-privacy.md)).
 5. **Hosting and deployment** (Vercel or other), object storage for images, audio, PDFs and receipts, and the background job runner for long generations.
 6. **Observability and AI cost control** per Account (abuse limits, per-generation cost recording, alerting).
 7. **Generation system prompt and content safety**: the rules that keep text and illustrations child-appropriate, since publishing has no automatic check.

@@ -9,5 +9,7 @@ export {
   type DashboardPeriod,
   type Metric,
 } from "./lib/dashboard";
+export type { ModerateResult } from "./lib/moderation-admin";
+export { publicStoryTarget } from "./lib/moderation-admin";
 export type { AccountView, Admin, AdminDashboard, AdminDependencies } from "./lib/types";
 export { accountTarget } from "./lib/types";

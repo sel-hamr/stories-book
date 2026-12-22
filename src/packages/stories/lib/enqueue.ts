@@ -25,6 +25,8 @@ export interface Queued {
   accountId: string;
   /** Continue the Series after this Chapter, which must still be its latest; or start a new one. */
   after?: { seriesId: string; chapter: number };
+  /** A new Series remixed from a Public Story: its direct parent and first original. */
+  remix?: { of: string; origin: string };
   length: StoryLength;
   fields: Pick<
     StoryRow,
@@ -111,7 +113,13 @@ export function createEnqueue(deps: StoriesDependencies) {
           if (last?.chapter !== queued.after.chapter) return "not-continuable";
           chapter = last.chapter + 1;
         } else {
-          await tx.insert(storySeries).values({ id: seriesId, accountId, createdAt: now });
+          await tx.insert(storySeries).values({
+            id: seriesId,
+            accountId,
+            createdAt: now,
+            remixOf: queued.remix?.of ?? null,
+            remixOrigin: queued.remix?.origin ?? null,
+          });
         }
         await tx.insert(story).values({
           ...queued.fields,

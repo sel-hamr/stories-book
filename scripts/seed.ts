@@ -2,6 +2,7 @@
 import { existsSync } from "node:fs";
 import { getDatabase } from "../src/packages/db/index";
 import { listTestAccounts, seedTestAccounts } from "../src/packages/identity/dev-login";
+import { storageFromEnv } from "../src/packages/storage/index";
 
 if (existsSync(".env.local")) process.loadEnvFile(".env.local");
 
@@ -11,7 +12,7 @@ if (process.env.NODE_ENV === "production") {
 }
 
 const db = getDatabase();
-await seedTestAccounts(db);
+await seedTestAccounts(db, storageFromEnv());
 for (const account of await listTestAccounts(db)) {
   console.log(`${account.role}: ${account.name} <${account.email}>`);
 }

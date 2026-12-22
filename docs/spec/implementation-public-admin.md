@@ -23,7 +23,7 @@
 - **Open without an Account**, read-only.
 - Filters: Language, Theme, Tone, reading level. Title search. Sort: newest or most remixed.
 - Only published, not-hidden Series from non-banned Accounts appear.
-- SEO and share previews are an open question.
+- SEO and share previews: see [ADR 0005](../adr/0005-public-stories-seo-and-privacy.md). Pages are indexable, illustrations never; the share card is generated, with no Avatar.
 
 ## Remix
 

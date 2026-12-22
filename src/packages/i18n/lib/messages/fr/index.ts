@@ -9,6 +9,7 @@ import { familyFr } from "./family";
 import { landingEndFr } from "./landing-end";
 import { landingStoryFr } from "./landing-story";
 import { landingTrustFr } from "./landing-trust";
+import { libraryFr } from "./library";
 import { storiesFr } from "./stories";
 import { storyOptionsFr } from "./story-options";
 import { transferFr } from "./transfer";
@@ -27,4 +28,5 @@ export const fr: Messages = {
   ...storyOptionsFr,
   ...billingFr,
   ...transferFr,
+  ...libraryFr,
 };

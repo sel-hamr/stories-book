@@ -8,10 +8,12 @@ import { type ChildProfileInput, createChildren } from "../../children/index";
 import { systemClock } from "../../clock/index";
 import type { Database } from "../../db/index";
 import { authSession, authUser } from "../../db/schema";
+import { seedPublicStories } from "../../library/dev-seed";
 import { seedProSubscription } from "../../payments/dev-seed";
+import type { Storage } from "../../storage/index";
 
 /** What a test Account stands for in the Test accounts box. */
-export type TestAccountRole = "FreeParent" | "ProParent" | "Admin";
+export type TestAccountRole = "FreeParent" | "ProParent" | "PublicParent" | "Admin";
 
 export interface TestAccount {
   email: string;
@@ -40,6 +42,16 @@ const TEST_ACCOUNTS: readonly TestAccountSeed[] = [
       { firstName: "Ilyas", birthDate: "2021-07-08", preferences: "trains, the moon" },
     ],
   },
+  // On Pro, with three Public Stories (one a two-Chapter Series) made with the mock AI.
+  {
+    email: "public@test.storiesbook.local",
+    name: "Test Public Parent",
+    role: "PublicParent",
+    children: [
+      { firstName: "Sara", birthDate: "2019-05-14", preferences: "comets, painting" },
+      { firstName: "Nabil", birthDate: "2020-10-02", preferences: "the sea, owls" },
+    ],
+  },
   // An Admin with 2FA on: dev login stands in for both the password and the TOTP code.
   { email: "admin@test.storiesbook.local", name: "Test Admin", role: "Admin", children: [] },
 ];
@@ -53,9 +65,10 @@ export function devLoginEnabled(env: DevLoginEnv = process.env): boolean {
 
 /**
  * Creates the test Accounts that do not exist yet (verified, with no password), enrolls them in
- * billing and gives each its Child Profiles. Running it again changes nothing.
+ * billing and gives each its Child Profiles. With a Storage, the Public Parent also gets its Public
+ * Stories (illustrations are stored there). Running it again changes nothing.
  */
-export async function seedTestAccounts(db: Database): Promise<void> {
+export async function seedTestAccounts(db: Database, storage?: Storage): Promise<void> {
   const now = new Date();
   await db
     .insert(authUser)
@@ -86,15 +99,19 @@ export async function seedTestAccounts(db: Database): Promise<void> {
     const seed = TEST_ACCOUNTS.find((account) => account.email === email);
     if (!seed) continue;
     await billing.enroll(id);
-    if (seed.role === "ProParent") await seedProSubscription(db, id);
+    if (seed.role === "ProParent" || seed.role === "PublicParent") {
+      await seedProSubscription(db, id);
+    }
     if (seed.role === "Admin") {
       await db
         .update(authUser)
         .set({ admin: true, twoFactorEnabled: true })
         .where(eq(authUser.id, id));
     }
-    if ((await children.list(id)).length > 0) continue;
-    for (const child of seed.children) await children.create(id, child);
+    if ((await children.list(id)).length === 0) {
+      for (const child of seed.children) await children.create(id, child);
+    }
+    if (seed.role === "PublicParent" && storage) await seedPublicStories(db, storage, id);
   }
 }
 

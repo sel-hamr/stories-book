@@ -65,7 +65,7 @@ A **Series** (or a lone **Story**) its owner has published for anyone to read, A
 _Avoid_: Shared story, community story
 
 **Pseudonym**:
-The name that replaces a child's real name throughout a **Public Story**.
+The name that replaces a child's real name throughout a **Public Story**, by plain text substitution (no AI), along with any other spellings of the name the **Parent** lists.
 _Avoid_: Nickname, alias
 
 **Report**:

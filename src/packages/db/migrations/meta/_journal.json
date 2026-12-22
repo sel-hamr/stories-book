@@ -78,6 +78,13 @@
       "when": 1797939829081,
       "tag": "0010_prepaid_transfers",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797947316721,
+      "tag": "0011_library",
+      "breakpoints": true
     }
   ]
 }

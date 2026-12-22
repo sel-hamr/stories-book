@@ -7,7 +7,15 @@
       "warn",
       {
         "allowConstantExport": true,
-        "allowExportNames": ["metadata", "viewport", "generateMetadata", "generateViewport"]
+        "allowExportNames": [
+          "metadata",
+          "viewport",
+          "generateMetadata",
+          "generateViewport",
+          "alt",
+          "size",
+          "contentType"
+        ]
       }
     ]
   },

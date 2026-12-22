@@ -34,7 +34,12 @@ export const accountAr: Pick<Messages, "auth"> = {
     devLogin: {
       title: "حسابات تجريبية",
       lead: "للتطوير فقط. سجّل الدخول بحساب تجريبي، بلا كلمة مرور.",
-      roles: { FreeParent: "وليّ أمر، Free", ProParent: "وليّ أمر، Pro", Admin: "مشرف" },
+      roles: {
+        FreeParent: "وليّ أمر، Free",
+        ProParent: "وليّ أمر، Pro",
+        PublicParent: "وليّ أمر بقصص عامة",
+        Admin: "مشرف",
+      },
     },
     signUp: {
       metaTitle: "أنشئ حسابك",

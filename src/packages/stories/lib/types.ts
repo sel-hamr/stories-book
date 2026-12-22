@@ -57,6 +57,28 @@ export interface ChapterInput {
   language?: StoryLanguage;
 }
 
+/**
+ * What a Parent picks to Remix a Public Story: their own children (each with a photo), and
+ * optionally another Illustration Style and Language. The rest comes from the Public Story.
+ */
+export type RemixInput = Pick<
+  StoryInput,
+  "childIds" | "photos" | "transferConsent" | "length" | "illustrationStyle" | "language"
+>;
+
+/** The Public Story a Remix starts from, its text already recast with the remixer's children. */
+export interface RemixSource {
+  /** The Series remixed (the direct parent) and the first original of its chain. */
+  seriesId: string;
+  originSeriesId: string;
+  /** Entered in own-text mode: the AI keeps the words (translating them) and re-illustrates. */
+  text: string;
+  theme: string | null;
+  tone: string;
+  readingLevel: ReadingLevel;
+  secondaryCharacters: string[];
+}
+
 export type InvalidField =
   "prompt" | "children" | "photos" | "consent" | "length" | "options" | "secondary-characters";
 
@@ -170,6 +192,11 @@ export interface Stories {
   quote(accountId: string, length: StoryLength): Promise<Quote>;
   /** Debits the Credits, records the transfer consents and queues the generation. */
   create(accountId: string, input: StoryInput): Promise<CreateStoryResult>;
+  /**
+   * Queues a Remix: a new Series from a Public Story's text, recast with the Account's children,
+   * like `create` (photos, consent, Credits). The Series records its direct parent and first original.
+   */
+  remix(accountId: string, input: RemixInput, source: RemixSource): Promise<CreateStoryResult>;
   /** Queues the next Chapter of the Series this Story ends, like `create`. */
   continue(accountId: string, storyId: string, input: ChapterInput): Promise<ContinueResult>;
   /**

@@ -40,7 +40,12 @@ export const accountFr: Pick<Messages, "auth"> = {
     devLogin: {
       title: "Comptes de test",
       lead: "Développement uniquement. Connectez-vous avec un Compte de test, sans mot de passe.",
-      roles: { FreeParent: "Parent Free", ProParent: "Parent Pro", Admin: "Admin" },
+      roles: {
+        FreeParent: "Parent Free",
+        ProParent: "Parent Pro",
+        PublicParent: "Parent avec Histoires publiques",
+        Admin: "Admin",
+      },
     },
     signUp: {
       metaTitle: "Créer votre Compte",

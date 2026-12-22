@@ -25,6 +25,9 @@ const MAX_PROMPT = 1000;
 /** The Parent's own text, which the AI paginates. */
 const MAX_OWN_TEXT = 8000;
 
+/** A Remix's text: a long Public Story's 16 pages in full. */
+const MAX_REMIX_TEXT = 20000;
+
 /** A Story has at most this many Secondary Characters, Chapters included. */
 export const MAX_SECONDARY_CHARACTERS = 3;
 
@@ -56,6 +59,7 @@ function cleanText(text: unknown, max: number): string | null {
 
 export const cleanPrompt = (prompt: unknown) => cleanText(prompt, MAX_PROMPT);
 export const cleanOwnText = (text: unknown) => cleanText(text, MAX_OWN_TEXT);
+export const cleanRemixText = (text: unknown) => cleanText(text, MAX_REMIX_TEXT);
 
 /** Trimmed Secondary Characters, blanks dropped; null when one is too long or there are too many. */
 export function cleanSecondaryCharacters(

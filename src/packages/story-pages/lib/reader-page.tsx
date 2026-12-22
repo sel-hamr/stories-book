@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { AccountFrame } from "../../account-pages/shell";
 import { useMessages } from "../../i18n/client";
 import { directionOf, format } from "../../i18n/index";
@@ -17,6 +17,10 @@ export interface StoryReaderPageProps {
   /** The next Chapter's form, when this Story can be continued. */
   continuing?: ContinueFormProps;
   remove: () => Promise<RemoveRefusal>;
+  /** More actions in the title row, e.g. Publish. */
+  actions?: ReactNode;
+  /** Under the title, e.g. a Remix's credits. */
+  credits?: ReactNode;
 }
 
 const REFRESH_MS = 5000;
@@ -25,7 +29,13 @@ const REFRESH_MS = 5000;
  * Reads a Story page by page. While it is being made, the page refreshes itself so new pages and
  * illustrations appear as they finish. The text is laid out here, never drawn in the images.
  */
-export function StoryReaderPage({ story, continuing, remove }: StoryReaderPageProps) {
+export function StoryReaderPage({
+  story,
+  continuing,
+  remove,
+  actions,
+  credits,
+}: StoryReaderPageProps) {
   const messages = useMessages();
   const text = messages.stories;
   const [refusal, setRefusal] = useState<RemoveRefusal["kind"] | null>(null);
@@ -47,11 +57,13 @@ export function StoryReaderPage({ story, continuing, remove }: StoryReaderPagePr
       lead={
         <>
           <bdi>{story.starring.join(", ")}</bdi> · {text.status[story.status]}
+          {credits}
         </>
       }
       aside={
         <div className="flex flex-wrap gap-2">
           {continuing && <ContinueDrawer {...continuing} />}
+          {actions}
           <a href="/stories" className={SECONDARY}>
             {text.reader.back}
           </a>

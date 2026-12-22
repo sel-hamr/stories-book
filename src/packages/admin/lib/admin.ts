@@ -2,10 +2,12 @@
 // log (before/after) in the same transaction; the sensitive ones (ban, Credits gift, Override,
 // deletion) need a reason.
 import type { MigrateResult, OverrideFeatures, PlanDraft } from "../../billing/index";
+import { createModeration } from "../../library/moderation";
 import { createCommerce } from "../../payments/index";
 import { createAuditLog } from "./audit";
 import { createCatalogueAdmin } from "./catalogue-admin";
 import { dashboardNumbers } from "./dashboard";
+import { createModerationAdmin } from "./moderation-admin";
 import { sendPriceNotice } from "./price-emails";
 import { servicesOn, transactional } from "./services";
 import { type Admin, type AdminDependencies, accountTarget, type Done } from "./types";
@@ -28,7 +30,11 @@ export function createAdmin(deps: AdminDependencies): Admin {
     auditLog: (options) => audit.list(options),
     async dashboard(period) {
       const numbers = await dashboardNumbers({ db, clock }, period);
-      return { ...numbers, commerce: await commerce.dashboard(numbers.since) };
+      const [commerceNumbers, moderation] = await Promise.all([
+        commerce.dashboard(numbers.since),
+        createModeration({ db, clock }).queueSizes(),
+      ]);
+      return { ...numbers, commerce: commerceNumbers, moderation };
     },
     lookup: (text) => accounts.lookup(text),
     accountIdsByEmail: (emails) => accounts.idsByEmail(emails),
@@ -216,6 +222,7 @@ export function createAdmin(deps: AdminDependencies): Admin {
       }),
 
     ...createCatalogueAdmin(inTransaction),
+    ...createModerationAdmin(deps),
 
     pendingPayments: () => commerce.transfers.pending(),
     transferReceipt: (reference) => commerce.transfers.receipt(reference),
