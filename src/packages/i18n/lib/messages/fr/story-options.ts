@@ -5,14 +5,6 @@ export const storyOptionsFr: Pick<Messages, "storyOptions"> = {
     start: "Comment commence-t-elle ?",
     modes: { theme: "Un Thème", prompt: "Mon idée", "own-text": "Mon propre texte" },
     theme: "Thème",
-    themes: {
-      space: "Voyage dans l'espace",
-      ocean: "Sous la mer",
-      forest: "Forêt enchantée",
-      dinosaurs: "Dinosaures",
-      pirates: "Gentils pirates",
-      "magic-school": "École de magie",
-    },
     ownText: "Votre texte",
     ownTextHint:
       "Nous le découpons en pages et l'illustrons, en gardant vos mots (8000 caractères au plus).",

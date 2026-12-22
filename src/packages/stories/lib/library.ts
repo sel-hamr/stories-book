@@ -16,7 +16,7 @@ import type {
 
 /** The stored story material as the Parent gave it. */
 function storedStart(row: StoryRow): StoryStart {
-  if (row.mode === "theme") return { mode: "theme", theme: row.theme as never };
+  if (row.mode === "theme") return { mode: "theme", theme: row.theme ?? "" };
   if (row.mode === "own-text") return { mode: "own-text", text: row.prompt };
   return { mode: "prompt", prompt: row.prompt };
 }

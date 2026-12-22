@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { useMessages } from "../../i18n/client";
-import { MAX_SECONDARY_CHARACTERS, THEMES, type Theme } from "../../stories/index";
+import { useLocale, useMessages } from "../../i18n/client";
+import { type CatalogueChoice, MAX_SECONDARY_CHARACTERS } from "../../stories/index";
 import { cx } from "../../ui/index";
 import { Chips, FieldLabel, Segmented } from "./new-story-fields";
 import { FIELD } from "./styles";
@@ -12,8 +12,18 @@ const OWN_TEXT_MAX = 8000;
 const MODES = ["theme", "prompt", "own-text"] as const;
 
 /** How the Story starts: a Theme, the Parent's idea, or their own text. Posts `startMode`. */
-export function StartFields({ placeholder, label }: { placeholder: string; label: string }) {
+export function StartFields({
+  placeholder,
+  label,
+  themes,
+}: {
+  placeholder: string;
+  label: string;
+  /** The catalogue's Themes on offer. */
+  themes: CatalogueChoice[];
+}) {
   const text = useMessages().storyOptions;
+  const { locale } = useLocale();
   const [mode, setMode] = useState<string>("prompt");
   const [prompt, setPrompt] = useState("");
   const [own, setOwn] = useState("");
@@ -24,16 +34,16 @@ export function StartFields({ placeholder, label }: { placeholder: string; label
         label={text.start}
         value={mode}
         onChange={setMode}
-        options={MODES.map((value) => ({ value, label: text.modes[value] }))}
+        options={MODES.filter((value) => value !== "theme" || themes.length > 0).map((value) => ({
+          value,
+          label: text.modes[value],
+        }))}
       />
       {mode === "theme" && (
         <Chips
           name="theme"
           label={text.theme}
-          options={(Object.keys(THEMES) as Theme[]).map((value) => ({
-            value,
-            label: text.themes[value],
-          }))}
+          options={themes.map((theme) => ({ value: theme.id, label: theme.labels[locale] }))}
         />
       )}
       {mode === "prompt" && (

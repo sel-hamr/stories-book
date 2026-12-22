@@ -33,7 +33,33 @@ export const authUser = pgTable("auth_user", {
   image: text("image"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  /** Better Auth's two-factor plugin: TOTP is set up and verified. */
+  twoFactorEnabled: boolean("two_factor_enabled").notNull().default(false),
+  /** An Admin runs the business through the admin panel. */
+  admin: boolean("admin").notNull().default(false),
+  /** A banned Account can't sign in; nothing it owns is deleted. */
+  banned: boolean("banned").notNull().default(false),
 });
+
+/** Better Auth's two-factor plugin: one TOTP secret and backup codes per Account. */
+export const authTwoFactor = pgTable(
+  "auth_two_factor",
+  {
+    id: text("id").primaryKey(),
+    secret: text("secret").notNull(),
+    backupCodes: text("backup_codes").notNull(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => authUser.id, { onDelete: "cascade" }),
+    verified: boolean("verified").default(true),
+    failedVerificationCount: integer("failed_verification_count").default(0),
+    lockedUntil: timestamp("locked_until", { withTimezone: true }),
+  },
+  (table) => [
+    index("auth_two_factor_user_id_idx").on(table.userId),
+    index("auth_two_factor_secret_idx").on(table.secret),
+  ],
+);
 
 export const authSession = pgTable(
   "auth_session",
@@ -45,6 +71,8 @@ export const authSession = pgTable(
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
     ipAddress: text("ip_address"),
     userAgent: text("user_agent"),
+    /** The session was opened through a second factor (TOTP or a backup code). */
+    twoFactorVerified: boolean("two_factor_verified").notNull().default(false),
     userId: text("user_id")
       .notNull()
       .references(() => authUser.id, { onDelete: "cascade" }),
@@ -185,6 +213,9 @@ export const billingAccount = pgTable("billing_account", {
     .notNull()
     .references(() => planVersion.id),
   enrolledAt: timestamp("enrolled_at", { withTimezone: true }).notNull(),
+  /** A migration to a dearer Plan Version waits 30 days after the Parent is told. */
+  pendingPlanVersionId: integer("pending_plan_version_id").references(() => planVersion.id),
+  pendingAt: timestamp("pending_at", { withTimezone: true }),
 });
 
 /**
@@ -212,6 +243,8 @@ export const subscription = pgTable("subscription", {
   /** Charges tried for the renewal now due; back to 0 once a renewal is paid. */
   renewalAttempts: integer("renewal_attempts").notNull().default(0),
   failedRenewals: integer("failed_renewals").notNull().default(0),
+  /** Set while the Account is banned: no renewal, no monthly Credits. */
+  suspended: boolean("suspended").notNull().default(false),
 });
 
 /** An Admin's departure from one Account's Plan Version: only the features it sets. */
@@ -370,6 +403,41 @@ export const consent = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
   },
   (table) => [index("consent_account_id_idx").on(table.accountId)],
+);
+
+/**
+ * Admin-managed lists a Parent picks from: Themes, Illustration Styles and Tones. Labels are in
+ * FR/EN/AR; `prompt` is what the AI is told (a Theme's premise, a Style's or Tone's English name).
+ * Never deleted, only retired, since Stories keep the ids they were made with.
+ */
+export const catalogueItem = pgTable(
+  "catalogue_item",
+  {
+    kind: text("kind", { enum: ["theme", "style", "tone"] }).notNull(),
+    id: text("id").notNull(),
+    labels: jsonb("labels").notNull(),
+    prompt: text("prompt").notNull(),
+    active: boolean("active").notNull().default(true),
+    position: integer("position").notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.kind, table.id] })],
+);
+
+/** Every admin action, never deleted: no foreign keys, it outlives the Accounts it names. */
+export const auditEntry = pgTable(
+  "audit_entry",
+  {
+    id: serial("id").primaryKey(),
+    actorId: text("actor_id").notNull(),
+    actorEmail: text("actor_email").notNull(),
+    action: text("action").notNull(),
+    target: text("target").notNull(),
+    before: jsonb("before"),
+    after: jsonb("after"),
+    reason: text("reason"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+  },
+  (table) => [index("audit_entry_created_at_idx").on(table.createdAt)],
 );
 
 /** In-app notifications shown to the Parent until read. */

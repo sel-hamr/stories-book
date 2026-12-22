@@ -1,6 +1,7 @@
 import { and, asc, eq, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import type { Ai } from "../../ai/index";
 import type { Billing } from "../../billing/index";
+import { type CatalogueKind, createCatalogue } from "../../catalogue/index";
 import type { Clock } from "../../clock/index";
 import type { Database } from "../../db/index";
 import { story, storyChild, storyPage } from "../../db/schema";
@@ -34,6 +35,11 @@ type StoryRow = typeof story.$inferSelect;
 export function createGeneration(deps: GenerationDependencies) {
   const { db, clock, billing, ai, storage, email, appUrl } = deps;
   const notifications = createNotifications({ db, clock });
+  const catalogue = createCatalogue({ db });
+
+  /** What the AI is told for a catalogue item, retired or not; its id when it has vanished. */
+  const promptOf = async (kind: CatalogueKind, id: string) =>
+    (await catalogue.find(kind, id))?.prompt ?? id;
   const leaseEnd = () => new Date(clock.now().getTime() + LEASE_MS);
 
   /** Takes the Story for a new runner, unless it is finished or another runner holds it. */
@@ -125,9 +131,8 @@ export function createGeneration(deps: GenerationDependencies) {
       if (!avatarKey) {
         const photo = child.photoKey ? await storage.get(child.photoKey) : null;
         if (!photo) throw new Error(`The photo of ${child.firstName} is missing`);
-        const image = await draw(row, avatarPrompt(row.illustrationStyle, child.firstName), [
-          toDataUrl(photo),
-        ]);
+        const style = await promptOf("style", row.illustrationStyle);
+        const image = await draw(row, avatarPrompt(style, child.firstName), [toDataUrl(photo)]);
         avatarKey = storageKeys.avatar(row.id, child.position);
         await storage.put(avatarKey, image);
         await db
@@ -185,7 +190,14 @@ export function createGeneration(deps: GenerationDependencies) {
     if (written) return;
     const pageCount = PAGE_COUNTS[row.length];
     const previous = await earlierChapters(row);
-    const request = storyRequest({ ...row, pageCount, children: starring, previous });
+    const request = storyRequest({
+      ...row,
+      theme: row.mode === "theme" && row.theme ? await promptOf("theme", row.theme) : null,
+      tone: await promptOf("tone", row.tone),
+      pageCount,
+      children: starring,
+      previous,
+    });
     const generated = await attempt(
       row,
       () => ai.generateText({ system: SYSTEM_PROMPT, prompt: request }),
@@ -208,10 +220,11 @@ export function createGeneration(deps: GenerationDependencies) {
       .from(storyPage)
       .where(and(eq(storyPage.storyId, row.id), isNull(storyPage.imageKey)))
       .orderBy(asc(storyPage.number));
+    const style = await promptOf("style", row.illustrationStyle);
     for (const page of pages) {
       const image = await draw(
         row,
-        pagePrompt(row.illustrationStyle, page.illustration, names, row.secondaryCharacters),
+        pagePrompt(style, page.illustration, names, row.secondaryCharacters),
         avatars,
       );
       const imageKey = storageKeys.page(row.id, page.number);

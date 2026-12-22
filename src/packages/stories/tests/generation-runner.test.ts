@@ -93,7 +93,7 @@ describe("stories: the generation runner", () => {
       kind: "invalid",
       field: "options",
     });
-    expect(await stories.choices(accountId)).toEqual({
+    expect(await stories.choices(accountId)).toMatchObject({
       starrable: [{ id: world.adamId, firstName: "Adam" }],
       lengths: [{ length: "short", cost: 1 }],
       balance: { plan: 2, pack: 0, total: 2 },

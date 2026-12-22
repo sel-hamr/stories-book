@@ -1,38 +1,10 @@
 import type { StoryLength } from "../../billing/index";
 
-// Illustration Styles and Tones will be admin-managed lists; until the admin panel exists they
-// are these code constants.
-export const ILLUSTRATION_STYLES = ["watercolor", "cartoon", "storybook", "paper-cut"] as const;
-export type IllustrationStyle = (typeof ILLUSTRATION_STYLES)[number];
-
-export const TONES = ["adventure", "funny", "bedtime", "learning"] as const;
-export type Tone = (typeof TONES)[number];
-
 export const READING_LEVELS = ["3-5", "6-8", "9-12"] as const;
 export type ReadingLevel = (typeof READING_LEVELS)[number];
 
 export const STORY_LANGUAGES = ["fr", "en", "ar"] as const;
 export type StoryLanguage = (typeof STORY_LANGUAGES)[number];
-
-/**
- * Themes: ready-made premises a Parent picks instead of writing a prompt. Each is story material
- * for the text model, in English whatever the Story's Language.
- */
-export const THEMES = {
-  space:
-    "A trip to the stars: the children fly a little rocket, visit a friendly planet and help a lost star find its place in the sky.",
-  ocean:
-    "Under the sea: the children explore a coral reef, befriend the creatures living there and help keep their home clean.",
-  forest:
-    "A walk in an enchanted forest where the trees whisper, the animals talk and a gentle mystery waits to be solved.",
-  dinosaurs:
-    "A visit to the land of friendly dinosaurs, where the children help a baby dinosaur find its family.",
-  pirates:
-    "A kind pirate crew sails to a treasure island; the treasure turns out to be something to share.",
-  "magic-school":
-    "The first day at a school of magic, where spells go funnily wrong and friendship is the best magic of all.",
-} as const;
-export type Theme = keyof typeof THEMES;
 
 export const PAGE_COUNTS: Record<StoryLength, number> = { short: 8, medium: 12, long: 16 };
 

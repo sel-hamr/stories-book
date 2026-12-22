@@ -3,8 +3,6 @@
 // text, one illustration per page, with retries and a Credit refund on failure) and reading it.
 
 export {
-  ILLUSTRATION_STYLES,
-  type IllustrationStyle,
   MAX_SECONDARY_CHARACTERS,
   PAGE_COUNTS,
   PHOTO_PROVIDER,
@@ -12,13 +10,10 @@ export {
   type ReadingLevel,
   STORY_LANGUAGES,
   type StoryLanguage,
-  THEMES,
-  type Theme,
-  TONES,
-  type Tone,
 } from "./lib/options";
 export { createStories } from "./lib/stories";
 export type {
+  CatalogueChoice,
   ChapterInput,
   ContinueResult,
   CreateStoryResult,

@@ -1,17 +1,18 @@
 import type { Ai } from "../../ai/index";
 import type { Balance, Billing, StoryLength } from "../../billing/index";
+import type { CatalogueLabels } from "../../catalogue/index";
 import type { Children } from "../../children/index";
 import type { Clock } from "../../clock/index";
 import type { Database } from "../../db/index";
 import type { Email } from "../../email/index";
 import type { Storage } from "../../storage/index";
-import type { ReadingLevel, StoryLanguage, Theme } from "./options";
+import type { ReadingLevel, StoryLanguage } from "./options";
 
 export type StoryStatus = "queued" | "generating" | "ready" | "failed";
 
 /** How a Story starts: a ready-made Theme, the Parent's prompt, or their own text to paginate. */
 export type StoryStart =
-  | { mode: "theme"; theme: Theme }
+  | { mode: "theme"; theme: string }
   | { mode: "prompt"; prompt: string }
   | { mode: "own-text"; text: string };
 
@@ -90,6 +91,16 @@ export interface StoryChoices {
   balance: Balance;
   /** Whether illustrations are drawn in HD on this Plan. */
   hd: boolean;
+  /** The catalogue's active Themes, Illustration Styles and Tones, in order. */
+  themes: CatalogueChoice[];
+  styles: CatalogueChoice[];
+  tones: CatalogueChoice[];
+}
+
+/** One item a Parent may pick, labelled in each UI language. */
+export interface CatalogueChoice {
+  id: string;
+  labels: CatalogueLabels;
 }
 
 export interface StoryPage {

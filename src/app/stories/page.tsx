@@ -39,6 +39,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ n
         language: locale,
         provider: PHOTO_PROVIDER,
         hd: choices.hd,
+        themes: choices.themes,
+        styles: choices.styles,
+        tones: choices.tones,
       }}
     />
   );

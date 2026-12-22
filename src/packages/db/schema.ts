@@ -1,11 +1,14 @@
 // Schema entry point: the Drizzle tables that domain modules query.
 export {
+  auditEntry,
   authAccount,
   authSession,
+  authTwoFactor,
   authUser,
   authVerification,
   billingAccount,
   billingOverride,
+  catalogueItem,
   childProfile,
   consent,
   creditCost,

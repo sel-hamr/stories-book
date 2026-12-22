@@ -3,14 +3,6 @@ export const storyOptionsEn = {
     start: "How does it start?",
     modes: { theme: "A Theme", prompt: "My idea", "own-text": "My own text" },
     theme: "Theme",
-    themes: {
-      space: "Space trip",
-      ocean: "Under the sea",
-      forest: "Enchanted forest",
-      dinosaurs: "Dinosaurs",
-      pirates: "Kind pirates",
-      "magic-school": "Magic school",
-    },
     ownText: "Your text",
     ownTextHint:
       "We split it into pages and illustrate it, keeping your words (up to 8000 characters).",

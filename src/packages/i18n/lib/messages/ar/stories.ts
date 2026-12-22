@@ -65,14 +65,7 @@ export const storiesAr: Pick<Messages, "storyEmails" | "stories"> = {
         "9-12": "من 9 إلى 12 سنة",
       },
       style: "أسلوب الرسم",
-      styles: {
-        watercolor: "ألوان مائية",
-        cartoon: "كرتون",
-        storybook: "كتاب مصوّر كلاسيكي",
-        "paper-cut": "قصاصات ورق",
-      },
       tone: "الطابع",
-      tones: { adventure: "مغامرة", funny: "مضحكة", bedtime: "قبل النوم", learning: "تعليمية" },
       language: "لغة القصة",
       consent:
         "أوافق على إرسال هذه الصور إلى {provider} في {country} لرسم شخصيات أطفالي. تُحذف كل صورة مباشرة بعد ذلك.",

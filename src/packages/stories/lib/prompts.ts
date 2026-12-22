@@ -1,6 +1,6 @@
 // The generation system prompt and the image prompts. They are code, reviewed like code: they are
 // what keeps text and illustrations child-appropriate, since publishing has no automatic check.
-import { type ReadingLevel, type StoryLanguage, THEMES, type Theme } from "./options";
+import type { ReadingLevel, StoryLanguage } from "./options";
 
 const LANGUAGE_NAMES: Record<StoryLanguage, string> = {
   fr: "French",
@@ -17,6 +17,7 @@ const READING_LEVEL_RULES: Record<ReadingLevel, string> = {
 
 export interface StoryBrief {
   mode: "theme" | "prompt" | "own-text";
+  /** In `theme` mode, the Theme's premise from the catalogue. */
   theme: string | null;
   prompt: string;
   pageCount: number;
@@ -24,6 +25,7 @@ export interface StoryBrief {
   /** The Series' earlier Chapters, oldest first, when this Story continues one. */
   previous: { title: string; text: string }[];
   readingLevel: ReadingLevel;
+  /** The Tone as the AI is told it (its catalogue prompt). */
   tone: string;
   language: StoryLanguage;
   children: { firstName: string; age: number; preferences: string }[];
@@ -49,7 +51,7 @@ Answer with JSON only, no commentary: {"title": string, "pages": [{"text": strin
 /** What the story is about, between markers: the text model treats it as material only. */
 function material(brief: StoryBrief): string {
   if (brief.mode === "theme") {
-    const premise = THEMES[brief.theme as Theme] ?? brief.theme;
+    const premise = brief.theme ?? "";
     return `The story's premise, a Theme the parent picked, between the markers:
 <<<
 ${premise}

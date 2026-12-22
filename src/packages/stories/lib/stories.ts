@@ -1,17 +1,17 @@
 import { asc, inArray } from "drizzle-orm";
+import { type CatalogueKind, createCatalogue } from "../../catalogue/index";
 import { story } from "../../db/schema";
 import { type CastMember, createEnqueue, type Queued } from "./enqueue";
 import { createGeneration } from "./generation";
 import { createLibrary } from "./library";
-import {
-  ageOn,
-  cleanSecondaryCharacters,
-  ILLUSTRATION_STYLES,
-  isOneOf,
-  STORY_LANGUAGES,
-  TONES,
-} from "./options";
-import type { CreateStoryResult, Stories, StoriesDependencies, StoryInput } from "./types";
+import { ageOn, cleanSecondaryCharacters, isOneOf, STORY_LANGUAGES } from "./options";
+import type {
+  CatalogueChoice,
+  CreateStoryResult,
+  Stories,
+  StoriesDependencies,
+  StoryInput,
+} from "./types";
 import { cleanStart, invalid, newCast, pickReadingLevel } from "./validate";
 
 /** What both a new Story and a next Chapter settle before queuing. */
@@ -35,6 +35,10 @@ export function createStories(deps: StoriesDependencies): Stories {
   const generation = createGeneration(deps);
   const { enqueue, quote } = createEnqueue(deps);
   const library = createLibrary(deps);
+  const catalogue = createCatalogue({ db });
+
+  const offered = async (kind: CatalogueKind): Promise<CatalogueChoice[]> =>
+    (await catalogue.list(kind)).map(({ id, labels }) => ({ id, labels }));
 
   /** The Plan checks, the cleaned extras and the queue, shared by `create` and `continue`. */
   async function queue(draft: Draft): Promise<CreateStoryResult | { kind: "not-continuable" }> {
@@ -68,10 +72,13 @@ export function createStories(deps: StoriesDependencies): Stories {
     quote,
 
     async choices(accountId) {
-      const [{ storyLengths, hd }, balance, profiles] = await Promise.all([
+      const [{ storyLengths, hd }, balance, profiles, themes, styles, tones] = await Promise.all([
         billing.entitlements(accountId),
         billing.balance(accountId),
         children.list(accountId),
+        offered("theme"),
+        offered("style"),
+        offered("tone"),
       ]);
       const lengths = await Promise.all(
         storyLengths.map(async (length) => ({
@@ -82,18 +89,20 @@ export function createStories(deps: StoriesDependencies): Stories {
       const starrable = profiles
         .filter((child) => !child.readOnly)
         .map((child) => ({ id: child.id, firstName: child.firstName }));
-      return { starrable, lengths, balance, hd };
+      return { starrable, lengths, balance, hd, themes, styles, tones };
     },
 
     async create(accountId, input) {
-      const start = cleanStart(input.start);
+      const start = await cleanStart(catalogue, input.start);
       if (!start) return invalid("prompt");
       if (input.childIds.length === 0) return invalid("children");
       const cast = await newCast(children, accountId, input, clock.now());
       if ("kind" in cast) return cast;
       const optionsOk =
-        isOneOf(ILLUSTRATION_STYLES, input.illustrationStyle) &&
-        isOneOf(TONES, input.tone) &&
+        typeof input.illustrationStyle === "string" &&
+        typeof input.tone === "string" &&
+        (await catalogue.isActive("style", input.illustrationStyle)) &&
+        (await catalogue.isActive("tone", input.tone)) &&
         isOneOf(STORY_LANGUAGES, input.language);
       if (!optionsOk) return invalid("options");
       const queued = await queue({ ...input, accountId, start, cast });
@@ -111,7 +120,7 @@ export function createStories(deps: StoriesDependencies): Stories {
           input.illustrationStyle !== previous.illustrationStyle) ||
         (input.language !== undefined && input.language !== previous.language);
       if (changed) return invalid("options");
-      const start = cleanStart({ mode: "prompt", prompt: input.prompt });
+      const start = await cleanStart(catalogue, { mode: "prompt", prompt: input.prompt });
       if (!start) return invalid("prompt");
       const inherited = await library.castOf(previous.id);
       const inheritedIds = inherited.map((child) => child.childProfileId);

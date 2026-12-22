@@ -60,14 +60,7 @@ export const storiesEn = {
       readingLevelAuto: "Fits the youngest child",
       readingLevels: { "3-5": "Ages 3 to 5", "6-8": "Ages 6 to 8", "9-12": "Ages 9 to 12" },
       style: "Illustration Style",
-      styles: {
-        watercolor: "Watercolor",
-        cartoon: "Cartoon",
-        storybook: "Classic storybook",
-        "paper-cut": "Paper cut",
-      },
       tone: "Tone",
-      tones: { adventure: "Adventure", funny: "Funny", bedtime: "Bedtime", learning: "Learning" },
       language: "Story language",
       consent:
         "I agree to send these photos to {provider} in {country} to draw my children's Avatars. Each photo is deleted right after.",

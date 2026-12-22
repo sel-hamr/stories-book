@@ -3,14 +3,13 @@
 import { useActionState, useState } from "react";
 import { FormMessage } from "../../account-pages/shell";
 import type { StoryLength } from "../../billing/index";
-import { useMessages } from "../../i18n/client";
+import { useLocale, useMessages } from "../../i18n/client";
 import { format, LANGUAGE_NAMES, type Messages } from "../../i18n/index";
 import {
-  ILLUSTRATION_STYLES,
+  type CatalogueChoice,
   READING_LEVELS,
   STORY_LANGUAGES,
   type StoryLanguage,
-  TONES,
 } from "../../stories/index";
 import { cx } from "../../ui/index";
 import { Chips, FieldLabel, PhotoDrop, Segmented } from "./new-story-fields";
@@ -37,6 +36,10 @@ export interface NewStoryFormProps {
   provider: { name: string; country: string };
   /** Illustrations are drawn in HD on this Plan. */
   hd?: boolean;
+  /** The catalogue's Themes, Illustration Styles and Tones on offer. */
+  themes: CatalogueChoice[];
+  styles: CatalogueChoice[];
+  tones: CatalogueChoice[];
 }
 
 /** Start (Theme, idea or own text), starring children with one photo each, options, consent, the cost and the actions. */
@@ -48,9 +51,15 @@ export function NewStoryForm({
   language,
   provider,
   hd = false,
+  themes,
+  styles,
+  tones,
   onCancel,
 }: NewStoryFormProps & { onCancel: () => void }) {
   const messages = useMessages();
+  const { locale } = useLocale();
+  const labelled = (items: CatalogueChoice[]) =>
+    items.map((item) => ({ value: item.id, label: item.labels[locale] }));
   const text = messages.stories.create;
   const errors: Errors = { ...text.errors, ...messages.storyOptions.errors };
   const [state, formAction, pending] = useActionState(action, {});
@@ -121,7 +130,7 @@ export function NewStoryForm({
                 ))}
             </div>
           )}
-          <StartFields label={text.prompt} placeholder={text.promptPlaceholder} />
+          <StartFields label={text.prompt} placeholder={text.promptPlaceholder} themes={themes} />
           <SecondaryFields />
         </div>
         <div className="space-y-7">
@@ -136,16 +145,8 @@ export function NewStoryForm({
               hint: text.lengthPages[entry.length],
             }))}
           />
-          <Chips
-            name="illustrationStyle"
-            label={text.style}
-            options={ILLUSTRATION_STYLES.map((value) => ({ value, label: text.styles[value] }))}
-          />
-          <Chips
-            name="tone"
-            label={text.tone}
-            options={TONES.map((value) => ({ value, label: text.tones[value] }))}
-          />
+          <Chips name="illustrationStyle" label={text.style} options={labelled(styles)} />
+          <Chips name="tone" label={text.tone} options={labelled(tones)} />
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="block">
               <FieldLabel>{text.readingLevel}</FieldLabel>

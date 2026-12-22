@@ -62,19 +62,7 @@ export const storiesFr: Pick<Messages, "storyEmails" | "stories"> = {
       readingLevelAuto: "Adapté au plus jeune enfant",
       readingLevels: { "3-5": "3 à 5 ans", "6-8": "6 à 8 ans", "9-12": "9 à 12 ans" },
       style: "Style d'illustration",
-      styles: {
-        watercolor: "Aquarelle",
-        cartoon: "Dessin animé",
-        storybook: "Livre d'images classique",
-        "paper-cut": "Papier découpé",
-      },
       tone: "Ton",
-      tones: {
-        adventure: "Aventure",
-        funny: "Drôle",
-        bedtime: "Pour s'endormir",
-        learning: "Pour apprendre",
-      },
       language: "Langue de l'Histoire",
       consent:
         "J'accepte d'envoyer ces photos à {provider} ({country}) pour dessiner les Avatars de mes enfants. Chaque photo est supprimée juste après.",

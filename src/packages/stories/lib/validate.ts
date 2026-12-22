@@ -1,4 +1,5 @@
 // Checks on what a Parent submits, shared by a new Story and a next Chapter.
+import type { Catalogue } from "../../catalogue/index";
 import type { Children } from "../../children/index";
 import type { CastMember } from "./enqueue";
 import { imageTypeOf } from "./files";
@@ -11,8 +12,6 @@ import {
   READING_LEVELS,
   type ReadingLevel,
   readingLevelFor,
-  THEMES,
-  type Theme,
 } from "./options";
 import type { InvalidField, StoryStart } from "./types";
 
@@ -21,13 +20,14 @@ export type Invalid = { kind: "invalid"; field: InvalidField };
 export const invalid = (field: InvalidField): Invalid => ({ kind: "invalid", field });
 
 /** The story material as stored: mode, Theme id and the prompt or own text. */
-export function cleanStart(
+export async function cleanStart(
+  catalogue: Catalogue,
   start: StoryStart | undefined,
-): { mode: StoryStart["mode"]; theme: string | null; prompt: string } | null {
+): Promise<{ mode: StoryStart["mode"]; theme: string | null; prompt: string } | null> {
   if (start?.mode === "theme") {
-    return isOneOf(Object.keys(THEMES) as Theme[], start.theme)
-      ? { mode: "theme", theme: start.theme, prompt: "" }
-      : null;
+    const offered =
+      typeof start.theme === "string" && (await catalogue.isActive("theme", start.theme));
+    return offered ? { mode: "theme", theme: start.theme, prompt: "" } : null;
   }
   if (start?.mode === "prompt") {
     const prompt = cleanPrompt(start.prompt);
