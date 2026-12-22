@@ -44,7 +44,7 @@ export function AuthShell({ title, accent, lead, children, footer }: AuthShellPr
           amount={0}
           className="mx-auto flex w-full max-w-[440px] flex-col justify-center py-8 lg:py-12"
         >
-          <h1 className="font-display text-[clamp(36px,4.4vw,56px)] leading-[1.02] font-medium tracking-[-0.035em] text-balance">
+          <h1 className="font-display text-[clamp(36px,4.4vw,48px)] leading-[1.02] font-medium tracking-[-0.035em] text-balance">
             {title}
             {accent && <> {accent}</>}
           </h1>
