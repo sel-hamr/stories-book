@@ -2,7 +2,8 @@
 
 import { useState, useTransition } from "react";
 import { useLocale, useMessages } from "../../i18n/client";
-import { format } from "../../i18n/index";
+import { format, formatMoney } from "../../i18n/index";
+import type { PaymentMethod } from "../../payments/index";
 import { cx } from "../../ui/index";
 import { FormMessage } from "./fields";
 
@@ -18,7 +19,6 @@ const PRIMARY = cx(
 const SECONDARY = cx(BUTTON, "border border-foreground/15 hover:bg-foreground/5");
 
 /** What the Parent sees of their Plan and what they can buy, prepared by the page. */
-export type PaymentMethod = "card" | "youcanpay" | "transfer";
 
 export interface PlanSummary {
   planName: string;
@@ -50,8 +50,7 @@ export interface PlanActions {
 
 function useMoney() {
   const { locale } = useLocale();
-  return (minor: number) =>
-    new Intl.NumberFormat(locale, { style: "currency", currency: "MAD" }).format(minor / 100);
+  return (minor: number) => formatMoney(minor, locale);
 }
 
 function useDay() {

@@ -1,5 +1,5 @@
 import { and, count, gte, inArray, type SQL, sql } from "drizzle-orm";
-import type { Clock } from "../../clock/index";
+import { type Clock, DAY_MS } from "../../clock/index";
 import type { Database } from "../../db/index";
 import { authUser, story } from "../../db/schema";
 
@@ -23,8 +23,6 @@ export interface DashboardNumbers {
   /** AI cost of the generations that finished, ready or failed, in USD. */
   aiCostUsd: Metric;
 }
-
-const DAY_MS = 86_400_000;
 
 interface Buckets {
   since: Date;

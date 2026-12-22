@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { createPlans } from "../../billing/index";
 import { createCommerce } from "../index";
 import { type CommerceWorld, createCommerceWorld, PARENT_EMAIL } from "./commerce-world";
 
@@ -90,6 +91,52 @@ describe("prepaid periods: reminder 7 days before expiry, Free at expiry if unpa
     // The next period gets its own reminder.
     clock.set(new Date("2026-03-08T10:00:00Z"));
     expect(await commerce.runRenewals()).toMatchObject({ reminded: 1 });
+  });
+
+  it("a renewal transfer validated after expiry starts on the Pro Plan Version now on sale", async () => {
+    const { commerce, billing, accountId, clock, database } = world;
+    await proByTransfer();
+    clock.set(new Date("2026-02-08T10:00:00Z"));
+    await commerce.runRenewals();
+    const [next] = await commerce.transfers.ofAccount(accountId, 1);
+    if (!next) throw new Error("no reminder transfer");
+    await commerce.transfers.submitReceipt(accountId, next.reference, { file: PDF });
+    // Pro changes while the receipt waits: more Credits, same price. Then the period ends.
+    const plans = createPlans({ db: database.db, clock });
+    await plans.saveDraft("pro", { monthlyCredits: 10 });
+    await plans.publish("pro");
+    clock.set(new Date("2026-02-15T10:00:00Z"));
+    expect(await commerce.runRenewals()).toMatchObject({ downgraded: 1 });
+
+    clock.set(new Date("2026-02-16T10:00:00Z"));
+    expect(await commerce.transfers.validate(next.reference)).toEqual({ kind: "done" });
+
+    const pro = await billing.publishedVersion("pro");
+    expect((await billing.entitlements(accountId)).plan.id).toBe("pro");
+    expect(await billing.balance(accountId)).toEqual({ plan: 10, pack: 0, total: 10 });
+    expect(await commerce.subscription(accountId)).toMatchObject({
+      planVersionId: pro.id,
+      amountMinor: 9900,
+      paidUntil: new Date("2026-03-16T10:00:00Z"),
+    });
+  });
+
+  it("a dearer Pro published since never applies to a period paid at the old price", async () => {
+    const { commerce, accountId, clock, database } = world;
+    const started = await commerce.buyPro(accountId, "monthly", options("transfer"));
+    if (started.kind !== "checkout") throw new Error("no transfer");
+    const paidFor = (await world.billing.publishedVersion("pro")).id;
+    await commerce.transfers.submitReceipt(accountId, started.session.reference, { file: PDF });
+    const plans = createPlans({ db: database.db, clock });
+    await plans.saveDraft("pro", { priceMonthlyMinor: 12900 });
+    await plans.publish("pro");
+
+    await commerce.transfers.validate(started.session.reference);
+
+    expect(await commerce.subscription(accountId)).toMatchObject({
+      planVersionId: paidFor,
+      amountMinor: 9900,
+    });
   });
 
   it("YouCan Pay makes a prepaid period too, paid again online to renew it", async () => {

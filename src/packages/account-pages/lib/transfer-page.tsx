@@ -2,7 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { useLocale, useMessages } from "../../i18n/client";
-import { format } from "../../i18n/index";
+import { format, formatMoney } from "../../i18n/index";
 import { cx } from "../../ui/index";
 import { AccountFrame } from "./account-frame";
 import { FormMessage } from "./fields";
@@ -56,9 +56,7 @@ export function TransferPage({
   const text = useMessages().transfer;
   const { locale } = useLocale();
   const [state, action, pending] = useActionState(submit, {});
-  const amount = new Intl.NumberFormat(locale, { style: "currency", currency: "MAD" }).format(
-    transfer.amountMinor / 100,
-  );
+  const amount = formatMoney(transfer.amountMinor, locale);
   const purchase =
     transfer.purchase.kind === "pro"
       ? text.pro[transfer.purchase.period]

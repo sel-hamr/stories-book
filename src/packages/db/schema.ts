@@ -16,6 +16,7 @@ export {
   creditPack,
   exampleNote,
   notification,
+  PAYMENT_METHODS,
   paymentCheckout,
   paymentEvent,
   paymentTransfer,

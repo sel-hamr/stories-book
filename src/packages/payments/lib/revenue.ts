@@ -1,7 +1,7 @@
 import { and, eq, gte, inArray, sql } from "drizzle-orm";
 import type { Database } from "../../db/index";
 import { paymentCheckout, paymentEvent } from "../../db/schema";
-import type { PaymentMethod } from "./payments";
+import { PAYMENT_METHODS, type PaymentMethod } from "./payments";
 
 /** Money received since `since` (first payments and renewals), MAD centimes, by payment method. */
 export async function revenueSince(
@@ -22,6 +22,7 @@ export async function revenueSince(
       ),
     )
     .groupBy(paymentCheckout.method);
-  const of = (method: PaymentMethod) => rows.find((row) => row.method === method)?.total ?? 0;
-  return { card: of("card"), youcanpay: of("youcanpay"), transfer: of("transfer") };
+  const totals = Object.fromEntries(PAYMENT_METHODS.map((method) => [method, 0]));
+  for (const row of rows) totals[row.method] = row.total;
+  return totals as Record<PaymentMethod, number>;
 }

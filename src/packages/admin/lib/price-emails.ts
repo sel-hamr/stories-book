@@ -1,16 +1,14 @@
 import type { ScheduledMigration } from "../../billing/index";
 import type { Database } from "../../db/index";
 import { type Email, linkEmail } from "../../email/index";
-import { DEFAULT_LOCALE, format, getMessages, type Locale } from "../../i18n/index";
+import {
+  DEFAULT_LOCALE,
+  formatDay as day,
+  format,
+  getMessages,
+  formatMoney as mad,
+} from "../../i18n/index";
 import { contactOf } from "../../identity/contact";
-
-const day = (date: Date, locale: Locale) =>
-  new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone: "Africa/Casablanca" }).format(
-    date,
-  );
-
-const mad = (minor: number, locale: Locale) =>
-  new Intl.NumberFormat(locale, { style: "currency", currency: "MAD" }).format(minor / 100);
 
 /**
  * Tells a Parent their Plan's price rises on a date (30 days ahead), at the price of their

@@ -1,6 +1,12 @@
 // The payments package's tables, re-exported by schema.ts (which drizzle-kit reads).
 import { date, index, integer, pgTable, text, timestamp } from "drizzle-orm/pg-core";
 
+/**
+ * How a Parent pays: card (Payzone, renews), YouCan Pay or bank transfer (prepaid, one payment at
+ * a time). The one list every module derives its payment method type from.
+ */
+export const PAYMENT_METHODS = ["card", "youcanpay", "transfer"] as const;
+
 // Payments package. A checkout is one payment started with the Payments provider; its events are
 // the provider webhooks received about it, keyed by the provider's event id so a redelivery is
 // recorded once. No foreign key to the Account: accounting records outlive a deleted Account.
@@ -14,9 +20,7 @@ export const paymentCheckout = pgTable(
     amountMinor: integer("amount_minor").notNull(),
     returnUrl: text("return_url").notNull(),
     /** How the Parent pays: card (Payzone or the mock), bank transfer, or YouCan Pay (prepaid). */
-    method: text("method", { enum: ["card", "transfer", "youcanpay"] })
-      .notNull()
-      .default("card"),
+    method: text("method", { enum: PAYMENT_METHODS }).notNull().default("card"),
     /** The Parent's UI language when paying: later emails about this payment speak it. */
     locale: text("locale", { enum: ["fr", "en", "ar"] })
       .notNull()

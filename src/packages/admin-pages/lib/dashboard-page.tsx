@@ -1,6 +1,7 @@
 "use client";
 
 import type { AdminDashboard, DashboardPeriod, Metric } from "../../admin/index";
+import type { PaymentMethod } from "../../payments/index";
 import { cx } from "../../ui/index";
 import { AdminFrame } from "./admin-frame";
 import { CARD, FOCUS, mad } from "./styles";
@@ -60,11 +61,12 @@ const count = (value: number) => String(Math.round(value));
 const percent = (value: number) => `${(value * 100).toFixed(1)}%`;
 const usd = (value: number) => `$${value.toFixed(2)}`;
 
-const REVENUE = [
-  { method: "card", label: "Card" },
-  { method: "youcanpay", label: "YouCan Pay" },
-  { method: "transfer", label: "Bank transfer" },
-] as const;
+// A Record, so a new payment method can't be left off the dashboard.
+const REVENUE_LABELS: Record<PaymentMethod, string> = {
+  card: "Card",
+  youcanpay: "YouCan Pay",
+  transfer: "Bank transfer",
+};
 
 function Figure({ label, value }: { label: string; value: string }) {
   return (
@@ -112,11 +114,11 @@ export function AdminDashboardPage({ numbers }: { numbers: AdminDashboard }) {
         </a>
       </div>
       <div className="grid gap-4 sm:grid-cols-3">
-        {REVENUE.map(({ method, label }) => (
+        {Object.entries(REVENUE_LABELS).map(([method, label]) => (
           <Figure
             key={method}
             label={`${label} revenue over the period`}
-            value={mad(numbers.commerce.revenueMinorByMethod[method])}
+            value={mad(numbers.commerce.revenueMinorByMethod[method as PaymentMethod])}
           />
         ))}
       </div>

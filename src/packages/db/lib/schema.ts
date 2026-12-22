@@ -115,7 +115,14 @@ export const authVerification = pgTable(
   (table) => [index("auth_verification_identifier_idx").on(table.identifier)],
 );
 
-export { paymentCheckout, paymentEvent, paymentTransfer } from "./payment-schema";
+import { PAYMENT_METHODS } from "./payment-schema";
+
+export {
+  PAYMENT_METHODS,
+  paymentCheckout,
+  paymentEvent,
+  paymentTransfer,
+} from "./payment-schema";
 
 // Billing package. Plans are data: each Plan has numbered Plan Versions (draft, then published);
 // an Account sits on one Plan Version until migrated. Credits are a ledger of signed entries in two
@@ -189,7 +196,7 @@ export const subscription = pgTable("subscription", {
     .references(() => planVersion.id),
   period: text("period", { enum: ["monthly", "yearly"] }).notNull(),
   /** card renews automatically; transfer and youcanpay are prepaid periods. */
-  method: text("method", { enum: ["card", "transfer", "youcanpay"] }).notNull(),
+  method: text("method", { enum: PAYMENT_METHODS }).notNull(),
   /** The language of the Subscription's emails: the Parent's UI language when they paid. */
   locale: text("locale", { enum: ["fr", "en", "ar"] }).notNull(),
   /** The Checkout whose card is charged again at each renewal. */

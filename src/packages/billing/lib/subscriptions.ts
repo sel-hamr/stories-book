@@ -1,7 +1,7 @@
 import { and, count, eq, gt, lt, sql } from "drizzle-orm";
-import type { Clock } from "../../clock/index";
+import { type Clock, DAY_MS } from "../../clock/index";
 import type { Database } from "../../db/index";
-import { plan, planVersion, subscription } from "../../db/schema";
+import { type PAYMENT_METHODS, plan, planVersion, subscription } from "../../db/schema";
 import type { Locale } from "../../i18n/index";
 import { createBilling } from "./billing";
 import { addMonths, monthsElapsed } from "./months";
@@ -10,7 +10,10 @@ export type SubscriptionPeriod = "monthly" | "yearly";
 /** cancelled: at period end as asked; unpaid: card renewal failed; expired: prepaid period not renewed. */
 export type DowngradeReason = "cancelled" | "unpaid" | "expired";
 /** card renews automatically; transfer and youcanpay are prepaid periods, renewed by paying again. */
-export type SubscriptionMethod = "card" | "transfer" | "youcanpay";
+export type SubscriptionMethod = (typeof PAYMENT_METHODS)[number];
+
+/** Whether a period paid this way is prepaid: never charged again, paid again by the Parent. */
+export const isPrepaidMethod = (method: SubscriptionMethod): boolean => method !== "card";
 
 /** Days after the billing date when a failed card renewal is charged again: 3 retries. */
 export const RENEWAL_RETRY_DAYS = [2, 4, 6] as const;
@@ -19,7 +22,6 @@ export const RENEWAL_GRACE_DAYS = 7;
 /** Days before a prepaid period ends when the Parent is reminded to pay the next one. */
 export const PREPAID_REMINDER_DAYS = 7;
 
-const DAY_MS = 86_400_000;
 /** The charge on the billing date, then the retries. */
 const RENEWAL_CHARGES = 1 + RENEWAL_RETRY_DAYS.length;
 const PERIOD_MONTHS: Record<SubscriptionPeriod, number> = { monthly: 1, yearly: 12 };
@@ -140,7 +142,7 @@ export function createSubscriptions({ db, clock }: { db: Database; clock: Clock 
 
   function view({ row, planName }: Row): Subscription {
     const paidUntil = addMonths(row.anchorAt, row.monthsPaid);
-    const prepaid = row.method !== "card";
+    const prepaid = isPrepaidMethod(row.method);
     const unpaid = paidUntil <= clock.now() && !row.cancelAtPeriodEnd && !prepaid;
     return {
       accountId: row.accountId,
@@ -235,7 +237,7 @@ export function createSubscriptions({ db, clock }: { db: Database; clock: Clock 
 
     async extend(accountId, period) {
       const found = await one(accountId);
-      if (!found || found.row.method === "card") return false;
+      if (!found || !isPrepaidMethod(found.row.method)) return false;
       const monthsPaid = found.row.monthsPaid + PERIOD_MONTHS[period];
       // Adds to the months paid in SQL: two payments applied at once each add their period.
       await db

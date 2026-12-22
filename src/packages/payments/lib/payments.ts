@@ -1,9 +1,12 @@
 import type { SubscriptionMethod } from "../../billing/index";
+import { PAYMENT_METHODS } from "../../db/schema";
 import type { Locale } from "../../i18n/index";
 
 /** How a Parent pays: card (renews), bank transfer or YouCan Pay (prepaid periods, one-off). */
 export type PaymentMethod = SubscriptionMethod;
-export const PAYMENT_METHODS: readonly PaymentMethod[] = ["card", "youcanpay", "transfer"];
+/** The methods paid through a provider and its webhooks; a bank transfer has none. */
+export type ProviderMethod = Exclude<PaymentMethod, "transfer">;
+export { PAYMENT_METHODS };
 
 export interface CheckoutRequest {
   accountId: string;

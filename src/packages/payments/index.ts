@@ -31,6 +31,7 @@ export type {
   Payments,
   PaymentWebhookEvent,
   PaymentWebhookType,
+  ProviderMethod,
 } from "./lib/payments";
 export { PAYMENT_METHODS } from "./lib/payments";
 export {

@@ -1,7 +1,7 @@
 // Plans as admin data: drafts, publishing, migrating chosen Accounts (a price increase waits
 // 30 days after the Parent is told), Credit costs per action and Credit Packs.
 import { and, asc, desc, eq, inArray, isNotNull, lte, ne } from "drizzle-orm";
-import type { Clock } from "../../clock/index";
+import { type Clock, DAY_MS } from "../../clock/index";
 import type { Database } from "../../db/index";
 import {
   billingAccount,
@@ -15,7 +15,6 @@ import { STORY_LENGTHS, type StoryLength } from "./billing";
 
 /** Days between telling the Parents of a price increase and moving them to the dearer version. */
 export const PRICE_NOTICE_DAYS = 30;
-const DAY_MS = 86_400_000;
 
 export interface PlanVersionView {
   id: number;

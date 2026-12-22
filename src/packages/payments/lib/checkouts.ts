@@ -11,6 +11,7 @@ import type {
   Payments,
   PaymentWebhookEvent,
   PaymentWebhookType,
+  ProviderMethod,
 } from "./payments";
 
 export const CHECKOUT_STATUSES = ["pending", "paid", "failed"] as const;
@@ -93,7 +94,7 @@ export interface Checkouts {
    * Verifies a webhook delivery with the method's provider (default card), checks it against the
    * checkout, records it once. A checkout paid another way is unknown to that provider.
    */
-  handleWebhook(request: Request, method?: "card" | "youcanpay"): Promise<WebhookResult>;
+  handleWebhook(request: Request, method?: ProviderMethod): Promise<WebhookResult>;
   /**
    * Checks an event (a renewal charge the provider answered directly, a transfer an Admin
    * decided) and records it once. `method` refuses it unless the checkout is paid that way;
@@ -104,8 +105,7 @@ export interface Checkouts {
 
 export function createCheckouts(dependencies: CheckoutsDependencies): Checkouts {
   const { db, payments, youcanpay, clock, onEvent } = dependencies;
-  const providerFor = (method: "card" | "youcanpay") =>
-    method === "youcanpay" ? youcanpay : payments;
+  const providerFor = (method: ProviderMethod) => (method === "youcanpay" ? youcanpay : payments);
 
   async function record(
     event: PaymentWebhookEvent,

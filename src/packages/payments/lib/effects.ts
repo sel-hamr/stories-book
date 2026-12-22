@@ -1,4 +1,10 @@
-import { createBilling, createSubscriptions } from "../../billing/index";
+import {
+  type Billing,
+  createBilling,
+  createSubscriptions,
+  isPrepaidMethod,
+  type SubscriptionPeriod,
+} from "../../billing/index";
 import type { Clock } from "../../clock/index";
 import { contactOf } from "../../identity/contact";
 import type { Checkout, Transaction } from "./checkouts";
@@ -35,16 +41,17 @@ export async function applyPaymentEvent({
     if (item?.kind === "subscription") {
       const current = await subscriptions.of(checkout.accountId);
       // A prepaid period paid again (transfer, YouCan Pay): one more period from its end.
-      if (current?.prepaid && checkout.method !== "card") {
+      if (current?.prepaid && isPrepaidMethod(checkout.method)) {
         await subscriptions.extend(checkout.accountId, item.period);
         return undefined;
       }
+      const version = await versionToActivate(createBilling({ db: tx, clock }), item, checkout);
       const activated = await subscriptions.activate({
         accountId: checkout.accountId,
-        planVersionId: item.planVersionId,
+        planVersionId: version.id,
         period: item.period,
         reference: checkout.reference,
-        amountMinor: checkout.amountMinor,
+        amountMinor: version.amountMinor,
         locale: checkout.locale,
         method: checkout.method,
       });
@@ -82,4 +89,23 @@ export async function applyPaymentEvent({
       });
   }
   return undefined;
+}
+
+/**
+ * The Plan Version a paid Pro Checkout starts a Subscription on. Usually the one it was priced on;
+ * when another version of the Plan was published since (e.g. a renewal transfer validated after
+ * the Account went back to Free), the current one, unless it costs more for the period than was
+ * paid: a price rise needs 30 days' notice, so the paid-for version stays until migrated.
+ */
+async function versionToActivate(
+  billing: Billing,
+  item: { planVersionId: number; period: SubscriptionPeriod },
+  checkout: Checkout,
+): Promise<{ id: number; amountMinor: number }> {
+  const paidFor = { id: item.planVersionId, amountMinor: checkout.amountMinor };
+  const { planId } = await billing.planVersion(item.planVersionId);
+  const current = await billing.publishedVersion(planId);
+  const price = item.period === "yearly" ? current.priceYearlyMinor : current.priceMonthlyMinor;
+  if (current.id === paidFor.id || price > checkout.amountMinor) return paidFor;
+  return { id: current.id, amountMinor: price };
 }

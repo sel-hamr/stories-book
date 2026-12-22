@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, isNotNull, isNull, lte } from "drizzle-orm";
 import { createSubscriptions } from "../../billing/index";
-import type { Clock } from "../../clock/index";
+import { type Clock, DAY_MS } from "../../clock/index";
 import type { Database } from "../../db/index";
 import { paymentCheckout, paymentTransfer } from "../../db/schema";
 import type { Locale } from "../../i18n/index";
@@ -14,8 +14,6 @@ import { sniffReceipt } from "./receipt-file";
 export const RECEIPT_RETENTION_DAYS = 90;
 /** Largest receipt a Parent can upload. */
 export const RECEIPT_MAX_BYTES = 10 * 1024 * 1024;
-
-const DAY_MS = 86_400_000;
 
 export type TransferStatus = "awaiting-receipt" | "in-review" | "validated" | "rejected";
 

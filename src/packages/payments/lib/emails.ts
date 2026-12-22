@@ -1,15 +1,14 @@
 import type { DowngradeReason } from "../../billing/index";
 import type { Database } from "../../db/index";
 import { type Email, linkEmail } from "../../email/index";
-import { format, getMessages, type Locale } from "../../i18n/index";
+import {
+  formatDay as day,
+  format,
+  getMessages,
+  type Locale,
+  formatMoney as money,
+} from "../../i18n/index";
 import { contactOf } from "../../identity/contact";
-
-function day(date: Date, locale: Locale): string {
-  return new Intl.DateTimeFormat(locale, {
-    dateStyle: "long",
-    timeZone: "Africa/Casablanca",
-  }).format(date);
-}
 
 export interface PaymentEmails {
   /** A renewal charge failed: Pro stays during the grace period, we try again. */
@@ -55,10 +54,6 @@ export interface BankDetails {
   holder: string;
   bank: string;
   rib: string;
-}
-
-function money(minor: number, locale: Locale): string {
-  return new Intl.NumberFormat(locale, { style: "currency", currency: "MAD" }).format(minor / 100);
 }
 
 export function createPaymentEmails(deps: {

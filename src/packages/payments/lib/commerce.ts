@@ -1,6 +1,7 @@
 import {
   createBilling,
   createSubscriptions,
+  isPrepaidMethod,
   type Subscription,
   type SubscriptionPeriod,
 } from "../../billing/index";
@@ -13,7 +14,7 @@ import { type Checkouts, createCheckouts, type WebhookResult } from "./checkouts
 import { applyPaymentEvent } from "./effects";
 import { type BankDetails, createPaymentEmails } from "./emails";
 import { itemText } from "./items";
-import type { CheckoutSession, PaymentMethod, Payments } from "./payments";
+import type { CheckoutSession, PaymentMethod, Payments, ProviderMethod } from "./payments";
 import { remindPrepaid } from "./prepaid";
 import { revenueSince } from "./revenue";
 import { createTransfers, type Transfers } from "./transfers";
@@ -107,7 +108,7 @@ export interface Commerce {
   /** Undoes a cancel before the period ends. */
   resume(accountId: string): Promise<boolean>;
   /** Verifies a provider webhook (default the card one), records it once and applies its effect. */
-  handleWebhook(request: Request, method?: "card" | "youcanpay"): Promise<WebhookResult>;
+  handleWebhook(request: Request, method?: ProviderMethod): Promise<WebhookResult>;
   /**
    * The sweep: monthly Plan Credits, card renewal charges and retries, prepaid reminders,
    * downgrades and the receipt purge. Safe to rerun.
@@ -181,7 +182,7 @@ export function createCommerce(deps: CommerceDependencies): Commerce {
 
     async buyPro(accountId, period, options) {
       const current = await subscriptions.of(accountId);
-      const prepaidMethod = (options.method ?? "card") !== "card";
+      const prepaidMethod = isPrepaidMethod(options.method ?? "card");
       // Only a prepaid period is paid again, and only another prepaid way.
       if (current && !(current.prepaid && prepaidMethod)) return { kind: "already-subscribed" };
       // The next period stays on the Account's Plan Version, at its price.

@@ -5,7 +5,7 @@ export type { ConsentSummary, DeleteAccountResult, PrivacyActions } from "./lib/
 export type { ChildFormState } from "./lib/child-form";
 export type { ChildProfileActions } from "./lib/child-profiles";
 export { ForgotPasswordPage, ResetPasswordPage } from "./lib/password-pages";
-export type { PaymentMethod, PlanActions, PlanSummary } from "./lib/plan-section";
+export type { PlanActions, PlanSummary } from "./lib/plan-section";
 export { SignInPage } from "./lib/sign-in-page";
 export { SignUpPage } from "./lib/sign-up-page";
 export { type ReceiptError, type ReceiptState, TransferPage } from "./lib/transfer-page";

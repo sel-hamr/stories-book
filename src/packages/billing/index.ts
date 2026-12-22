@@ -39,6 +39,7 @@ export type {
 } from "./lib/subscriptions";
 export {
   createSubscriptions,
+  isPrepaidMethod,
   PREPAID_REMINDER_DAYS,
   RENEWAL_GRACE_DAYS,
   RENEWAL_RETRY_DAYS,
