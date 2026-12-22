@@ -6,6 +6,7 @@ import { LanguageSwitch, useMessages } from "../../i18n/client";
 import { Reveal } from "../../motion-kit/index";
 import { cx, Logo } from "../../ui/index";
 import { AuthShowcase } from "./auth-showcase";
+import { AUTH_COLUMN, AUTH_TITLE } from "./auth-title";
 
 interface AuthShellProps {
   title: string;
@@ -42,9 +43,9 @@ export function AuthShell({ title, accent, lead, children, footer }: AuthShellPr
           y={20}
           blur={8}
           amount={0}
-          className="mx-auto flex w-full max-w-[440px] flex-col justify-center py-8 lg:py-12"
+          className={cx("mx-auto flex w-full flex-col justify-center py-8 lg:py-12", AUTH_COLUMN)}
         >
-          <h1 className="font-display text-[clamp(36px,4.4vw,56px)] leading-[1.02] font-medium tracking-[-0.035em] text-balance">
+          <h1 className={AUTH_TITLE}>
             {title}
             {accent && <> {accent}</>}
           </h1>
