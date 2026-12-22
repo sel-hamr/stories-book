@@ -1,6 +1,6 @@
 import type { Messages } from "../en/index";
 
-export const billingFr: Pick<Messages, "paymentEmails" | "billing"> = {
+export const billingFr: Pick<Messages, "paymentEmails" | "priceEmails" | "billing"> = {
   paymentEmails: {
     action: "Aller à mon compte",
     renewalFailed: {
@@ -16,6 +16,11 @@ export const billingFr: Pick<Messages, "paymentEmails" | "billing"> = {
       unpaid:
         "Nous n'avons pas pu renouveler votre abonnement : votre compte est repassé en Free. Vos histoires restent lisibles et vos crédits de pack sont conservés. Les crédits Pro restants sont perdus.",
     },
+  },
+  priceEmails: {
+    subject: "Le prix de votre offre {plan} change le {date}",
+    body: "Le {date}, votre offre {plan} passe à une nouvelle version à {amount} par mois (contre {previous} aujourd'hui). Rien ne change d'ici là, et vous pouvez changer ou résilier votre offre depuis votre compte.",
+    action: "Aller à mon compte",
   },
   billing: {
     title: "Offre et paiements",

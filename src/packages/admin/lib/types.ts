@@ -1,0 +1,136 @@
+import type {
+  Balance,
+  CreditPackView,
+  Entitlements,
+  MigrateResult,
+  MigrationPreview,
+  OverrideFeatures,
+  PlanDraft,
+  PlanView,
+  PublishResult,
+  SaveDraftResult,
+  Subscription,
+} from "../../billing/index";
+import type {
+  CatalogueInput,
+  CatalogueItem,
+  CatalogueKind,
+  SaveCatalogueResult,
+} from "../../catalogue/index";
+import type { Clock } from "../../clock/index";
+import type { Database } from "../../db/index";
+import type { Email } from "../../email/index";
+import type {
+  AccountContent,
+  AccountRecord,
+  AdminIdentity,
+  SetAdminResult,
+} from "../../identity/accounts";
+import type { Storage } from "../../storage/index";
+import type { FailedGeneration, RefundResult, StoryMetadata } from "../../stories/records";
+import type { AuditEntry } from "./audit";
+import type { DashboardNumbers, DashboardPeriod } from "./dashboard";
+
+export interface AdminDependencies {
+  db: Database;
+  clock: Clock;
+  email: Email;
+  storage: Storage;
+  /** Public origin of the app, for links in emails. */
+  appUrl: string;
+}
+
+export type Done = { kind: "done" };
+export type ReasonRequired = { kind: "reason-required" };
+export type NotFound = { kind: "not-found" };
+
+/** Everything an Admin sees of one Account. Its private Stories are metadata only. */
+export interface AccountView {
+  account: AccountRecord;
+  entitlements: Entitlements;
+  balance: Balance;
+  override: { features: OverrideFeatures; reason: string } | null;
+  /** A dearer Plan Version waiting for its date. */
+  pending: { planVersionId: number; effectiveAt: Date } | null;
+  subscription: Subscription | null;
+  stories: StoryMetadata[];
+}
+
+export interface Admin {
+  /** What deleting an Account removes besides its rows (its Story files), for self-deletion too. */
+  content: AccountContent;
+  auditLog(options?: { target?: string; limit?: number }): Promise<AuditEntry[]>;
+  dashboard(period: DashboardPeriod): Promise<DashboardNumbers>;
+
+  lookup(text: string): Promise<AccountRecord[]>;
+  account(accountId: string): Promise<AccountView | null>;
+  /** Pack Credits, with a reason. */
+  giftCredits(
+    actor: AdminIdentity,
+    accountId: string,
+    credits: number,
+    reason: string,
+  ): Promise<Done | ReasonRequired | NotFound | { kind: "invalid" }>;
+  /** Replaces the Account's Override (empty removes it), with a reason. */
+  setOverride(
+    actor: AdminIdentity,
+    accountId: string,
+    features: OverrideFeatures,
+    reason: string,
+  ): Promise<Done | ReasonRequired | NotFound>;
+  /**
+   * Ban (with a reason): sign-in blocked, sessions ended, Subscription suspended; nothing deleted
+   * or refunded. Unban reverses it.
+   */
+  setBanned(
+    actor: AdminIdentity,
+    accountId: string,
+    banned: boolean,
+    reason: string,
+  ): Promise<Done | ReasonRequired | NotFound | { kind: "self" }>;
+  setAdmin(actor: AdminIdentity, accountId: string, admin: boolean): Promise<SetAdminResult>;
+  /** Deletes the Account and everything it owns, with a reason. */
+  deleteAccount(
+    actor: AdminIdentity,
+    accountId: string,
+    reason: string,
+  ): Promise<Done | ReasonRequired | NotFound | { kind: "self" }>;
+
+  plans(): Promise<PlanView[]>;
+  saveDraft(actor: AdminIdentity, planId: string, changes: PlanDraft): Promise<SaveDraftResult>;
+  publishPlan(actor: AdminIdentity, planId: string): Promise<PublishResult>;
+  previewMigration(accountIds: string[], planVersionId: number): Promise<MigrationPreview>;
+  /** Migrates; Parents whose price rises are emailed and moved 30 days later. */
+  migrate(
+    actor: AdminIdentity,
+    accountIds: string[],
+    planVersionId: number,
+  ): Promise<MigrateResult>;
+  /** The time-based work: scheduled Plan Version migrations whose date has come. */
+  runDue(): Promise<{ migrationsApplied: number }>;
+  creditCosts(): Promise<{ action: string; credits: number }[]>;
+  setCreditCost(
+    actor: AdminIdentity,
+    action: string,
+    credits: number,
+  ): Promise<Done | { kind: "invalid" }>;
+  creditPacks(): Promise<CreditPackView[]>;
+  saveCreditPack(actor: AdminIdentity, pack: CreditPackView): Promise<Done | { kind: "invalid" }>;
+
+  /** Every item of a catalogue, retired ones included. */
+  catalogue(kind: CatalogueKind): Promise<CatalogueItem[]>;
+  saveCatalogueItem(actor: AdminIdentity, input: CatalogueInput): Promise<SaveCatalogueResult>;
+  setCatalogueItemActive(
+    actor: AdminIdentity,
+    kind: CatalogueKind,
+    id: string,
+    active: boolean,
+  ): Promise<Done | NotFound>;
+
+  failedGenerations(): Promise<FailedGeneration[]>;
+  /** Gives a failed Story's Credits back, unless they already were. */
+  refundGeneration(
+    actor: AdminIdentity,
+    storyId: string,
+  ): Promise<Done | { kind: Exclude<RefundResult, "refunded"> }>;
+}

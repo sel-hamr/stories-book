@@ -1,6 +1,6 @@
 import type { Messages } from "../en/index";
 
-export const billingAr: Pick<Messages, "paymentEmails" | "billing"> = {
+export const billingAr: Pick<Messages, "paymentEmails" | "priceEmails" | "billing"> = {
   paymentEmails: {
     action: "الذهاب إلى حسابي",
     renewalFailed: {
@@ -16,6 +16,11 @@ export const billingAr: Pick<Messages, "paymentEmails" | "billing"> = {
       unpaid:
         "تعذّر تجديد اشتراكك، لذلك عاد حسابك إلى الخطة المجانية. تبقى قصصك متاحة للقراءة وتحتفظ بأرصدة الحزم. أما أرصدة Pro المتبقية فقد انتهت.",
     },
+  },
+  priceEmails: {
+    subject: "يتغيّر سعر خطة {plan} في {date}",
+    body: "في {date} تنتقل خطة {plan} إلى نسخة جديدة بسعر {amount} شهريًا (بدلًا من {previous}). لا شيء يتغيّر قبل ذلك، ويمكنك تغيير خطتك أو إلغاؤها من حسابك.",
+    action: "الذهاب إلى حسابي",
   },
   billing: {
     title: "الخطة والمدفوعات",

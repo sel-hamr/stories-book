@@ -1,17 +1,17 @@
 import type { BetterAuthPlugin } from "better-auth";
 import { APIError, createAuthEndpoint } from "better-auth/api";
 import { setSessionCookie } from "better-auth/cookies";
-import { inArray } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import * as z from "zod";
 import { createBilling } from "../../billing/index";
 import { type ChildProfileInput, createChildren } from "../../children/index";
 import { systemClock } from "../../clock/index";
 import type { Database } from "../../db/index";
-import { authUser } from "../../db/schema";
+import { authSession, authUser } from "../../db/schema";
 import { seedProSubscription } from "../../payments/dev-seed";
 
-/** What a test Account stands for in the Test accounts box. Later tickets add Admin… */
-export type TestAccountRole = "FreeParent" | "ProParent";
+/** What a test Account stands for in the Test accounts box. */
+export type TestAccountRole = "FreeParent" | "ProParent" | "Admin";
 
 export interface TestAccount {
   email: string;
@@ -40,6 +40,8 @@ const TEST_ACCOUNTS: readonly TestAccountSeed[] = [
       { firstName: "Ilyas", birthDate: "2021-07-08", preferences: "trains, the moon" },
     ],
   },
+  // An Admin with 2FA on: dev login stands in for both the password and the TOTP code.
+  { email: "admin@test.storiesbook.local", name: "Test Admin", role: "Admin", children: [] },
 ];
 
 type DevLoginEnv = Partial<Record<"DEV_LOGIN" | "NODE_ENV", string>>;
@@ -85,6 +87,12 @@ export async function seedTestAccounts(db: Database): Promise<void> {
     if (!seed) continue;
     await billing.enroll(id);
     if (seed.role === "ProParent") await seedProSubscription(db, id);
+    if (seed.role === "Admin") {
+      await db
+        .update(authUser)
+        .set({ admin: true, twoFactorEnabled: true })
+        .where(eq(authUser.id, id));
+    }
     if ((await children.list(id)).length > 0) continue;
     for (const child of seed.children) await children.create(id, child);
   }
@@ -107,8 +115,11 @@ export async function listTestAccounts(db: Database): Promise<TestAccount[]> {
   );
 }
 
-/** Better Auth plugin: `POST /dev-login/sign-in { email }` signs in as a test Account. */
-export function devLogin() {
+/**
+ * Better Auth plugin: `POST /dev-login/sign-in { email }` signs in as a test Account. The test
+ * Admin's session counts as passed through 2FA, like its missing password.
+ */
+export function devLogin(db: Database) {
   return {
     id: "dev-login",
     endpoints: {
@@ -124,6 +135,10 @@ export function devLogin() {
             : null;
           if (!found) throw new APIError("NOT_FOUND");
           const session = await ctx.context.internalAdapter.createSession(found.user.id);
+          await db
+            .update(authSession)
+            .set({ twoFactorVerified: true })
+            .where(and(eq(authSession.id, session.id), eq(authSession.userId, found.user.id)));
           await setSessionCookie(ctx, { session, user: found.user });
           return ctx.json({ email: found.user.email });
         },

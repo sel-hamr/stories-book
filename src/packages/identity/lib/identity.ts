@@ -1,13 +1,23 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import { APIError } from "better-auth/api";
+import { twoFactor } from "better-auth/plugins/two-factor";
+import { eq } from "drizzle-orm";
 import { createBilling } from "../../billing/index";
 import { type Clock, systemClock } from "../../clock/index";
 import type { Database } from "../../db/index";
-import { authAccount, authSession, authUser, authVerification } from "../../db/schema";
+import {
+  authAccount,
+  authSession,
+  authTwoFactor,
+  authUser,
+  authVerification,
+} from "../../db/schema";
 import type { Email } from "../../email/index";
 import { DEFAULT_LOCALE, type Locale, localeOfHeaders } from "../../i18n/index";
 import { devLogin } from "./dev-login";
 import { approveEmailChangeMessage, resetPasswordMessage, verifyEmailMessage } from "./emails";
+import { secondFactorProof } from "./second-factor";
 
 // Account emails speak the language of the request that triggered them, like the pages do.
 function localeOf(request: Request | undefined): Locale {
@@ -58,6 +68,7 @@ export function createIdentity({
         session: authSession,
         account: authAccount,
         verification: authVerification,
+        twoFactor: authTwoFactor,
       },
     }),
     emailAndPassword: {
@@ -93,11 +104,33 @@ export function createIdentity({
     },
     socialProviders: google ? { google } : {},
     // Every new Account (password or Google) joins the current Free Plan Version with its welcome Credits.
+    // A banned Account gets no session, whatever the sign-in method.
     databaseHooks: {
       user: { create: { after: (user) => billing.enroll(user.id) } },
+      session: {
+        create: {
+          before: async (session) => {
+            const [user] = await db
+              .select({ banned: authUser.banned })
+              .from(authUser)
+              .where(eq(authUser.id, session.userId));
+            if (user?.banned) {
+              throw new APIError("FORBIDDEN", {
+                code: "ACCOUNT_BANNED",
+                message: "This Account is banned.",
+              });
+            }
+          },
+        },
+      },
     },
-    // Always registered; the route refuses unless dev login is enabled (never in production).
-    plugins: [devLogin()],
+    plugins: [
+      // TOTP with backup codes. Admins must set it up; Parents may.
+      twoFactor({ issuer: "Stories Book" }),
+      secondFactorProof(db),
+      // Always registered; the route refuses unless dev login is enabled (never in production).
+      devLogin(db),
+    ],
   });
 }
 

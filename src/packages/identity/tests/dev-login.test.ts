@@ -4,6 +4,7 @@ import { createChildren } from "../../children/index";
 import { createFakeClock } from "../../clock/testing";
 import { createTestDatabase, type TestDatabase } from "../../db/testing";
 import { createFakeEmail } from "../../email/testing";
+import { adminAccess } from "../accounts";
 import { devLoginEnabled, listTestAccounts, seedTestAccounts } from "../dev-login";
 import { createIdentity, type Identity } from "../index";
 import { BASE_URL, createBrowser } from "./browser";
@@ -36,7 +37,24 @@ describe("dev-login: sign in as a seeded test Account without a password", () =>
     expect(await listTestAccounts(database.db)).toEqual([
       { email: "parent@test.storiesbook.local", name: "Test Parent", role: "FreeParent" },
       { email: "pro@test.storiesbook.local", name: "Test Pro Parent", role: "ProParent" },
+      { email: "admin@test.storiesbook.local", name: "Test Admin", role: "Admin" },
     ]);
+  });
+
+  it("the test Admin opens the admin panel straight away, 2FA on", async () => {
+    await seedTestAccounts(database.db);
+    await seedTestAccounts(database.db);
+    const browser = createBrowser(identity);
+    await browser.post("/dev-login/sign-in", { email: "admin@test.storiesbook.local" });
+    expect(await adminAccess(database.db, identity, browser.headers())).toMatchObject({
+      kind: "admin",
+      admin: { email: "admin@test.storiesbook.local" },
+    });
+    const parent = createBrowser(identity);
+    await parent.post("/dev-login/sign-in", { email: "parent@test.storiesbook.local" });
+    expect(await adminAccess(database.db, identity, parent.headers())).toEqual({
+      kind: "not-admin",
+    });
   });
 
   it("the Pro Parent is on Pro with 8 Plan Credits, a card Subscription and two Child Profiles", async () => {

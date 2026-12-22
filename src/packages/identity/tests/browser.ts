@@ -12,6 +12,8 @@ export interface Browser {
   signedInEmail(): Promise<string | null>;
   /** The signed-in Account's id, or null when signed out. */
   signedInId(): Promise<string | null>;
+  /** The request headers a page would get from this browser (its cookies). */
+  headers(): Headers;
 }
 
 /**
@@ -61,6 +63,11 @@ export function createBrowser(
     },
     async signedInId() {
       return (await signedInUser())?.id ?? null;
+    },
+    headers() {
+      const headers = new Headers({ origin: BASE_URL });
+      headers.set("cookie", [...cookies].map(([name, value]) => `${name}=${value}`).join("; "));
+      return headers;
     },
   };
 }

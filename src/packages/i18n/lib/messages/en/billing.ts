@@ -15,6 +15,11 @@ export const billingEn = {
         "We couldn't renew your subscription, so your Account is back on Free. Your Stories stay readable and your Pack Credits are kept. Plan Credits left from Pro are gone.",
     },
   },
+  priceEmails: {
+    subject: "Your {plan} Plan price changes on {date}",
+    body: "On {date}, your {plan} Plan moves to a new version at {amount} a month (it was {previous}). Nothing changes before then, and you can change or cancel your Plan from your Account.",
+    action: "Go to my Account",
+  },
   billing: {
     title: "Plan and payments",
     current: "You are on the {plan} Plan.",

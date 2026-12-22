@@ -92,6 +92,11 @@ export interface Subscriptions {
   downgrade(accountId: string, reason: DowngradeReason): Promise<boolean>;
   /** Accounts with a live Subscription (renewing, cancelled until period end, or in grace). */
   activeCount(): Promise<number>;
+  /**
+   * A ban suspends the Subscription: no renewal charge, no monthly Credits, no downgrade, until
+   * it is lifted. False when the Account has no Subscription.
+   */
+  setSuspended(accountId: string, suspended: boolean): Promise<boolean>;
 }
 
 export function createSubscriptions({ db, clock }: { db: Database; clock: Clock }): Subscriptions {
@@ -270,7 +275,9 @@ export function createSubscriptions({ db, clock }: { db: Database; clock: Clock 
 
     async resetDueCredits() {
       let reset = 0;
-      for (const row of await rows()) if (await catchUpCredits(row)) reset += 1;
+      for (const row of await rows()) {
+        if (!row.row.suspended && (await catchUpCredits(row))) reset += 1;
+      }
       return reset;
     },
 
@@ -278,6 +285,7 @@ export function createSubscriptions({ db, clock }: { db: Database; clock: Clock 
       const now = clock.now().getTime();
       const work: DueWork[] = [];
       for (const row of await rows()) {
+        if (row.row.suspended) continue;
         const current = view(row);
         const paidUntil = current.paidUntil.getTime();
         if (paidUntil > now) continue;
@@ -311,6 +319,15 @@ export function createSubscriptions({ db, clock }: { db: Database; clock: Clock 
         await txBilling.resetPlanCredits(accountId, 0, `downgrade:${reason}`);
         return true;
       });
+    },
+
+    async setSuspended(accountId, suspended) {
+      const updated = await db
+        .update(subscription)
+        .set({ suspended })
+        .where(eq(subscription.accountId, accountId))
+        .returning({ accountId: subscription.accountId });
+      return updated.length > 0;
     },
 
     async activeCount() {

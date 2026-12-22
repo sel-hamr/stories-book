@@ -1,0 +1,12 @@
+// Admin entry point: the admin panel's operations (Accounts, Plans, catalogues, failed
+// Generations, dashboard), each logged in the audit log with a reason where it matters.
+
+export { createAdmin } from "./lib/admin";
+export { type AuditEntry } from "./lib/audit";
+export {
+  DASHBOARD_PERIODS,
+  type DashboardNumbers,
+  type DashboardPeriod,
+  type Metric,
+} from "./lib/dashboard";
+export type { AccountView, Admin, AdminDependencies } from "./lib/types";

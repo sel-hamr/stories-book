@@ -79,6 +79,10 @@ export interface Billing {
   grantPackCredits(accountId: string, credits: number, reason: string): Promise<void>;
   /** Replaces the Account's Override. An empty one removes it. */
   setOverride(accountId: string, features: OverrideFeatures, reason: string): Promise<void>;
+  /** The Account's Override, or null when it follows its Plan Version. */
+  override(accountId: string): Promise<{ features: OverrideFeatures; reason: string } | null>;
+  /** Whether a spend was refunded. */
+  refunded(spendId: string): Promise<boolean>;
   /** The Plan's latest published Plan Version. */
   publishedVersion(planId: string): Promise<PlanVersionPrice>;
   planVersion(id: number): Promise<PlanVersionPrice>;
@@ -315,6 +319,23 @@ export function createBilling({ db, clock }: BillingDependencies): Billing {
         ];
         if (entries.length > 0) await tx.insert(creditEntry).values(entries);
       });
+    },
+
+    async override(accountId) {
+      const [row] = await db
+        .select({ features: billingOverride.features, reason: billingOverride.reason })
+        .from(billingOverride)
+        .where(eq(billingOverride.accountId, accountId));
+      return row ? { features: row.features as OverrideFeatures, reason: row.reason } : null;
+    },
+
+    async refunded(spendId) {
+      const [row] = await db
+        .select({ id: creditEntry.id })
+        .from(creditEntry)
+        .where(and(eq(creditEntry.spendId, spendId), eq(creditEntry.kind, "refund")))
+        .limit(1);
+      return row !== undefined;
     },
 
     async setOverride(accountId, features, reason) {
