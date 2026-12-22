@@ -55,7 +55,7 @@ describe("YouCan Pay adapter", () => {
       amountMinor: 5900,
       returnUrl: "/account?paid=1",
       locale: "ar",
-      customerIp: "196.12.0.1",
+      parentIp: "196.12.0.1",
     });
 
     expect(session.reference).toMatch(/^ycp_[0-9a-f]{32}$/);

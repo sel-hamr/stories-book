@@ -47,7 +47,7 @@ export function createYouCanPayPayments(config: YouCanPayConfig): Payments {
           order_id: reference,
           amount: request.amountMinor,
           currency: "MAD",
-          customer_ip: request.customerIp ?? "0.0.0.0",
+          customer_ip: request.parentIp ?? "0.0.0.0",
           success_url: back,
           error_url: back,
           metadata: { reference, item: request.item },

@@ -57,7 +57,7 @@ describe("bank transfer: RIB, reference, receipt, Admin validation", () => {
 
     const submitted = await commerce.transfers.submitReceipt(accountId, reference, {
       file: PNG,
-      amountMinor: 9900,
+      amount: "99,00",
       paidOn: "2026-01-15",
     });
 
@@ -146,7 +146,7 @@ describe("bank transfer: RIB, reference, receipt, Admin validation", () => {
     expect(await upload(new TextEncoder().encode("<html>"))).toEqual({ kind: "invalid-file" });
     expect(await upload(PDF, "someone-else")).toEqual({ kind: "not-found" });
     expect(
-      await commerce.transfers.submitReceipt(accountId, reference, { file: PDF, amountMinor: -5 }),
+      await commerce.transfers.submitReceipt(accountId, reference, { file: PDF, amount: "-5" }),
     ).toEqual({ kind: "invalid-details" });
     expect(await upload(PDF)).toEqual({ kind: "submitted" });
     await commerce.transfers.validate(reference);
@@ -162,11 +162,11 @@ describe("bank transfer: RIB, reference, receipt, Admin validation", () => {
 
     clock.advance({ days: 89, hours: 23 });
     expect(await commerce.runRenewals()).toMatchObject({ receiptsPurged: 0 });
-    expect(storage.keys()).toEqual([`receipts/${reference}`]);
+    expect(storage.keys()).toHaveLength(1);
 
     clock.advance({ hours: 1 });
     expect(await commerce.runRenewals()).toMatchObject({ receiptsPurged: 1 });
-    expect(storage.deleted).toEqual([`receipts/${reference}`]);
+    expect(storage.keys()).toEqual([]);
     expect(await commerce.transfers.receipt(reference)).toBeNull();
     expect(await commerce.transfers.of(accountId, reference)).toMatchObject({
       reference,
@@ -175,6 +175,49 @@ describe("bank transfer: RIB, reference, receipt, Admin validation", () => {
       receiptType: null,
     });
     expect(await commerce.runRenewals()).toMatchObject({ receiptsPurged: 0 });
+  });
+
+  it("a new receipt replaces the earlier one; none can replace a decided one", async () => {
+    const { commerce, accountId, clock, storage } = world;
+    const reference = await startTransfer();
+    await commerce.transfers.submitReceipt(accountId, reference, { file: PNG });
+    clock.advance({ minutes: 5 });
+    await commerce.transfers.submitReceipt(accountId, reference, { file: PDF });
+
+    expect(storage.keys()).toHaveLength(1);
+    expect((await commerce.transfers.receipt(reference))?.contentType).toBe("application/pdf");
+
+    await commerce.transfers.validate(reference);
+    clock.advance({ minutes: 5 });
+    await commerce.transfers.submitReceipt(accountId, reference, { file: PNG });
+    expect(storage.keys()).toHaveLength(1);
+    expect((await commerce.transfers.receipt(reference))?.data).toEqual(PDF);
+  });
+
+  it("an Account's receipts are deleted with it; the transfers stay", async () => {
+    const { commerce, accountId, storage } = world;
+    const reference = await startTransfer("pack");
+    await commerce.transfers.submitReceipt(accountId, reference, { file: PDF });
+
+    await commerce.transfers.purgeAccount(accountId);
+
+    expect(storage.keys()).toEqual([]);
+    expect(await commerce.transfers.receipt(reference)).toBeNull();
+    expect(await commerce.transfers.pending()).toMatchObject([{ reference, amountMinor: 5900 }]);
+  });
+
+  it("a Pro transfer is not validated over a card Subscription paid since", async () => {
+    const { commerce, accountId, billing } = world;
+    const reference = await startTransfer();
+    await commerce.transfers.submitReceipt(accountId, reference, { file: PDF });
+    await world.goPro();
+
+    expect(await commerce.transfers.validate(reference)).toEqual({ kind: "already-subscribed" });
+    expect(await commerce.transfers.reject(reference, "Paid by card: refunded")).toEqual({
+      kind: "done",
+    });
+    expect(await commerce.subscription(accountId)).toMatchObject({ method: "card" });
+    expect(await billing.balance(accountId)).toEqual({ plan: 8, pack: 0, total: 8 });
   });
 
   it("a card Pro can't be bought again by transfer", async () => {

@@ -37,7 +37,7 @@ describe("admin: Pending payments", () => {
     });
     if (started.kind !== "checkout") throw new Error("no transfer");
     const { reference } = started.session;
-    await commerce.transfers.submitReceipt(accountId, reference, { file: PDF, amountMinor: 99000 });
+    await commerce.transfers.submitReceipt(accountId, reference, { file: PDF, amount: "990" });
     return [accountId, reference];
   }
 

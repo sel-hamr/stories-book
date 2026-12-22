@@ -5,6 +5,7 @@ import type { DeleteAccountResult } from "../../packages/account-pages/index";
 import { getDatabase } from "../../packages/db/index";
 import { createAccounts } from "../../packages/identity/accounts";
 import { currentAccount } from "../../packages/identity/server";
+import { getCommerce } from "../../packages/payments/server";
 import { getStoryRecords } from "../../packages/stories/server";
 
 /**
@@ -18,7 +19,13 @@ export async function deleteOwnAccount(confirmation: string): Promise<DeleteAcco
   const records = getStoryRecords();
   const accounts = createAccounts({
     db: getDatabase(),
-    content: { purge: (accountId) => records.purgeFiles(accountId) },
+    content: {
+      async purge(accountId) {
+        await records.purgeFiles(accountId);
+        // Receipt files go with the Account; the transfer's reference and amount stay.
+        await getCommerce().transfers.purgeAccount(accountId);
+      },
+    },
   });
   const result = await accounts.removeOwn(account.id);
   if (result.kind === "admin") return { error: "admin" };

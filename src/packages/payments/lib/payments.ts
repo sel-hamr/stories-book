@@ -16,7 +16,7 @@ export interface CheckoutRequest {
   /** The Parent's UI language: later emails about this payment speak it. Default French. */
   locale?: Locale;
   /** The Parent's IP address, which YouCan Pay asks for. */
-  customerIp?: string;
+  parentIp?: string;
 }
 
 /** A charge of the card saved by a paid checkout, e.g. a Subscription renewal. */

@@ -30,7 +30,7 @@ async function purchaseOptions(method: unknown) {
     returnUrl: RETURN_URL,
     locale: await getLocale(),
     method: methodOf(method),
-    customerIp: forwarded || undefined,
+    parentIp: forwarded || undefined,
   };
 }
 

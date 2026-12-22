@@ -84,10 +84,10 @@ Each module exposes a small entry point. Web routes and server actions are thin 
 
 ## Retention
 
-| Data                            | Kept until                                           |
-| ------------------------------- | ---------------------------------------------------- |
-| Child photo                     | Deleted right after Avatar derivation                |
-| Avatar                          | The last Chapter of its Series is deleted            |
-| Bank transfer receipt           | 90 days after validation (reference and amount kept) |
-| Consent records, audit log      | Forever                                              |
-| Everything of a deleted Account | Deleted at once, purged from backups within 30 days  |
+| Data                            | Kept until                                             |
+| ------------------------------- | ------------------------------------------------------ |
+| Child photo                     | Deleted right after Avatar derivation                  |
+| Avatar                          | The last Chapter of its Series is deleted              |
+| Bank transfer receipt           | 90 days after the decision (reference and amount kept) |
+| Consent records, audit log      | Forever                                                |
+| Everything of a deleted Account | Deleted at once, purged from backups within 30 days    |

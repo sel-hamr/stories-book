@@ -1,4 +1,5 @@
 import { and, asc, desc, eq, isNotNull, isNull, lte } from "drizzle-orm";
+import { createSubscriptions } from "../../billing/index";
 import type { Clock } from "../../clock/index";
 import type { Database } from "../../db/index";
 import { paymentCheckout, paymentTransfer } from "../../db/schema";
@@ -40,8 +41,8 @@ export interface Transfer {
 
 export interface ReceiptUpload {
   file: Uint8Array;
-  /** Optional: the amount the Parent sent, MAD centimes. */
-  amountMinor?: number | null;
+  /** Optional: the amount the Parent sent, in MAD as they typed it ("99", "99.50", "99,5"). */
+  amount?: string | null;
   /** Optional: the day they sent it, `YYYY-MM-DD`. */
   paidOn?: string | null;
 }
@@ -59,7 +60,8 @@ export type DecideResult =
   | { kind: "not-found" }
   | { kind: "already-decided" }
   | { kind: "no-receipt" }
-  | { kind: "reason-required" };
+  | { kind: "reason-required" }
+  | { kind: "already-subscribed" };
 
 /** Runs in the transaction that records the decision, e.g. the Admin's audit entry. */
 export type AlsoApply = (tx: Transaction) => Promise<void>;
@@ -76,12 +78,17 @@ export interface Transfers {
   pending(): Promise<Transfer[]>;
   /** A receipt file, for Admins only. Null once deleted. */
   receipt(reference: string): Promise<{ data: Uint8Array; contentType: string } | null>;
-  /** The money arrived: the purchase is granted now, the Parent emailed. */
+  /**
+   * The money arrived: the purchase is granted now, the Parent emailed. Refused (already-subscribed)
+   * for Pro when the Account has a card Subscription since: refund it instead.
+   */
   validate(reference: string, alsoApply?: AlsoApply): Promise<DecideResult>;
   /** The money did not arrive: nothing is granted, the Parent emailed the reason. */
   reject(reference: string, reason: string, alsoApply?: AlsoApply): Promise<DecideResult>;
   /** Deletes the receipt files of transfers decided 90 days ago or more. Returns how many. */
   purgeReceipts(): Promise<number>;
+  /** Deletes every receipt file of an Account that is being deleted; the rows stay. */
+  purgeAccount(accountId: string): Promise<void>;
 }
 
 export function createTransfers(deps: {
@@ -92,7 +99,9 @@ export function createTransfers(deps: {
   emails: PaymentEmails;
 }): Transfers {
   const { db, clock, storage, checkouts, emails } = deps;
-  const receiptKey = (reference: string) => `receipts/${reference}`;
+  const subscriptions = createSubscriptions({ db, clock });
+  // Each upload has its own key, so a late one never replaces the file an Admin judged.
+  const receiptKey = (reference: string) => `receipts/${reference}/${clock.now().getTime()}`;
 
   const select = () =>
     db
@@ -144,6 +153,10 @@ export function createTransfers(deps: {
       return { kind: "already-decided" };
     }
     if (!transfer.submittedAt) return { kind: "no-receipt" };
+    if (!outcome && transfer.purchase?.kind === "subscription") {
+      const current = await subscriptions.of(transfer.accountId);
+      if (current && !current.prepaid) return { kind: "already-subscribed" };
+    }
     const result = await checkouts.record(
       {
         // One decision per transfer: a second one, either way, is a duplicate.
@@ -177,11 +190,21 @@ export function createTransfers(deps: {
     return { kind: "done" };
   }
 
+  async function of(accountId: string, reference: string): Promise<Transfer | null> {
+    const transfer = await find(reference);
+    return transfer?.accountId === accountId ? transfer : null;
+  }
+
+  async function deleteReceipt(reference: string, key: string | null): Promise<void> {
+    if (key) await storage.delete(key);
+    await db
+      .update(paymentTransfer)
+      .set({ receiptDeletedAt: clock.now() })
+      .where(eq(paymentTransfer.reference, reference));
+  }
+
   return {
-    async of(accountId, reference) {
-      const transfer = await find(reference);
-      return transfer?.accountId === accountId ? transfer : null;
-    },
+    of,
 
     async ofAccount(accountId, limit = 5) {
       const rows = await select()
@@ -192,7 +215,7 @@ export function createTransfers(deps: {
     },
 
     async submitReceipt(accountId, reference, upload) {
-      const transfer = await this.of(accountId, reference);
+      const transfer = await of(accountId, reference);
       if (!transfer) return { kind: "not-found" };
       if (transfer.status !== "awaiting-receipt" && transfer.status !== "in-review") {
         return { kind: "already-decided" };
@@ -200,16 +223,20 @@ export function createTransfers(deps: {
       if (upload.file.byteLength > RECEIPT_MAX_BYTES) return { kind: "too-large" };
       const contentType = sniffReceipt(upload.file);
       if (!contentType) return { kind: "invalid-file" };
-      const amount = upload.amountMinor ?? null;
-      const paidOn = upload.paidOn || null;
-      const validAmount = amount === null || (Number.isInteger(amount) && amount > 0);
+      const amount = centimes(upload.amount);
+      const paidOn = upload.paidOn?.trim() || null;
       const validDay = paidOn === null || /^\d{4}-\d{2}-\d{2}$/.test(paidOn);
-      if (!validAmount || !validDay) return { kind: "invalid-details" };
-      await storage.put(receiptKey(reference), upload.file);
+      if (Number.isNaN(amount) || !validDay) return { kind: "invalid-details" };
+      const [previous] = await db
+        .select({ key: paymentTransfer.receiptKey })
+        .from(paymentTransfer)
+        .where(eq(paymentTransfer.reference, reference));
+      const key = receiptKey(reference);
+      await storage.put(key, upload.file);
       const updated = await db
         .update(paymentTransfer)
         .set({
-          receiptKey: receiptKey(reference),
+          receiptKey: key,
           receiptType: contentType,
           declaredAmountMinor: amount,
           declaredPaidOn: paidOn,
@@ -217,7 +244,12 @@ export function createTransfers(deps: {
         })
         .where(and(eq(paymentTransfer.reference, reference), isNull(paymentTransfer.decidedAt)))
         .returning({ reference: paymentTransfer.reference });
-      return updated.length > 0 ? { kind: "submitted" } : { kind: "already-decided" };
+      if (updated.length === 0) {
+        await storage.delete(key);
+        return { kind: "already-decided" };
+      }
+      if (previous?.key && previous.key !== key) await storage.delete(previous.key);
+      return { kind: "submitted" };
     },
 
     async pending() {
@@ -236,7 +268,11 @@ export function createTransfers(deps: {
     async receipt(reference) {
       const transfer = await find(reference);
       if (!transfer?.receiptType) return null;
-      const data = await storage.get(receiptKey(reference));
+      const [row] = await db
+        .select({ key: paymentTransfer.receiptKey })
+        .from(paymentTransfer)
+        .where(eq(paymentTransfer.reference, reference));
+      const data = row?.key ? await storage.get(row.key) : null;
       return data ? { data, contentType: transfer.receiptType } : null;
     },
 
@@ -260,14 +296,31 @@ export function createTransfers(deps: {
             isNull(paymentTransfer.receiptDeletedAt),
           ),
         );
-      for (const { reference, key } of due) {
-        if (key) await storage.delete(key);
-        await db
-          .update(paymentTransfer)
-          .set({ receiptDeletedAt: clock.now() })
-          .where(eq(paymentTransfer.reference, reference));
-      }
+      for (const { reference, key } of due) await deleteReceipt(reference, key);
       return due.length;
     },
+
+    async purgeAccount(accountId) {
+      const kept = await db
+        .select({ reference: paymentTransfer.reference, key: paymentTransfer.receiptKey })
+        .from(paymentTransfer)
+        .innerJoin(paymentCheckout, eq(paymentCheckout.reference, paymentTransfer.reference))
+        .where(
+          and(
+            eq(paymentCheckout.accountId, accountId),
+            isNotNull(paymentTransfer.receiptKey),
+            isNull(paymentTransfer.receiptDeletedAt),
+          ),
+        );
+      for (const { reference, key } of kept) await deleteReceipt(reference, key);
+    },
   };
+}
+
+/** "99", "99.50" or "99,5" MAD → centimes; null when empty, NaN when not a positive amount. */
+function centimes(text: string | null | undefined): number | null {
+  const value = (text ?? "").trim().replace(",", ".");
+  if (!value) return null;
+  const minor = /^\d+(\.\d{1,2})?$/.test(value) ? Math.round(Number(value) * 100) : Number.NaN;
+  return minor > 0 ? minor : Number.NaN;
 }

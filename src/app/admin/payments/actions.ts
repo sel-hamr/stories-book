@@ -12,6 +12,8 @@ const REFUSED: Record<Exclude<DecideResult["kind"], "done">, string> = {
   "already-decided": "Already validated or rejected.",
   "no-receipt": "No receipt was uploaded yet.",
   "reason-required": "Give the reason: it is emailed to the Parent.",
+  "already-subscribed":
+    "This Account has a card Subscription since: reject this transfer and refund the money.",
 };
 
 function answer(result: DecideResult, ok: string): ActionState {

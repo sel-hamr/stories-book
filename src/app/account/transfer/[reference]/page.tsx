@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
-import { TransferPage, type TransferView } from "../../../../packages/account-pages/index";
+import { TransferPage, transferView } from "../../../../packages/account-pages/index";
 import { getMessages } from "../../../../packages/i18n/index";
 import { getLocale } from "../../../../packages/i18n/server";
 import { currentAccount } from "../../../../packages/identity/server";
@@ -20,23 +20,13 @@ export default async function Page({ params }: { params: Promise<{ reference: st
   const { reference } = await params;
   const commerce = getCommerce();
   const transfer = await commerce.transfers.of(account.id, reference);
-  if (!transfer?.purchase || !commerce.bank) notFound();
-  const { purchase } = transfer;
-  const view: TransferView = {
-    reference: transfer.reference,
-    amountMinor: transfer.amountMinor,
-    purchase:
-      purchase.kind === "subscription"
-        ? { kind: "pro", period: purchase.period }
-        : { kind: "pack", credits: purchase.credits },
-    status: transfer.status,
-    rejectionReason: transfer.rejectionReason,
-  };
+  const view = transfer && transferView(transfer);
+  if (!view || !commerce.bank) notFound();
   return (
     <TransferPage
       transfer={view}
       bank={commerce.bank}
-      submit={submitReceipt.bind(null, transfer.reference)}
+      submit={submitReceipt.bind(null, view.reference)}
       admin={account.admin}
     />
   );

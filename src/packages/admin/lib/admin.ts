@@ -114,6 +114,7 @@ export function createAdmin(deps: AdminDependencies): Admin {
       if (!(await accounts.get(accountId))) return { kind: "not-found" };
       // Files can't be rolled back: they go first, then the rows and the audit entry together.
       await records.purgeFiles(accountId);
+      await commerce.transfers.purgeAccount(accountId);
       return inTransaction(async (tx) => {
         await tx.accounts.remove(accountId);
         // The audit log is kept forever: it names the Account by id only, not its email.

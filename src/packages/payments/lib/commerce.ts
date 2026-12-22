@@ -41,7 +41,7 @@ interface PurchaseOptions {
   /** Default card. Transfer and YouCan Pay make a prepaid period, paid again to renew it. */
   method?: PaymentMethod;
   /** The Parent's IP address, which YouCan Pay asks for. */
-  customerIp?: string;
+  parentIp?: string;
 }
 
 /**

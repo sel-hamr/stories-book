@@ -19,30 +19,42 @@ export async function remindPrepaid(
   { subscriptions, checkouts, emails, bank }: ReminderContext,
   subscription: Subscription,
 ): Promise<boolean> {
-  const { accountId, locale, planVersionId, period, amountMinor } = subscription;
+  const { accountId, locale, amountMinor } = subscription;
   if (!(await subscriptions.claimReminder(accountId))) return false;
   const details = {
     plan: subscription.planName,
     endsAt: subscription.paidUntil,
     amountMinor,
   };
-  if (!bank) {
-    await emails.prepaidReminder(accountId, locale, {
-      ...details,
-      reference: null,
-      path: "/account",
-    });
+  const online = { ...details, reference: null, path: "/account" };
+  const reference = bank ? await startNextTransfer(checkouts, subscription) : null;
+  if (!bank || !reference) {
+    await emails.prepaidReminder(accountId, locale, online);
     return true;
   }
-  const item = itemText({ kind: "subscription", planVersionId, period });
-  const { reference } = await checkouts.start(
-    { accountId, item, amountMinor, returnUrl: "/account", locale },
-    "transfer",
-  );
   await emails.prepaidReminder(accountId, locale, {
     ...details,
     reference: { code: reference, bank },
     path: transferPageUrl(reference),
   });
   return true;
+}
+
+/** The bank transfer for the next period, or null when it can't be started (then pay online). */
+async function startNextTransfer(
+  checkouts: Checkouts,
+  { accountId, locale, planVersionId, period, amountMinor }: Subscription,
+): Promise<string | null> {
+  const item = itemText({ kind: "subscription", planVersionId, period });
+  try {
+    const { reference } = await checkouts.start(
+      { accountId, item, amountMinor, returnUrl: "/account", locale },
+      "transfer",
+    );
+    return reference;
+  } catch (error) {
+    // The reminder is claimed already: it still goes, with the Account page to pay from.
+    console.error(`[prepaid] no transfer started for ${accountId}`, error);
+    return null;
+  }
 }

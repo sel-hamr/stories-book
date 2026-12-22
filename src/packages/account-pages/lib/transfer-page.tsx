@@ -6,6 +6,7 @@ import { format } from "../../i18n/index";
 import { cx } from "../../ui/index";
 import { AccountFrame } from "./account-frame";
 import { FormMessage } from "./fields";
+import type { TransferView } from "./transfer-view";
 
 const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring";
 const INPUT =
@@ -18,15 +19,6 @@ const PRIMARY = cx(
 export type ReceiptError =
   "invalid-file" | "too-large" | "invalid-details" | "already-decided" | "not-found";
 export type ReceiptState = { sent?: number; error?: ReceiptError };
-
-/** One bank transfer as the Parent sees it, prepared by the page. */
-export interface TransferView {
-  reference: string;
-  amountMinor: number;
-  purchase: { kind: "pro"; period: "monthly" | "yearly" } | { kind: "pack"; credits: number };
-  status: "awaiting-receipt" | "in-review" | "validated" | "rejected";
-  rejectionReason: string | null;
-}
 
 function Copyable({ label, value }: { label: string; value: string }) {
   const text = useMessages().transfer;

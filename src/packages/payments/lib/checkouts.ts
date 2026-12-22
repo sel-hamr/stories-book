@@ -104,6 +104,8 @@ export interface Checkouts {
 
 export function createCheckouts(dependencies: CheckoutsDependencies): Checkouts {
   const { db, payments, youcanpay, clock, onEvent } = dependencies;
+  const providerFor = (method: "card" | "youcanpay") =>
+    method === "youcanpay" ? youcanpay : payments;
 
   async function record(
     event: PaymentWebhookEvent,
@@ -188,7 +190,7 @@ export function createCheckouts(dependencies: CheckoutsDependencies): Checkouts 
   return {
     record,
 
-    async start({ customerIp: _ip, ...request }, method = "card") {
+    async start({ parentIp, ...request }, method = "card") {
       const values = {
         ...request,
         locale: request.locale ?? "fr",
@@ -197,9 +199,9 @@ export function createCheckouts(dependencies: CheckoutsDependencies): Checkouts 
         createdAt: clock.now(),
       };
       if (method === "transfer") return startTransfer(values);
-      const provider = method === "youcanpay" ? youcanpay : payments;
+      const provider = providerFor(method);
       if (!provider) throw new Error(`No ${method} provider is configured.`);
-      const session = await provider.startCheckout({ ...request, customerIp: _ip });
+      const session = await provider.startCheckout({ ...request, parentIp });
       await db.insert(paymentCheckout).values({ reference: session.reference, ...values });
       return session;
     },
@@ -224,7 +226,7 @@ export function createCheckouts(dependencies: CheckoutsDependencies): Checkouts 
     },
 
     async handleWebhook(request, method = "card") {
-      const provider = method === "youcanpay" ? youcanpay : payments;
+      const provider = providerFor(method);
       if (!provider) return { kind: "invalid-signature" };
       const event = await provider.readWebhook(await request.text(), request.headers);
       return event ? record(event, { method }) : { kind: "invalid-signature" };
