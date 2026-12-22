@@ -4,12 +4,15 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getLocale } from "../../../../packages/i18n/server";
 import { currentAccount } from "../../../../packages/identity/server";
-import { PAYMENT_METHODS, type PaymentMethod } from "../../../../packages/payments/index";
+import type { PaymentMethod } from "../../../../packages/payments/index";
 import { getCommerce } from "../../../../packages/payments/server";
 import type { OrderState } from "../../../../packages/printing-pages/index";
 
-const methodOf = (value: unknown): PaymentMethod =>
-  PAYMENT_METHODS.includes(value as PaymentMethod) ? (value as PaymentMethod) : "card";
+/** The method the Parent picked, if it is offered now; card otherwise. */
+const methodOf = (value: unknown): PaymentMethod => {
+  const offered = getCommerce().methods;
+  return offered.includes(value as PaymentMethod) ? (value as PaymentMethod) : "card";
+};
 
 const text = (formData: FormData, name: string) => String(formData.get(name) ?? "");
 
@@ -50,6 +53,10 @@ export async function orderPrintedBook(
 }
 
 /** The order page's Pay button: an order left unpaid (or whose payment failed). */
-export async function payOrder(orderId: string, formData: FormData): Promise<void> {
-  await payPrintedBook(orderId, formData.get("method"));
+export async function payOrder(
+  orderId: string,
+  _state: OrderState,
+  formData: FormData,
+): Promise<OrderState> {
+  return payPrintedBook(orderId, formData.get("method"));
 }

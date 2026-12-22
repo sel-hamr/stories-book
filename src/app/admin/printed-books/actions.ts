@@ -2,7 +2,7 @@
 
 import { refresh } from "next/cache";
 import { getAdmin } from "../../../packages/admin/server";
-import type { ActionState } from "../../../packages/admin-pages/index";
+import { type ActionState, mad } from "../../../packages/admin-pages/index";
 import type { MoveResult, OrderChange } from "../../../packages/printing/index";
 import { field } from "../form";
 import { adminForAction } from "../guard";
@@ -40,8 +40,6 @@ function changeOf(formData: FormData): OrderChange | null {
       return null;
   }
 }
-
-const mad = (minor: number) => `${(minor / 100).toFixed(2)} MAD`;
 
 /** Moves a Printed Book order on; the Parent is emailed. */
 export async function movePrintedBook(

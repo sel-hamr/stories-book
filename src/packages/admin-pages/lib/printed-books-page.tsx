@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  nextSteps,
   PRINTED_BOOK_STATUSES,
   type PrintedBook,
   type PrintedBookStatus,
@@ -12,14 +13,6 @@ import { FOCUS, INPUT, LABEL, mad, STATUS_LABELS, TABLE, when } from "./styles";
 
 /** One action moving an order on; the form carries `orderId`, `to` and the change's fields. */
 export type PrintedBookActions = { move: AdminAction };
-
-const OPEN: readonly PrintedBookStatus[] = [
-  "pending-payment",
-  "paid",
-  "deposit-paid",
-  "printing",
-  "shipped",
-];
 
 function Hidden({ order, to }: { order: PrintedBook; to: string }) {
   return (
@@ -33,14 +26,15 @@ function Hidden({ order, to }: { order: PrintedBook; to: string }) {
 /** The next steps for an order in its status, as forms. */
 function NextSteps({ order, move }: { order: PrintedBook; move: AdminAction }) {
   const { status, payment } = order;
+  const steps = nextSteps(order);
   return (
     <div className="space-y-3">
-      {(status === "paid" || status === "deposit-paid") && (
+      {steps.includes("printing") && (
         <ActionForm action={move} submit="Start printing">
           <Hidden order={order} to="printing" />
         </ActionForm>
       )}
-      {status === "printing" && (
+      {steps.includes("shipped") && (
         <ActionForm action={move} submit="Mark shipped">
           <Hidden order={order} to="shipped" />
           <label className="block">
@@ -53,12 +47,12 @@ function NextSteps({ order, move }: { order: PrintedBook; move: AdminAction }) {
           </label>
         </ActionForm>
       )}
-      {status === "shipped" && payment === "full" && (
+      {steps.includes("delivered") && (
         <ActionForm action={move} submit="Mark delivered">
           <Hidden order={order} to="delivered" />
         </ActionForm>
       )}
-      {status === "shipped" && payment === "cod" && (
+      {steps.includes("cash-collected") && (
         <ActionForm
           action={move}
           submit={`Cash collected (${mad(order.cashDueMinor)})`}
@@ -67,7 +61,7 @@ function NextSteps({ order, move }: { order: PrintedBook; move: AdminAction }) {
           <Hidden order={order} to="cash-collected" />
         </ActionForm>
       )}
-      {OPEN.includes(status) && (
+      {steps.includes("cancelled") && (
         <details>
           <summary className="cursor-pointer text-[13px] text-muted-foreground">Cancel…</summary>
           <ActionForm action={move} submit="Cancel the order" danger className="mt-2">

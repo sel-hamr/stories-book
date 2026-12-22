@@ -127,5 +127,12 @@ The unique code (e.g. `SB-4F7K2`) a **Parent** writes in a bank transfer's label
 _Avoid_: Order number, transaction id
 
 **Printed Book**:
-A physical copy of a **Story**, ordered by a **Parent**, printed and delivered by the business itself.
+A physical copy of a **Story**, or of several **Chapters** of its **Series** in one book, ordered by a **Parent**, printed and delivered by the business itself; each one is an order (`PB-4F7K2Q`) moving from Awaiting payment to Delivered or Cancelled.
 _Avoid_: Hardcopy, physical version
+
+**Deposit**:
+The ~30% of a cash on delivery **Printed Book**'s price paid online before printing; kept when the **Parent** refuses the parcel.
+_Avoid_: Down payment, advance
+
+**Cash collected**:
+An **Admin**'s mark that the courier received the rest of a cash on delivery **Printed Book**'s price; it is what makes the order Delivered.

@@ -1,11 +1,12 @@
 "use client";
 
-import { useTransition } from "react";
+import { useActionState } from "react";
 import { AccountFrame } from "../../account-pages/shell";
 import { useLocale, useMessages } from "../../i18n/client";
 import { format, formatMoney } from "../../i18n/index";
 import type { PaymentMethod } from "../../payments/index";
 import type { PrintedBook } from "../../printing/index";
+import type { OrderState } from "./order-page";
 import { PaymentChoice } from "./payment-choice";
 import { PRIMARY, ROW, SECONDARY } from "./styles";
 
@@ -18,14 +19,14 @@ export function PrintedBookPage({
 }: {
   order: PrintedBook;
   methods: PaymentMethod[];
-  /** Starts the online payment with the chosen method. */
-  pay: (formData: FormData) => Promise<void>;
+  /** Starts the online payment with the chosen method, or says why it can't. */
+  pay: (state: OrderState, formData: FormData) => Promise<OrderState>;
   admin?: boolean;
 }) {
   const text = useMessages().printing;
   const { locale } = useLocale();
   const money = (minor: number) => formatMoney(minor, locale);
-  const [busy, start] = useTransition();
+  const [state, payAction, busy] = useActionState(pay, {});
   return (
     <AccountFrame
       admin={admin}
@@ -63,7 +64,7 @@ export function PrintedBookPage({
               <dd className="font-semibold">{money(order.price.totalMinor)}</dd>
             </div>
             <div className={ROW}>
-              <dt>{text.deposit}</dt>
+              <dt>{text.paidOnline}</dt>
               <dd>{money(order.paidOnlineMinor)}</dd>
             </div>
             {order.payment === "cod" && (
@@ -74,8 +75,13 @@ export function PrintedBookPage({
             )}
           </dl>
           {order.status === "pending-payment" && (
-            <form action={(formData) => start(() => pay(formData))} className="space-y-4">
+            <form action={payAction} className="space-y-4">
               <PaymentChoice methods={methods} />
+              {state.error && (
+                <p role="alert" className="rounded-2xl bg-coral/12 px-4 py-3 text-[14px]">
+                  {text.errors[state.error]}
+                </p>
+              )}
               <button type="submit" disabled={busy} aria-busy={busy} className={PRIMARY}>
                 {format(text.payNow, { amount: money(order.dueOnlineMinor) })}
               </button>

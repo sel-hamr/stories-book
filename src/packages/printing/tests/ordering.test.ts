@@ -20,6 +20,32 @@ describe("printing: ordering and paying for a Printed Book", () => {
       deliveryMinor: 3000,
       totalMinor: 27900,
       depositMinor: 8400,
+      cashMinor: 19500,
+    });
+  });
+
+  it("the price follows the Plan Version's book price and an Override's discount", async () => {
+    await world.plans.saveDraft("free", { printedBookPriceMinor: 19900 });
+    const published = await world.plans.publish("free");
+    if (published.kind !== "published") throw new Error("not published");
+    await world.plans.migrate([world.accountId], published.version.id);
+    await world.billing.setOverride(world.accountId, { printedBookDiscountPercent: 10 }, "Friend");
+
+    expect(await world.printing.price(world.accountId)).toMatchObject({
+      bookMinor: 19900,
+      discountPercent: 10,
+      discountMinor: 1990,
+      totalMinor: 20910,
+    });
+  });
+
+  it("with the Pro discount, cash on delivery leaves the courier a whole dirham amount", async () => {
+    await world.goPro();
+
+    expect(await world.printing.price(world.accountId)).toMatchObject({
+      totalMinor: 24165,
+      depositMinor: 7265,
+      cashMinor: 16900,
     });
   });
 
@@ -99,6 +125,33 @@ describe("printing: ordering and paying for a Printed Book", () => {
 
     expect((await world.printing.of(world.accountId, orderId))?.status).toBe("paid");
     expect(world.subjects()).toContain(`Your Printed Book ${orderId} is paid`);
+  });
+
+  it("a COD deposit may be paid by bank transfer", async () => {
+    const orderId = await world.order(await world.story(), { payment: "cod" });
+    const reference = await world.pay(orderId, "transfer");
+    const receipt = new TextEncoder().encode("%PDF-1.7 receipt");
+    await world.commerce.transfers.submitReceipt(world.accountId, reference, { file: receipt });
+
+    await world.commerce.transfers.validate(reference);
+
+    expect(await world.printing.of(world.accountId, orderId)).toMatchObject({
+      status: "deposit-paid",
+      paidOnlineMinor: 8400,
+    });
+  });
+
+  it("a transfer for an order cancelled since can't be validated: it is refunded", async () => {
+    const orderId = await world.order(await world.story());
+    const reference = await world.pay(orderId, "transfer");
+    const receipt = new TextEncoder().encode("%PDF-1.7 receipt");
+    await world.commerce.transfers.submitReceipt(world.accountId, reference, { file: receipt });
+    await world.move(orderId, { to: "cancelled", reason: "Changed my mind" });
+
+    expect(await world.commerce.transfers.validate(reference)).toEqual({ kind: "order-closed" });
+    expect(await world.commerce.transfers.reject(reference, "Order cancelled")).toEqual({
+      kind: "done",
+    });
   });
 
   it("a failed card payment leaves the order waiting for payment, payable again", async () => {

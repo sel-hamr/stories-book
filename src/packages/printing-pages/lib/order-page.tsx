@@ -5,17 +5,16 @@ import { AccountFrame } from "../../account-pages/shell";
 import { useLocale, useMessages } from "../../i18n/client";
 import { format, formatMoney } from "../../i18n/index";
 import type { PaymentMethod } from "../../payments/index";
-import type { PrintedBookPrice } from "../../printing/index";
+import type { BookChapter, InvalidOrderField, PrintedBookPrice } from "../../printing/index";
 import { PaymentChoice } from "./payment-choice";
 import { INPUT, PRIMARY, ROW, SECONDARY } from "./styles";
 
-export type OrderError =
-  "chapters" | "recipient" | "phone" | "address" | "city" | "not-payable" | "unavailable";
+export type OrderError = InvalidOrderField | "not-payable" | "unavailable";
 export type OrderState = { error?: OrderError };
 
 export interface OrderPageProps {
   storyId: string;
-  chapters: { id: string; chapter: number; title: string }[];
+  chapters: BookChapter[];
   price: PrintedBookPrice;
   planName: string;
   methods: PaymentMethod[];
@@ -133,7 +132,7 @@ export function PrintedBookOrderPage({
               />
               {format(text.cod, {
                 amount: money(price.depositMinor),
-                cash: money(price.totalMinor - price.depositMinor),
+                cash: money(price.cashMinor),
               })}
             </label>
             {cod && <p className="text-[13px] text-muted-foreground">{text.codHint}</p>}

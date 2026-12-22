@@ -157,7 +157,15 @@ export function createCommerce(deps: CommerceDependencies): Commerce {
     onEvent: (event, checkout, tx) =>
       applyPaymentEvent({ event, checkout, tx, clock, emails, printing: printingOn }),
   });
-  const transfers = createTransfers({ db, clock, storage, checkouts, emails });
+  const transfers = createTransfers({
+    db,
+    clock,
+    storage,
+    checkouts,
+    emails,
+    orderAwaitsPayment: async (orderId) =>
+      (await printing.find(orderId))?.status === "pending-payment",
+  });
 
   async function start(
     accountId: string,

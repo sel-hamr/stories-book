@@ -5,20 +5,30 @@ export const PRINTED_BOOK_DELIVERY_MINOR = 3000;
 /** Share of the total paid online for cash on delivery: books are personalised, never returned. */
 export const COD_DEPOSIT_PERCENT = 30;
 
+/** What the Plan's discount takes off the book price, MAD centimes. */
+export const discountOf = (bookMinor: number, discountPercent: number) =>
+  Math.round((bookMinor * discountPercent) / 100);
+
 /**
- * The book price minus the Plan's discount, plus delivery. The cash on delivery deposit is 30% of
- * the total rounded up to the dirham, so the cash left is a round amount for the courier.
+ * The book price minus the Plan's discount, plus delivery. For cash on delivery the courier
+ * collects at most 70% of the total in whole dirhams; the rest (about 30%) is the deposit online.
  */
 export function priceOf(
   bookMinor: number,
   discountPercent: number,
   deliveryMinor: number,
 ): PrintedBookPrice {
-  const discountMinor = Math.round((bookMinor * discountPercent) / 100);
+  const discountMinor = discountOf(bookMinor, discountPercent);
   const totalMinor = bookMinor - discountMinor + deliveryMinor;
-  const depositMinor = Math.min(
+  const cashMinor = Math.floor((totalMinor * (100 - COD_DEPOSIT_PERCENT)) / 100 / 100) * 100;
+  const depositMinor = totalMinor - cashMinor;
+  return {
+    bookMinor,
+    discountPercent,
+    discountMinor,
+    deliveryMinor,
     totalMinor,
-    Math.ceil((totalMinor * COD_DEPOSIT_PERCENT) / 100 / 100) * 100,
-  );
-  return { bookMinor, discountPercent, discountMinor, deliveryMinor, totalMinor, depositMinor };
+    depositMinor,
+    cashMinor,
+  };
 }

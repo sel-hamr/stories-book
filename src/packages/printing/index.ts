@@ -6,8 +6,10 @@
 export { PRINTED_BOOK_STATUSES } from "../db/schema";
 export { COD_DEPOSIT_PERCENT, PRINTED_BOOK_DELIVERY_MINOR } from "./lib/pricing";
 export { createPrinting } from "./lib/printing";
+export { nextSteps } from "./lib/steps";
 export type {
   AlsoApply,
+  BookChapter,
   DeliveryAddress,
   InvalidOrderField,
   MoveResult,

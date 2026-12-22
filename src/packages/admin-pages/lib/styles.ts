@@ -40,7 +40,8 @@ export const mad = (minor: number) => `${(minor / 100).toFixed(2)} MAD`;
 
 /** Printed Book statuses as the admin panel names them. */
 export const STATUS_LABELS: Record<PrintedBookStatus, string> = {
-  "pending-payment": "Pending payment",
+  // Not "Pending payment": that is a bank transfer awaiting an Admin (GLOSSARY.md).
+  "pending-payment": "Awaiting payment",
   paid: "Paid",
   "deposit-paid": "Deposit paid (COD)",
   printing: "Printing",

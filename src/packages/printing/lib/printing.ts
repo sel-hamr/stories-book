@@ -1,12 +1,13 @@
 // Printed Book orders: priced from the Plan, paid online (in full, or a deposit for cash on
 // delivery), then moved by an Admin through Printing, Shipped and Delivered, or Cancelled with a
 // reason. Every status change after the order emails the Parent.
-import { and, asc, count, desc, eq, inArray } from "drizzle-orm";
+import { and, asc, count, desc, eq } from "drizzle-orm";
 import { createBilling } from "../../billing/index";
 import { PRINTED_BOOK_STATUSES, printedBook, story } from "../../db/schema";
 import { emailStatus } from "./emails";
 import { cleanAddress, orderNumber, orderOf } from "./orders";
 import { PRINTED_BOOK_DELIVERY_MINOR, priceOf } from "./pricing";
+import { FROM } from "./steps";
 import type {
   MoveResult,
   OrderChange,
@@ -19,15 +20,6 @@ import type {
 type Row = typeof printedBook.$inferSelect;
 type Update = Partial<typeof printedBook.$inferInsert>;
 
-/** Where each change may start from. */
-const FROM: Record<OrderChange["to"], readonly PrintedBookStatus[]> = {
-  printing: ["paid", "deposit-paid"],
-  shipped: ["printing"],
-  delivered: ["shipped"],
-  "cash-collected": ["shipped"],
-  cancelled: ["pending-payment", "paid", "deposit-paid", "printing", "shipped"],
-};
-
 export function createPrinting(deps: PrintingDependencies): Printing {
   const { db, clock } = deps;
   const deliveryMinor = deps.deliveryMinor ?? PRINTED_BOOK_DELIVERY_MINOR;
@@ -38,7 +30,8 @@ export function createPrinting(deps: PrintingDependencies): Printing {
     return priceOf(bookMinor, discountPercent, deliveryMinor);
   }
 
-  async function chapters(accountId: string, storyId: string) {
+  /** The Story's Series and its finished Chapters, or null when the Story is not the Account's. */
+  async function seriesOf(accountId: string, storyId: string) {
     const [chosen] = await db
       .select({ seriesId: story.seriesId })
       .from(story)
@@ -49,7 +42,8 @@ export function createPrinting(deps: PrintingDependencies): Printing {
       .from(story)
       .where(and(eq(story.seriesId, chosen.seriesId), eq(story.status, "ready")))
       .orderBy(asc(story.chapter));
-    return rows.map((row) => ({ ...row, title: row.title ?? "" }));
+    const chapters = rows.map((row) => ({ ...row, title: row.title ?? "" }));
+    return { seriesId: chosen.seriesId, chapters };
   }
 
   async function find(orderId: string): Promise<PrintedBook | null> {
@@ -89,23 +83,20 @@ export function createPrinting(deps: PrintingDependencies): Printing {
 
   return {
     price,
-    chapters,
     find,
 
+    chapters: async (accountId, storyId) => (await seriesOf(accountId, storyId))?.chapters ?? null,
+
     async order(accountId, input) {
-      const offered = (await chapters(accountId, input.storyIds[0] ?? "")) ?? [];
+      const series = await seriesOf(accountId, input.storyIds[0] ?? "");
       const wanted = new Set(input.storyIds);
-      const included = offered.filter((chapter) => wanted.has(chapter.id));
-      if (included.length === 0 || included.length !== wanted.size) {
+      const included = (series?.chapters ?? []).filter((chapter) => wanted.has(chapter.id));
+      const [first] = included;
+      if (!series || !first || included.length !== wanted.size) {
         return { kind: "invalid", field: "chapters" };
       }
       const cleaned = cleanAddress(input);
       if (cleaned.kind === "invalid") return cleaned;
-      const [first] = included;
-      const [{ seriesId } = { seriesId: "" }] = await db
-        .select({ seriesId: story.seriesId })
-        .from(story)
-        .where(eq(story.id, first?.id ?? ""));
       const cost = await price(accountId);
       const now = clock.now();
       const [row] = await db
@@ -113,9 +104,9 @@ export function createPrinting(deps: PrintingDependencies): Printing {
         .values({
           id: orderNumber(),
           accountId,
-          seriesId,
+          seriesId: series.seriesId,
           storyIds: included.map((chapter) => chapter.id),
-          title: first?.title ?? "",
+          title: first.title,
           payment: input.payment === "cod" ? "cod" : "full",
           status: "pending-payment",
           locale: input.locale,
@@ -193,7 +184,7 @@ export function createPrinting(deps: PrintingDependencies): Printing {
           .returning();
         if (!moved) return { kind: "not-found" };
         const order = orderOf(moved);
-        await alsoApply?.(tx, { before: row.status, order });
+        await alsoApply(tx, { before: row.status, order });
         const refundDueMinor =
           order.status === "cancelled" && !order.parcelRefused ? order.paidOnlineMinor : 0;
         return { kind: "done", before: row.status, order, refundDueMinor };
@@ -207,7 +198,6 @@ export function createPrinting(deps: PrintingDependencies): Printing {
       const rows = await db
         .select({ status: printedBook.status, orders: count() })
         .from(printedBook)
-        .where(inArray(printedBook.status, [...PRINTED_BOOK_STATUSES]))
         .groupBy(printedBook.status);
       const counts = Object.fromEntries(PRINTED_BOOK_STATUSES.map((status) => [status, 0]));
       for (const row of rows) counts[row.status] = Number(row.orders);

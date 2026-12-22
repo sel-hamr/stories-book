@@ -51,7 +51,7 @@ export const printingFr: Pick<Messages, "printingEmails" | "printing"> = {
     discount: "Remise {plan} (-{percent} %)",
     deliveryFee: "Livraison",
     total: "Total",
-    deposit: "Payé en ligne",
+    paidOnline: "Payé en ligne",
     cashOnDelivery: "En espèces à la livraison",
     submit: "Commander et payer",
     errors: {
@@ -81,7 +81,6 @@ export const printingFr: Pick<Messages, "printingEmails" | "printing"> = {
     cancelled: "Motif : {reason}",
     payNow: "Payer {amount}",
     payWith: "Payer avec",
-    open: "Ouvrir",
     back: "Retour à mon compte",
   },
 };

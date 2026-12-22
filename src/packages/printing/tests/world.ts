@@ -1,5 +1,5 @@
 import { createFakeAi } from "../../ai/testing";
-import { type Billing, createBilling } from "../../billing/index";
+import { type Billing, createBilling, createPlans, type Plans } from "../../billing/index";
 import { createChildren } from "../../children/index";
 import { createFakeClock, type FakeClock } from "../../clock/testing";
 import { authUser } from "../../db/schema";
@@ -10,7 +10,7 @@ import { type Commerce, createCommerce } from "../../payments/index";
 import { createFakePayments, type FakePayments } from "../../payments/testing";
 import { createFakeStorage } from "../../storage/testing";
 import { createStories, type Stories } from "../../stories/index";
-import type { OrderInput, Printing } from "../index";
+import type { MoveResult, OrderChange, OrderInput, Printing } from "../index";
 
 export const PARENT_EMAIL = "amina@example.com";
 const PHOTO = Uint8Array.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46]);
@@ -37,6 +37,7 @@ export interface PrintingWorld {
   email: FakeEmail;
   payments: FakePayments;
   billing: Billing;
+  plans: Plans;
   stories: Stories;
   commerce: Commerce;
   printing: Printing;
@@ -55,6 +56,8 @@ export interface PrintingWorld {
   payByCard(orderId: string): Promise<void>;
   /** Puts Amina on Pro through a paid card checkout. */
   goPro(): Promise<void>;
+  /** An Admin's change, with no audit entry (the admin package tests those). */
+  move(orderId: string, change: OrderChange): Promise<MoveResult>;
   /** Subjects of the Printed Book emails Amina got, oldest first. */
   subjects(): string[];
 }
@@ -114,6 +117,7 @@ export async function createPrintingWorld(): Promise<PrintingWorld> {
     email,
     payments,
     billing,
+    plans: createPlans({ db, clock }),
     stories,
     commerce,
     printing: commerce.printing,
@@ -163,6 +167,7 @@ export async function createPrintingWorld(): Promise<PrintingWorld> {
       if (started.kind !== "checkout") throw new Error(`no Pro checkout: ${started.kind}`);
       await succeed(started.session.reference);
     },
+    move: (orderId, change) => commerce.printing.move(orderId, change, async () => {}),
     subjects: () =>
       email
         .sentTo(PARENT_EMAIL)

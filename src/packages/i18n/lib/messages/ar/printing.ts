@@ -47,7 +47,7 @@ export const printingAr: Pick<Messages, "printingEmails" | "printing"> = {
     discount: "خصم {plan} (-{percent}%)",
     deliveryFee: "التوصيل",
     total: "المجموع",
-    deposit: "مدفوع عبر الإنترنت",
+    paidOnline: "مدفوع عبر الإنترنت",
     cashOnDelivery: "نقدًا عند الاستلام",
     submit: "اطلب وادفع",
     errors: {
@@ -76,7 +76,6 @@ export const printingAr: Pick<Messages, "printingEmails" | "printing"> = {
     cancelled: "السبب: {reason}",
     payNow: "ادفع {amount}",
     payWith: "الدفع عبر",
-    open: "فتح",
     back: "العودة إلى حسابي",
   },
 };

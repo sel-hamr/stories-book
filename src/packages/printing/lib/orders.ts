@@ -1,12 +1,13 @@
 // Rows ↔ orders, and checking what a Parent typed for an order.
 import { randomInt } from "node:crypto";
 import type { printedBook } from "../../db/schema";
+import { discountOf } from "./pricing";
 import type { DeliveryAddress, InvalidOrderField, PrintedBook } from "./types";
 
 type Row = typeof printedBook.$inferSelect;
 
 export function orderOf(row: Row): PrintedBook {
-  const discountMinor = Math.round((row.bookMinor * row.discountPercent) / 100);
+  const discountMinor = discountOf(row.bookMinor, row.discountPercent);
   const paidOnlineMinor = row.paidReference ? row.dueOnlineMinor : 0;
   const cashDueMinor = row.payment === "cod" ? row.totalMinor - row.dueOnlineMinor : 0;
   return {

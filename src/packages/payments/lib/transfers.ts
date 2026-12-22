@@ -59,7 +59,9 @@ export type DecideResult =
   | { kind: "already-decided" }
   | { kind: "no-receipt" }
   | { kind: "reason-required" }
-  | { kind: "already-subscribed" };
+  | { kind: "already-subscribed" }
+  /** A Printed Book order cancelled (or paid another way) since: reject it and refund. */
+  | { kind: "order-closed" };
 
 /** Runs in the transaction that records the decision, e.g. the Admin's audit entry. */
 export type AlsoApply = (tx: Transaction) => Promise<void>;
@@ -78,7 +80,8 @@ export interface Transfers {
   receipt(reference: string): Promise<{ data: Uint8Array; contentType: string } | null>;
   /**
    * The money arrived: the purchase is granted now, the Parent emailed. Refused (already-subscribed)
-   * for Pro when the Account has a card Subscription since: refund it instead.
+   * for Pro when the Account has a card Subscription since, and (order-closed) for a Printed Book
+   * order that no longer awaits payment: refund it instead.
    */
   validate(reference: string, alsoApply?: AlsoApply): Promise<DecideResult>;
   /** The money did not arrive: nothing is granted, the Parent emailed the reason. */
@@ -95,8 +98,10 @@ export function createTransfers(deps: {
   storage: Storage;
   checkouts: Checkouts;
   emails: PaymentEmails;
+  /** Whether a Printed Book order still awaits its payment. */
+  orderAwaitsPayment: (orderId: string) => Promise<boolean>;
 }): Transfers {
-  const { db, clock, storage, checkouts, emails } = deps;
+  const { db, clock, storage, checkouts, emails, orderAwaitsPayment } = deps;
   const subscriptions = createSubscriptions({ db, clock });
   // Each upload has its own key, so a late one never replaces the file an Admin judged.
   const receiptKey = (reference: string) => `receipts/${reference}/${clock.now().getTime()}`;
@@ -154,6 +159,9 @@ export function createTransfers(deps: {
     if (!outcome && transfer.purchase?.kind === "subscription") {
       const current = await subscriptions.of(transfer.accountId);
       if (current && !current.prepaid) return { kind: "already-subscribed" };
+    }
+    if (!outcome && transfer.purchase?.kind === "printed-book") {
+      if (!(await orderAwaitsPayment(transfer.purchase.orderId))) return { kind: "order-closed" };
     }
     const result = await checkouts.record(
       {

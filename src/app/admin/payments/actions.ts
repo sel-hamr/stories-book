@@ -14,6 +14,8 @@ const REFUSED: Record<Exclude<DecideResult["kind"], "done">, string> = {
   "reason-required": "Give the reason: it is emailed to the Parent.",
   "already-subscribed":
     "This Account has a card Subscription since: reject this transfer and refund the money.",
+  "order-closed":
+    "This Printed Book order was cancelled or paid another way since: reject this transfer and refund the money.",
 };
 
 function answer(result: DecideResult, ok: string): ActionState {

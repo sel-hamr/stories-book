@@ -18,8 +18,17 @@ export interface PrintedBookPrice {
   discountMinor: number;
   deliveryMinor: number;
   totalMinor: number;
-  /** Paid online for cash on delivery: about 30% of the total, rounded up to the dirham. */
+  /** Paid online for cash on delivery: about 30% of the total. */
   depositMinor: number;
+  /** Collected in cash on delivery: the rest, in whole dirhams. */
+  cashMinor: number;
+}
+
+/** A finished Chapter a book may hold. */
+export interface BookChapter {
+  id: string;
+  chapter: number;
+  title: string;
 }
 
 export interface DeliveryAddress {
@@ -49,7 +58,7 @@ export interface PrintedBook extends DeliveryAddress {
   payment: PrintedBookPayment;
   status: PrintedBookStatus;
   locale: Locale;
-  price: Omit<PrintedBookPrice, "depositMinor">;
+  price: Omit<PrintedBookPrice, "depositMinor" | "cashMinor">;
   /** What is paid online: the total, or the deposit for cash on delivery. */
   dueOnlineMinor: number;
   /** What was paid online so far: 0 until the payment arrives. */
@@ -122,10 +131,7 @@ export interface Printing {
    * The Chapters this Story's Series offers for a book: its finished Chapters, in order, with the
    * Story itself first chosen. Null when the Story is not the Account's.
    */
-  chapters(
-    accountId: string,
-    storyId: string,
-  ): Promise<{ id: string; chapter: number; title: string }[] | null>;
+  chapters(accountId: string, storyId: string): Promise<BookChapter[] | null>;
   /** Records the order, priced now, pending payment. Paying it is Commerce's `buyPrintedBook`. */
   order(accountId: string, input: OrderInput): Promise<OrderResult>;
   /** One order of this Account, or null when it is not theirs. */
@@ -143,8 +149,11 @@ export interface Printing {
   emailStatus(orderId: string): Promise<void>;
   /** The Admin's orders list, newest first, optionally of one status. */
   list(status?: PrintedBookStatus): Promise<PrintedBook[]>;
-  /** An Admin's change; the Parent is emailed once it is kept. */
-  move(orderId: string, change: OrderChange, alsoApply?: AlsoApply): Promise<MoveResult>;
+  /**
+   * An Admin's change, with its audit entry (`alsoApply`) in the same transaction; the Parent is
+   * emailed once it is kept.
+   */
+  move(orderId: string, change: OrderChange, alsoApply: AlsoApply): Promise<MoveResult>;
   /** How many orders are in each status now. */
   countsByStatus(): Promise<Record<PrintedBookStatus, number>>;
 }

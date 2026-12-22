@@ -48,7 +48,7 @@ export const printingEn = {
     discount: "{plan} discount (-{percent}%)",
     deliveryFee: "Delivery",
     total: "Total",
-    deposit: "Paid online",
+    paidOnline: "Paid online",
     cashOnDelivery: "Cash on delivery",
     submit: "Order and pay",
     errors: {
@@ -65,7 +65,7 @@ export const printingEn = {
     orderNumber: "Order {order}",
     statusLabel: "Status",
     status: {
-      "pending-payment": "Waiting for payment",
+      "pending-payment": "Awaiting payment",
       paid: "Paid",
       "deposit-paid": "Deposit paid (cash on delivery)",
       printing: "Printing",
@@ -77,7 +77,6 @@ export const printingEn = {
     cancelled: "Reason: {reason}",
     payNow: "Pay {amount}",
     payWith: "Pay with",
-    open: "Open",
     back: "Back to my Account",
   },
 };
