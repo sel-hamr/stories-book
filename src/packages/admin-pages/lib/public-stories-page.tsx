@@ -17,21 +17,24 @@ const REASONS: Record<ModerationItem["reports"][number]["reason"], string> = {
   other: "Other",
 };
 
-/** To review (new Public Stories, blocking nothing) and Reports: hide with a reason, or restore. */
+/** To review (new Public Stories, blocking nothing) and Reports: hide or restore, with a reason. */
 export function AdminPublicStoriesPage({
   toReview,
   reported,
+  hidden,
   actions,
 }: {
   toReview: ModerationItem[];
   reported: ModerationItem[];
+  /** Hidden by an Admin, no Report since: restore them here. */
+  hidden: ModerationItem[];
   actions: PublicStoryActions;
 }) {
   return (
     <AdminFrame
       area="/admin/public-stories"
       title="Public Stories"
-      lead="New Public Stories are live at once. Review them, and answer Reports: hide with a reason (the owner is emailed) or restore."
+      lead="New Public Stories are live at once. Review them, and answer Reports: hide (the owner is emailed) or restore, each with a reason."
     >
       <section className="space-y-4">
         <h2 className={H2}>Reports ({reported.length})</h2>
@@ -47,6 +50,14 @@ export function AdminPublicStoriesPage({
           <Item key={item.seriesId} item={item} actions={actions} review />
         ))}
       </section>
+      {hidden.length > 0 && (
+        <section className="space-y-4">
+          <h2 className={H2}>Hidden by an Admin ({hidden.length})</h2>
+          {hidden.map((item) => (
+            <Item key={item.seriesId} item={item} actions={actions} />
+          ))}
+        </section>
+      )}
     </AdminFrame>
   );
 }
@@ -106,6 +117,10 @@ function Item({
         {item.hidden ? (
           <ActionForm action={actions.restore} submit="Restore">
             {id}
+            <label className="block min-w-[280px]">
+              <span className={LABEL}>Reason (kept in the audit log)</span>
+              <input name="reason" required maxLength={500} className={INPUT} />
+            </label>
           </ActionForm>
         ) : null}
         <ActionForm

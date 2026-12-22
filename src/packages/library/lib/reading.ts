@@ -201,7 +201,7 @@ export function createReading({ db, storage }: { db: Database; storage: Storage 
 
   const listed: Library["listed"] = async () => {
     const rows = await db
-      .select({ seriesId: publicSeries.seriesId, updatedAt: publicSeries.publishedAt })
+      .select({ seriesId: publicSeries.seriesId, updatedAt: publicSeries.updatedAt })
       .from(publicSeries)
       .innerJoin(authUser, eq(authUser.id, publicSeries.accountId))
       .where(VISIBLE)

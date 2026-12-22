@@ -105,6 +105,16 @@ describe("library: publishing a Series", () => {
     expect(await world.moderation.reported()).toEqual([]);
   });
 
+  it("publishing again keeps the first date for 'newest' but moves the sitemap's date", async () => {
+    const seriesId = await world.seriesOf(amina, await world.story(amina, ["Adam"], "Adam"));
+    await world.publish(amina, seriesId);
+    const first = world.clock.now();
+    world.clock.advance({ days: 3 });
+    await world.publish(amina, seriesId, [{ shownAs: "pseudonym", pseudonym: "Sky" }]);
+    expect((await world.library.read(seriesId))?.publishedAt).toEqual(first);
+    expect(await world.library.listed()).toEqual([{ seriesId, updatedAt: world.clock.now() }]);
+  });
+
   it("unpublishing takes it out of the library; the owner still sees it", async () => {
     const seriesId = await world.seriesOf(amina, await world.story(amina, ["Adam"], "Adam"));
     await world.publish(amina, seriesId);

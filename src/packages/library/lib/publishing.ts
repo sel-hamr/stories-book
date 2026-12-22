@@ -108,10 +108,17 @@ export function createPublishing({ db, clock }: { db: Database; clock: Clock }) 
       // Publishing again keeps the first date and any hide; it goes back to the review queue.
       await tx
         .insert(publicSeries)
-        .values({ seriesId, accountId, published: true, publishedAt: now, ...shown })
+        .values({
+          seriesId,
+          accountId,
+          published: true,
+          publishedAt: now,
+          updatedAt: now,
+          ...shown,
+        })
         .onConflictDoUpdate({
           target: publicSeries.seriesId,
-          set: { published: true, reviewedAt: null, ...shown },
+          set: { published: true, reviewedAt: null, updatedAt: now, ...shown },
         });
     });
     return { kind: "published" };

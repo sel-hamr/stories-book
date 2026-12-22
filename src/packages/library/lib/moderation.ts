@@ -38,6 +38,8 @@ export interface Moderation {
   toReview(): Promise<ModerationItem[]>;
   /** Stories with open Reports or hidden by them, most reported first. */
   reported(): Promise<ModerationItem[]>;
+  /** Stories an Admin hid (and no Report since), newest first: where they are restored. */
+  hiddenByAdmin(): Promise<ModerationItem[]>;
   /** One Public Story, for its moderation record. */
   item(seriesId: string): Promise<ModerationItem | null>;
   queueSizes(): Promise<{ reviews: number; reports: number }>;
@@ -141,6 +143,15 @@ export function createModeration({ db, clock }: { db: Database; clock: Clock }):
   return {
     toReview: () => items(inReview, [asc(publicSeries.publishedAt)]),
     reported: () => items(inReports, [desc(openCount), desc(publicSeries.hiddenAt)]),
+    hiddenByAdmin: () =>
+      items(
+        and(
+          eq(publicSeries.published, true),
+          eq(publicSeries.hiddenBy, "admin"),
+          sql`${openCount} = 0`,
+        ),
+        [desc(publicSeries.hiddenAt)],
+      ),
     async item(seriesId) {
       const [found] = await items(eq(publicSeries.seriesId, seriesId), [
         asc(publicSeries.seriesId),

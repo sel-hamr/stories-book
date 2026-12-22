@@ -1,4 +1,5 @@
-// The To review and Reports area: hide (reason required, owner emailed) or restore a Public Story,
+// The To review and Reports area: hide (reason required, owner emailed) or restore (reason
+// required, logged) a Public Story,
 // or mark it reviewed. Each change is audited in the same transaction.
 import type { Clock } from "../../clock/index";
 import type { Database } from "../../db/index";
@@ -19,10 +20,16 @@ export type ModerateResult =
 export interface ModerationAdmin {
   toReview(): Promise<ModerationItem[]>;
   reported(): Promise<ModerationItem[]>;
+  hiddenByAdmin(): Promise<ModerationItem[]>;
   markReviewed(actor: AdminIdentity, seriesId: string): Promise<ModerateResult>;
   /** Hides it from the library with a reason; the owner is emailed the reason. */
   hidePublicStory(actor: AdminIdentity, seriesId: string, reason: string): Promise<ModerateResult>;
-  restorePublicStory(actor: AdminIdentity, seriesId: string): Promise<ModerateResult>;
+  /** Shows it again, with a reason kept in the audit log. */
+  restorePublicStory(
+    actor: AdminIdentity,
+    seriesId: string,
+    reason: string,
+  ): Promise<ModerateResult>;
 }
 
 export const publicStoryTarget = (seriesId: string) => `public-story:${seriesId}`;
@@ -80,6 +87,7 @@ export function createModerationAdmin(deps: {
   return {
     toReview: () => moderation.toReview(),
     reported: () => moderation.reported(),
+    hiddenByAdmin: () => moderation.hiddenByAdmin(),
 
     async markReviewed(actor, seriesId) {
       const result = await audited(actor, seriesId, "public-story.review", (tx) =>
@@ -103,9 +111,15 @@ export function createModerationAdmin(deps: {
       return { kind: result.kind };
     },
 
-    async restorePublicStory(actor, seriesId) {
-      const result = await audited(actor, seriesId, "public-story.restore", (tx) =>
-        createModeration({ db: tx, clock }).restore(seriesId),
+    async restorePublicStory(actor, seriesId, reason) {
+      const why = (reason ?? "").trim();
+      if (!why) return { kind: "reason-required" };
+      const result = await audited(
+        actor,
+        seriesId,
+        "public-story.restore",
+        (tx) => createModeration({ db: tx, clock }).restore(seriesId),
+        why,
       );
       return { kind: result.kind };
     },

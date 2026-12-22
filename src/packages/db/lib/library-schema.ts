@@ -34,6 +34,8 @@ export const publicSeries = pgTable(
     published: boolean("published").notNull(),
     /** First published: "newest" sorts on it. */
     publishedAt: timestamp("published_at", { withTimezone: true }).notNull(),
+    /** Last published (title or names may have changed): the sitemap's last-modified date. */
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
     names: jsonb("names").$type<PublicName[]>().notNull(),
     title: text("title").notNull(),
     language: text("language", { enum: ["fr", "en", "ar"] }).notNull(),

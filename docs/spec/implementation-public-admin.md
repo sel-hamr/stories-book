@@ -47,7 +47,7 @@
 ### Audit log
 
 - Every admin action is logged (who, when, what, before/after) and never deleted.
-- A written **reason** is required for: ban, Credits gift, Override, hiding a Public Story, rejecting a payment, cancelling a Printed Book order.
+- A written **reason** is required for: ban, Credits gift, Override, hiding or restoring a Public Story, rejecting a payment, cancelling a Printed Book order.
 
 ### Areas
 

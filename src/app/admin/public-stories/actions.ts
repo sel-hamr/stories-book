@@ -43,7 +43,11 @@ export async function restorePublicStory(
 ): Promise<ActionState> {
   const actor = await adminForAction();
   return answer(
-    await getAdmin().restorePublicStory(actor, field(formData, "seriesId")),
+    await getAdmin().restorePublicStory(
+      actor,
+      field(formData, "seriesId"),
+      field(formData, "reason"),
+    ),
     "Restored.",
   );
 }

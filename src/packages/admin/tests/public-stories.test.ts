@@ -51,22 +51,40 @@ describe("admin: To review and Reports", () => {
       after: { hidden: true, reviewed: true },
     });
     expect((await world.admin.dashboard("7d")).moderation).toEqual({ reviews: 0, reports: 0 });
+    // Still listed, to be restored.
+    expect((await world.admin.hiddenByAdmin()).map((item) => item.seriesId)).toEqual([seriesId]);
+    expect(await world.admin.restorePublicStory(world.sara, seriesId, "Reviewed again")).toEqual({
+      kind: "done",
+    });
+    expect(await world.admin.hiddenByAdmin()).toEqual([]);
+    expect(await library.read(seriesId)).not.toBeNull();
   });
 
-  it("restores a Story hidden by Reports, logged, with no email", async () => {
+  it("restores a Story hidden by Reports with a reason, logged, with no email", async () => {
     await library.report(seriesId, "no-consent", "", "visitor");
     expect((await world.admin.reported()).map((item) => item.reports)).toEqual([
       [{ reason: "no-consent", note: "", createdAt: expect.any(Date) }],
     ]);
     expect((await world.admin.dashboard("7d")).moderation.reports).toBe(1);
 
-    expect(await world.admin.restorePublicStory(world.sara, seriesId)).toEqual({ kind: "done" });
+    expect(await world.admin.restorePublicStory(world.sara, seriesId, " ")).toEqual({
+      kind: "reason-required",
+    });
+    expect(await library.read(seriesId)).toBeNull();
+    expect(
+      await world.admin.restorePublicStory(world.sara, seriesId, "My own son, consent checked"),
+    ).toEqual({ kind: "done" });
     expect(await library.read(seriesId)).not.toBeNull();
     expect(world.email.sentTo("amina@example.com").map((m) => m.subject)).not.toContainEqual(
       expect.stringContaining("hidden"),
     );
     const [entry] = await world.admin.auditLog({ target: publicStoryTarget(seriesId) });
-    expect(entry?.action).toBe("public-story.restore");
+    expect(entry).toMatchObject({
+      action: "public-story.restore",
+      reason: "My own son, consent checked",
+      before: { hidden: true },
+      after: { hidden: false },
+    });
   });
 
   it("marks a new Public Story reviewed; banning its owner keeps it out of the library", async () => {
