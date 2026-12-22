@@ -15,6 +15,25 @@ export const billingFr: Pick<Messages, "paymentEmails" | "priceEmails" | "billin
         "Votre abonnement a pris fin comme demandé. Vos histoires restent lisibles et vos crédits de pack sont conservés. Les crédits Pro restants sont perdus.",
       unpaid:
         "Nous n'avons pas pu renouveler votre abonnement : votre compte est repassé en Free. Vos histoires restent lisibles et vos crédits de pack sont conservés. Les crédits Pro restants sont perdus.",
+      expired:
+        "Votre période prépayée est arrivée à son terme sans nouveau paiement : votre compte est repassé en Free. Vos histoires restent lisibles et vos crédits de pack sont conservés. Les crédits Pro restants sont perdus. Vous pouvez repasser Pro depuis votre compte à tout moment.",
+    },
+    transferValidated: {
+      subject: "Votre virement est confirmé",
+      body: "Nous avons bien reçu votre virement {reference} de {amount}. Votre achat est actif sur votre compte dès maintenant.",
+    },
+    transferRejected: {
+      subject: "Nous n'avons pas pu confirmer votre virement",
+      body: "Nous n'avons pas pu confirmer votre virement {reference} de {amount} : rien n'a été ajouté à votre compte. Motif : {reason}. Vous pouvez faire un nouveau virement ou payer autrement depuis votre compte.",
+    },
+    prepaidReminder: {
+      subject: "Votre offre {plan} prend fin le {date}",
+      body: "Votre offre {plan} prépayée prend fin le {date}. Pour la garder, virez {amount} à {holder}, {bank}, RIB {rib}, avec la référence {reference} dans le libellé, puis envoyez le justificatif. Sans paiement, votre compte repasse en Free le {date}.",
+      action: "Envoyer mon justificatif",
+      bodyOnline:
+        "Votre offre {plan} prépayée prend fin le {date}. Pour la garder, payez la période suivante ({amount}) depuis votre compte. Sans paiement, votre compte repasse en Free le {date}.",
+      actionOnline: "Payer la période suivante",
+      footer: "Vous préférez payer en ligne ? Repassez Pro depuis votre compte avec YouCan Pay.",
     },
   },
   priceEmails: {

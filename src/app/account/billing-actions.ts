@@ -1,10 +1,15 @@
 "use server";
 
 import { refresh } from "next/cache";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getLocale } from "../../packages/i18n/server";
 import { currentAccount } from "../../packages/identity/server";
-import type { PurchaseResult } from "../../packages/payments/index";
+import {
+  PAYMENT_METHODS,
+  type PaymentMethod,
+  type PurchaseResult,
+} from "../../packages/payments/index";
 import { getCommerce } from "../../packages/payments/server";
 
 const RETURN_URL = "/account?paid=1";
@@ -15,23 +20,39 @@ async function signedInId(): Promise<string> {
   return account.id;
 }
 
+/** What the client sent, checked: card unless it is another known method. */
+const methodOf = (value: unknown): PaymentMethod =>
+  PAYMENT_METHODS.includes(value as PaymentMethod) ? (value as PaymentMethod) : "card";
+
+async function purchaseOptions(method: unknown) {
+  const forwarded = (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim();
+  return {
+    returnUrl: RETURN_URL,
+    locale: await getLocale(),
+    method: methodOf(method),
+    customerIp: forwarded || undefined,
+  };
+}
+
 function go(result: PurchaseResult): void {
   if (result.kind === "checkout") redirect(result.session.checkoutUrl);
   refresh();
 }
 
-/** Starts a card checkout for Pro; the Parent goes to the payment page. */
-export async function buyPro(period: "monthly" | "yearly"): Promise<void> {
+/**
+ * Starts a Pro checkout (or the next prepaid period); the Parent goes to the payment page, or to
+ * the transfer page with the RIB.
+ */
+export async function buyPro(period: "monthly" | "yearly", method: PaymentMethod): Promise<void> {
   const id = await signedInId();
-  const locale = await getLocale();
-  go(await getCommerce().buyPro(id, period, { returnUrl: RETURN_URL, locale }));
+  const checked = period === "yearly" ? "yearly" : "monthly";
+  go(await getCommerce().buyPro(id, checked, await purchaseOptions(method)));
 }
 
-/** Starts a card checkout for a Credit Pack. */
-export async function buyCreditPack(packId: string): Promise<void> {
+/** Starts a checkout for a Credit Pack. */
+export async function buyCreditPack(packId: string, method: PaymentMethod): Promise<void> {
   const id = await signedInId();
-  const locale = await getLocale();
-  go(await getCommerce().buyCreditPack(id, packId, { returnUrl: RETURN_URL, locale }));
+  go(await getCommerce().buyCreditPack(id, packId, await purchaseOptions(method)));
 }
 
 /** Cancels at period end: Pro stays until then. */

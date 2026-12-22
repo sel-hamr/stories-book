@@ -10,6 +10,7 @@ import { FOCUS } from "./styles";
 const AREAS = [
   { href: "/admin", label: "Dashboard" },
   { href: "/admin/accounts", label: "Accounts" },
+  { href: "/admin/payments", label: "Pending payments" },
   { href: "/admin/plans", label: "Plans" },
   { href: "/admin/catalogues", label: "Catalogues" },
   { href: "/admin/generations", label: "Generations" },

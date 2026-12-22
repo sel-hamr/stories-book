@@ -36,7 +36,10 @@ export async function sendMockWebhook(reference: string, formData: FormData) {
   // The app's own public origin, never the request's Host header (which the client controls).
   const origin = process.env.BETTER_AUTH_URL;
   if (!origin) throw new Error("BETTER_AUTH_URL must be set. See .env.example.");
-  const webhookUrl = new URL("/api/payments/webhook", origin).toString();
+  // A YouCan Pay checkout is answered on YouCan Pay's own route, as the real provider does.
+  const route =
+    checkout.method === "youcanpay" ? "/api/payments/youcanpay" : "/api/payments/webhook";
+  const webhookUrl = new URL(route, origin).toString();
   const response = await fetch(mockPaymentsFromEnv().webhookRequest(action, checkout, webhookUrl));
   redirect(`/dev/checkout/${encodeURIComponent(reference)}?sent=${response.status}`);
 }

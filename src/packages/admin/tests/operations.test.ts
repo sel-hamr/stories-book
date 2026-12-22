@@ -186,7 +186,11 @@ describe("admin: Plans, catalogues, failed Generations and the dashboard", () =>
     expect(month.aiCostUsd.trend).toHaveLength(30);
     expect(month.aiCostUsd.total).toBeGreaterThan(0);
 
-    expect(month.commerce).toEqual({ activePro: 0, revenueMinorByMethod: { card: 0 } });
+    expect(month.commerce).toEqual({
+      activePro: 0,
+      pendingPayments: 0,
+      revenueMinorByMethod: { card: 0, youcanpay: 0, transfer: 0 },
+    });
 
     const year = await admin.dashboard("12m");
     expect(year.signUps.trend).toHaveLength(12);

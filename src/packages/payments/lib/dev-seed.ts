@@ -12,6 +12,8 @@ export async function seedProSubscription(db: Database, accountId: string): Prom
     db,
     payments: createMockPayments({ webhookSecret: crypto.randomUUID() }),
     clock: systemClock,
+    // A card checkout stores no file.
+    storage: { put: async () => {}, get: async () => null, delete: async () => {} },
     // A paid checkout sends no email.
     email: { send: async () => {} },
     appUrl: "http://localhost",

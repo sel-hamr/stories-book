@@ -3,6 +3,7 @@
 // deletion) need a reason.
 import type { MigrateResult, OverrideFeatures, PlanDraft } from "../../billing/index";
 import { createCommerce } from "../../payments/index";
+import { createAuditLog } from "./audit";
 import { createCatalogueAdmin } from "./catalogue-admin";
 import { dashboardNumbers } from "./dashboard";
 import { sendPriceNotice } from "./price-emails";
@@ -214,6 +215,30 @@ export function createAdmin(deps: AdminDependencies): Admin {
       }),
 
     ...createCatalogueAdmin(inTransaction),
+
+    pendingPayments: () => commerce.transfers.pending(),
+    transferReceipt: (reference) => commerce.transfers.receipt(reference),
+
+    validateTransfer: (actor, reference) =>
+      commerce.transfers.validate(reference, (tx) =>
+        createAuditLog({ db: tx, clock }).record(actor, {
+          action: "transfer.validate",
+          target: `transfer:${reference}`,
+          before: { status: "in-review" },
+          after: { status: "validated" },
+        }),
+      ),
+
+    rejectTransfer: (actor, reference, reason) =>
+      commerce.transfers.reject(reference, reason, (tx) =>
+        createAuditLog({ db: tx, clock }).record(actor, {
+          action: "transfer.reject",
+          target: `transfer:${reference}`,
+          before: { status: "in-review" },
+          after: { status: "rejected" },
+          reason,
+        }),
+      ),
 
     failedGenerations: () => records.failed(),
 

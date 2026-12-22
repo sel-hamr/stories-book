@@ -18,6 +18,7 @@ export {
   notification,
   paymentCheckout,
   paymentEvent,
+  paymentTransfer,
   plan,
   planVersion,
   story,

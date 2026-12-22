@@ -11,6 +11,7 @@ import { landingStoryAr } from "./landing-story";
 import { landingTrustAr } from "./landing-trust";
 import { storiesAr } from "./stories";
 import { storyOptionsAr } from "./story-options";
+import { transferAr } from "./transfer";
 
 export const ar: Messages = {
   ...commonAr,
@@ -25,4 +26,5 @@ export const ar: Messages = {
   ...storiesAr,
   ...storyOptionsAr,
   ...billingAr,
+  ...transferAr,
 };

@@ -1,4 +1,9 @@
+import type { SubscriptionMethod } from "../../billing/index";
 import type { Locale } from "../../i18n/index";
+
+/** How a Parent pays: card (renews), bank transfer or YouCan Pay (prepaid periods, one-off). */
+export type PaymentMethod = SubscriptionMethod;
+export const PAYMENT_METHODS: readonly PaymentMethod[] = ["card", "youcanpay", "transfer"];
 
 export interface CheckoutRequest {
   accountId: string;
@@ -10,6 +15,8 @@ export interface CheckoutRequest {
   returnUrl: string;
   /** The Parent's UI language: later emails about this payment speak it. Default French. */
   locale?: Locale;
+  /** The Parent's IP address, which YouCan Pay asks for. */
+  customerIp?: string;
 }
 
 /** A charge of the card saved by a paid checkout, e.g. a Subscription renewal. */
@@ -28,7 +35,7 @@ export interface CheckoutSession {
 }
 
 /**
- * Payments adapter, one per provider (mock, Payzone; YouCan Pay later). It starts
+ * Payments adapter, one per provider (mock, Payzone, YouCan Pay, bank transfer). It starts
  * checkouts; results come back later as provider webhooks, which it verifies and normalises.
  */
 export interface Payments {

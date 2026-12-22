@@ -10,6 +10,7 @@ import { landingStoryEn } from "./landing-story";
 import { landingTrustEn } from "./landing-trust";
 import { storiesEn } from "./stories";
 import { storyOptionsEn } from "./story-options";
+import { transferEn } from "./transfer";
 
 /** The English dictionary is the reference shape every other locale must match. */
 export const en = {
@@ -25,6 +26,7 @@ export const en = {
   ...storiesEn,
   ...storyOptionsEn,
   ...billingEn,
+  ...transferEn,
 };
 
 type Widen<T> = T extends string

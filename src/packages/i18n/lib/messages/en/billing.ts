@@ -13,6 +13,25 @@ export const billingEn = {
         "Your subscription ended as you asked. Your Stories stay readable and your Pack Credits are kept. Plan Credits left from Pro are gone.",
       unpaid:
         "We couldn't renew your subscription, so your Account is back on Free. Your Stories stay readable and your Pack Credits are kept. Plan Credits left from Pro are gone.",
+      expired:
+        "Your prepaid period ended without a new payment, so your Account is back on Free. Your Stories stay readable and your Pack Credits are kept. Plan Credits left from Pro are gone. You can go Pro again from your Account at any time.",
+    },
+    transferValidated: {
+      subject: "Your bank transfer is confirmed",
+      body: "We received your transfer {reference} of {amount}. Your purchase is active on your Account now.",
+    },
+    transferRejected: {
+      subject: "We couldn't confirm your bank transfer",
+      body: "We couldn't confirm your transfer {reference} of {amount}, so nothing was added to your Account. Reason: {reason}. You can start a new transfer or pay another way from your Account.",
+    },
+    prepaidReminder: {
+      subject: "Your {plan} Plan ends on {date}",
+      body: "Your prepaid {plan} Plan ends on {date}. To keep it, send {amount} by bank transfer to {holder}, {bank}, RIB {rib}, with the reference {reference} in the transfer label, then upload the receipt. Without a payment, your Account goes back to Free on {date}.",
+      action: "Upload my receipt",
+      bodyOnline:
+        "Your prepaid {plan} Plan ends on {date}. To keep it, pay the next period ({amount}) from your Account. Without a payment, your Account goes back to Free on {date}.",
+      actionOnline: "Pay the next period",
+      footer: "Prefer paying online? Go Pro again from your Account with YouCan Pay.",
     },
   },
   priceEmails: {

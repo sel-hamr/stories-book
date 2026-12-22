@@ -4,17 +4,26 @@ import { createFakeClock, type FakeClock } from "../../clock/testing";
 import { authUser } from "../../db/schema";
 import { createTestDatabase, type TestDatabase } from "../../db/testing";
 import { createFakeEmail, type FakeEmail } from "../../email/testing";
+import { createFakeStorage, type FakeStorage } from "../../storage/testing";
 import { type Commerce, createCommerce, type WebhookResult } from "../index";
 import { createFakePayments, type FakePayments, type SignedWebhook } from "../testing";
 
 export const START = new Date("2026-01-15T10:00:00Z");
 export const PARENT_EMAIL = "amina@example.com";
+export const BANK = {
+  holder: "Stories Book SARL",
+  bank: "Attijariwafa bank",
+  rib: "007 780 0001234567890123 45",
+};
 const OPTIONS = { returnUrl: "/account", locale: "en" as const };
 
 export interface CommerceWorld {
   database: TestDatabase;
   clock: FakeClock;
   payments: FakePayments;
+  /** The YouCan Pay provider's fake. */
+  youcanpay: FakePayments;
+  storage: FakeStorage;
   email: FakeEmail;
   billing: Billing;
   children: Children;
@@ -34,10 +43,21 @@ export async function createCommerceWorld(): Promise<CommerceWorld> {
   const { db } = database;
   const clock = createFakeClock(START);
   const payments = createFakePayments({ webhookSecret: "whsec" });
+  const youcanpay = createFakePayments({ webhookSecret: "ycp-secret" });
   const email = createFakeEmail();
   const billing = createBilling({ db, clock });
   const children = createChildren({ db, clock, billing });
-  const commerce = createCommerce({ db, payments, clock, email, appUrl: "https://app.test" });
+  const storage = createFakeStorage();
+  const commerce = createCommerce({
+    db,
+    payments,
+    youcanpay,
+    bank: BANK,
+    storage,
+    clock,
+    email,
+    appUrl: "https://app.test",
+  });
   const accountId = crypto.randomUUID();
   await db.insert(authUser).values({ id: accountId, name: "Amina", email: PARENT_EMAIL });
   await billing.enroll(accountId);
@@ -61,6 +81,8 @@ export async function createCommerceWorld(): Promise<CommerceWorld> {
     database,
     clock,
     payments,
+    youcanpay,
+    storage,
     email,
     billing,
     children,

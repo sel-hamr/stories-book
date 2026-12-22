@@ -21,7 +21,12 @@ import type { Clock } from "../../clock/index";
 import type { Database } from "../../db/index";
 import type { Email } from "../../email/index";
 import type { AccountRecord, AdminIdentity, SetAdminResult } from "../../identity/accounts";
-import type { Dashboard as CommerceNumbers, Payments } from "../../payments/index";
+import type {
+  Dashboard as CommerceNumbers,
+  DecideResult,
+  Payments,
+  Transfer,
+} from "../../payments/index";
 import type { Storage } from "../../storage/index";
 import type { FailedGeneration, RefundResult, StoryMetadata } from "../../stories/records";
 import type { AuditEntry } from "./audit";
@@ -32,7 +37,7 @@ export interface AdminDependencies {
   clock: Clock;
   email: Email;
   storage: Storage;
-  /** Only read here: the dashboard's Pro and revenue numbers come from payments. */
+  /** Only read here: the dashboard's Pro and revenue numbers and transfers come from payments. */
   payments: Payments;
   /** Public origin of the app, for links in emails. */
   appUrl: string;
@@ -41,7 +46,7 @@ export interface AdminDependencies {
 /** The audit log's name for an Account, as `auditLog({ target })` filters it. */
 export const accountTarget = (accountId: string) => `account:${accountId}`;
 
-/** The base numbers, plus the active Pro Accounts and card revenue since the period began. */
+/** The base numbers, plus active Pro Accounts, the Pending payments queue and revenue by method. */
 export interface AdminDashboard extends DashboardNumbers {
   commerce: CommerceNumbers;
 }
@@ -132,6 +137,15 @@ export interface Admin {
     id: string,
     active: boolean,
   ): Promise<Done | NotFound>;
+
+  /** Pending payments: bank transfers with a receipt awaiting a decision, oldest first. */
+  pendingPayments(): Promise<Transfer[]>;
+  /** A transfer's receipt file (Admins only), or null once deleted. */
+  transferReceipt(reference: string): Promise<{ data: Uint8Array; contentType: string } | null>;
+  /** The money arrived: the purchase is granted and the Parent emailed. Audited. */
+  validateTransfer(actor: AdminIdentity, reference: string): Promise<DecideResult>;
+  /** The money did not arrive (reason required): nothing granted, the Parent emailed why. Audited. */
+  rejectTransfer(actor: AdminIdentity, reference: string, reason: string): Promise<DecideResult>;
 
   failedGenerations(): Promise<FailedGeneration[]>;
   /** Gives a failed Story's Credits back, unless they already were. */

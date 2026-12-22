@@ -33,11 +33,13 @@ export type {
   DueWork,
   RenewalFailure,
   Subscription,
+  SubscriptionMethod,
   SubscriptionPeriod,
   Subscriptions,
 } from "./lib/subscriptions";
 export {
   createSubscriptions,
+  PREPAID_REMINDER_DAYS,
   RENEWAL_GRACE_DAYS,
   RENEWAL_RETRY_DAYS,
 } from "./lib/subscriptions";

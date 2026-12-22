@@ -110,6 +110,18 @@ An admin's change to one **Account**'s limits or Credits that departs from its *
 One payment an **Account** starts with the payment provider for a **Plan Version** or **Credit Pack**, pending until the provider reports it paid or failed; renewals of a **Subscription** are reported against it.
 _Avoid_: Order (that is a **Printed Book**'s), transaction, payment session
 
+**Prepaid Period**:
+A **Subscription** period paid in advance by bank transfer or YouCan Pay, never charged again: the **Parent** is reminded 7 days before it ends and pays the next one, or the **Account** goes back to Free.
+_Avoid_: Manual subscription, one-off Pro
+
+**Pending Payment**:
+A bank transfer **Checkout** whose receipt awaits an **Admin**'s decision; nothing is granted until it is validated, and a rejection gives the **Parent** a reason.
+_Avoid_: Unconfirmed order, manual payment
+
+**Transfer Reference**:
+The unique code (e.g. `SB-4F7K2`) a **Parent** writes in a bank transfer's label so an **Admin** can match the money to its **Checkout**.
+_Avoid_: Order number, transaction id
+
 **Printed Book**:
 A physical copy of a **Story**, ordered by a **Parent**, printed and delivered by the business itself.
 _Avoid_: Hardcopy, physical version

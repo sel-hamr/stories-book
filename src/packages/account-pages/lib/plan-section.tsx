@@ -1,6 +1,6 @@
 "use client";
 
-import { useTransition } from "react";
+import { useState, useTransition } from "react";
 import { useLocale, useMessages } from "../../i18n/client";
 import { format } from "../../i18n/index";
 import { cx } from "../../ui/index";
@@ -18,6 +18,8 @@ const PRIMARY = cx(
 const SECONDARY = cx(BUTTON, "border border-foreground/15 hover:bg-foreground/5");
 
 /** What the Parent sees of their Plan and what they can buy, prepared by the page. */
+export type PaymentMethod = "card" | "youcanpay" | "transfer";
+
 export interface PlanSummary {
   planName: string;
   subscription: {
@@ -25,7 +27,14 @@ export interface PlanSummary {
     amountMinor: number;
     cancelAtPeriodEnd: boolean;
     graceEndsAt: Date | null;
+    period: "monthly" | "yearly";
+    /** Paid by transfer or YouCan Pay: no renewal, the Parent pays the next period. */
+    prepaid: boolean;
   } | null;
+  /** The payment methods offered, card first. */
+  methods: PaymentMethod[];
+  /** The latest bank transfers, newest first, each with its page. */
+  transfers: { reference: string; amountMinor: number; status: string; href: string }[];
   pro: { monthlyMinor: number; yearlyMinor: number; credits: number; children: number };
   pack: { id: string; credits: number; priceMinor: number } | null;
   /** Back from the payment page: the webhook may not have arrived yet. */
@@ -33,8 +42,8 @@ export interface PlanSummary {
 }
 
 export interface PlanActions {
-  buyPro: (period: "monthly" | "yearly") => Promise<void>;
-  buyPack: (packId: string) => Promise<void>;
+  buyPro: (period: "monthly" | "yearly", method: PaymentMethod) => Promise<void>;
+  buyPack: (packId: string, method: PaymentMethod) => Promise<void>;
   cancel: () => Promise<void>;
   resume: () => Promise<void>;
 }
@@ -51,22 +60,25 @@ function useDay() {
 }
 
 export function PlanSection({ summary, actions }: { summary: PlanSummary; actions: PlanActions }) {
-  const text = useMessages().billing;
+  const { billing: text, paymentMethods } = useMessages();
   const money = useMoney();
   const day = useDay();
   const [busy, start] = useTransition();
+  const [method, setMethod] = useState<PaymentMethod>(summary.methods[0] ?? "card");
   const run = (action: () => Promise<void>) => () => start(action);
   const { subscription, pro, pack } = summary;
   const status = !subscription
     ? null
-    : subscription.graceEndsAt
-      ? format(text.grace, { date: day(subscription.graceEndsAt) })
-      : subscription.cancelAtPeriodEnd
-        ? format(text.endsOn, { date: day(subscription.paidUntil) })
-        : format(text.renews, {
-            date: day(subscription.paidUntil),
-            amount: money(subscription.amountMinor),
-          });
+    : subscription.prepaid
+      ? format(paymentMethods.prepaid, { date: day(subscription.paidUntil) })
+      : subscription.graceEndsAt
+        ? format(text.grace, { date: day(subscription.graceEndsAt) })
+        : subscription.cancelAtPeriodEnd
+          ? format(text.endsOn, { date: day(subscription.paidUntil) })
+          : format(text.renews, {
+              date: day(subscription.paidUntil),
+              amount: money(subscription.amountMinor),
+            });
   return (
     <section aria-labelledby="plan-title" className="space-y-4">
       <h2 id="plan-title" className="text-[22px] font-medium tracking-[-0.02em]">
@@ -76,13 +88,41 @@ export function PlanSection({ summary, actions }: { summary: PlanSummary; action
       <p className="text-[15px]">
         {format(text.current, { plan: summary.planName })} {status}
       </p>
+      {summary.methods.length > 1 && (
+        <fieldset className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[14px]">
+          <legend className="mb-2 text-[13px] text-muted-foreground">{paymentMethods.label}</legend>
+          {summary.methods.map((option) => (
+            <label key={option} className="inline-flex items-center gap-2">
+              <input
+                type="radio"
+                name="payment-method"
+                value={option}
+                checked={method === option}
+                onChange={() => setMethod(option)}
+                className="accent-forest"
+              />
+              {paymentMethods[option]}
+            </label>
+          ))}
+        </fieldset>
+      )}
       <div className="flex flex-wrap gap-3">
+        {subscription?.prepaid && method !== "card" && (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={run(() => actions.buyPro(subscription.period, method))}
+            className={PRIMARY}
+          >
+            {paymentMethods.payNext}
+          </button>
+        )}
         {!subscription && (
           <>
             <button
               type="button"
               disabled={busy}
-              onClick={run(() => actions.buyPro("monthly"))}
+              onClick={run(() => actions.buyPro("monthly", method))}
               className={PRIMARY}
             >
               {format(text.monthly, { amount: money(pro.monthlyMinor) })}
@@ -90,14 +130,14 @@ export function PlanSection({ summary, actions }: { summary: PlanSummary; action
             <button
               type="button"
               disabled={busy}
-              onClick={run(() => actions.buyPro("yearly"))}
+              onClick={run(() => actions.buyPro("yearly", method))}
               className={SECONDARY}
             >
               {format(text.yearly, { amount: money(pro.yearlyMinor) })}
             </button>
           </>
         )}
-        {subscription && !subscription.cancelAtPeriodEnd && (
+        {subscription && !subscription.prepaid && !subscription.cancelAtPeriodEnd && (
           <button
             type="button"
             disabled={busy}
@@ -124,12 +164,28 @@ export function PlanSection({ summary, actions }: { summary: PlanSummary; action
           <button
             type="button"
             disabled={busy}
-            onClick={run(() => actions.buyPack(pack.id))}
+            onClick={run(() => actions.buyPack(pack.id, method))}
             className={SECONDARY}
           >
             {format(text.pack, { credits: pack.credits, amount: money(pack.priceMinor) })}
           </button>
           <p className="text-[13px] text-muted-foreground">{text.packHint}</p>
+        </div>
+      )}
+      {summary.transfers.length > 0 && (
+        <div className="space-y-2 pt-2">
+          <h3 className="text-[17px] font-medium">{paymentMethods.transfers}</h3>
+          <ul className="space-y-1 text-[14px]">
+            {summary.transfers.map((transfer) => (
+              <li key={transfer.reference} className="flex flex-wrap gap-x-3">
+                <a href={transfer.href} className="font-medium underline underline-offset-4">
+                  <bdi>{transfer.reference}</bdi>
+                </a>
+                <span>{money(transfer.amountMinor)}</span>
+                <span className="text-muted-foreground">{transfer.status}</span>
+              </li>
+            ))}
+          </ul>
         </div>
       )}
     </section>

@@ -1,0 +1,55 @@
+import type { Messages } from "../en/index";
+
+export const transferFr: Pick<Messages, "transfer" | "paymentMethods"> = {
+  transfer: {
+    metaTitle: "Virement bancaire",
+    title: "Payer par virement",
+    lead: "Virez le montant sur le compte ci-dessous avec la référence dans le libellé, puis envoyez le justificatif. Nous le confirmons sous 24 à 48 heures.",
+    amount: "Montant",
+    reference: "Référence (libellé du virement)",
+    holder: "Titulaire du compte",
+    bank: "Banque",
+    rib: "RIB",
+    copy: "Copier",
+    copied: "Copié",
+    purchase: "Pour",
+    pro: { monthly: "Pro, un mois", yearly: "Pro, un an" },
+    pack: "{credits} crédits",
+    statusLabel: "Statut",
+    status: {
+      "awaiting-receipt": "En attente de votre justificatif",
+      "in-review": "Justificatif reçu : nous le vérifions (24 à 48 heures)",
+      validated: "Confirmé : votre achat est actif",
+      rejected: "Non confirmé",
+    },
+    rejected: "Motif : {reason}",
+    receiptTitle: "Envoyer le justificatif",
+    receiptHint:
+      "Une capture d'écran ou un PDF du virement, 10 Mo maximum. Rien n'est activé avant notre confirmation.",
+    file: "Justificatif",
+    declaredAmount: "Montant envoyé (MAD, facultatif)",
+    paidOn: "Date du virement (facultatif)",
+    submit: "Envoyer le justificatif",
+    replace: "Envoyer un autre justificatif",
+    sent: "Merci ! Nous avons reçu votre justificatif et confirmerons le virement sous 24 à 48 heures.",
+    errors: {
+      "invalid-file": "Envoyez une capture d'écran (PNG, JPEG, WebP) ou un PDF.",
+      "too-large": "Le fichier dépasse 10 Mo.",
+      "invalid-details": "Vérifiez le montant et la date.",
+      "already-decided": "Ce virement a déjà été confirmé ou refusé.",
+      "not-found": "Virement introuvable.",
+    },
+    back: "Retour à mon compte",
+  },
+  paymentMethods: {
+    label: "Payer par",
+    card: "Carte",
+    youcanpay: "YouCan Pay (carte, CashPlus)",
+    transfer: "Virement bancaire",
+    prepaid:
+      "Payé jusqu'au {date}. Pas de renouvellement automatique : payez la période suivante d'ici là pour le garder.",
+    payNext: "Payer la période suivante",
+    transfers: "Virements",
+    open: "Ouvrir",
+  },
+};

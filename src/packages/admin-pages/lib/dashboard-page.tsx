@@ -60,6 +60,21 @@ const count = (value: number) => String(Math.round(value));
 const percent = (value: number) => `${(value * 100).toFixed(1)}%`;
 const usd = (value: number) => `$${value.toFixed(2)}`;
 
+const REVENUE = [
+  { method: "card", label: "Card" },
+  { method: "youcanpay", label: "YouCan Pay" },
+  { method: "transfer", label: "Bank transfer" },
+] as const;
+
+function Figure({ label, value }: { label: string; value: string }) {
+  return (
+    <div className={CARD}>
+      <p className="text-[14px] text-muted-foreground">{label}</p>
+      <p className="mt-1 font-display text-[36px] leading-none tabular-nums">{value}</p>
+    </div>
+  );
+}
+
 export function AdminDashboardPage({ numbers }: { numbers: AdminDashboard }) {
   return (
     <AdminFrame area="/admin" title="Admin" lead="How the business is doing.">
@@ -88,18 +103,22 @@ export function AdminDashboardPage({ numbers }: { numbers: AdminDashboard }) {
         <Tile label="AI cost (USD)" metric={numbers.aiCostUsd} show={usd} />
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
-        <div className={CARD}>
-          <p className="text-[14px] text-muted-foreground">Active Pro Accounts (now)</p>
-          <p className="mt-1 font-display text-[36px] leading-none tabular-nums">
-            {numbers.commerce.activePro}
-          </p>
-        </div>
-        <div className={CARD}>
-          <p className="text-[14px] text-muted-foreground">Card revenue over the period</p>
-          <p className="mt-1 font-display text-[36px] leading-none tabular-nums">
-            {mad(numbers.commerce.revenueMinorByMethod.card)}
-          </p>
-        </div>
+        <Figure label="Active Pro Accounts (now)" value={String(numbers.commerce.activePro)} />
+        <a href="/admin/payments" className={cx("block hover:bg-muted/50", FOCUS)}>
+          <Figure
+            label="Pending payments to review (now)"
+            value={String(numbers.commerce.pendingPayments)}
+          />
+        </a>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-3">
+        {REVENUE.map(({ method, label }) => (
+          <Figure
+            key={method}
+            label={`${label} revenue over the period`}
+            value={mad(numbers.commerce.revenueMinorByMethod[method])}
+          />
+        ))}
       </div>
     </AdminFrame>
   );

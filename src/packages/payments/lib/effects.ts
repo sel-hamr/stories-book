@@ -16,7 +16,7 @@ interface EffectInput {
 
 /**
  * What a newly recorded payment event does, in the transaction that records it: a paid Pro
- * checkout upgrades at once, a paid Credit Pack adds its Pack Credits, renewals extend the
+ * checkout upgrades at once (or extends a prepaid period), a paid Credit Pack adds its Pack Credits, renewals extend the
  * Subscription or count a failure. Returns the emails to send once it commits.
  */
 export async function applyPaymentEvent({
@@ -33,6 +33,12 @@ export async function applyPaymentEvent({
   if (event.type === "payment.succeeded") {
     const item = parseItem(checkout.item);
     if (item?.kind === "subscription") {
+      const current = await subscriptions.of(checkout.accountId);
+      // A prepaid period paid again (transfer, YouCan Pay): one more period from its end.
+      if (current?.prepaid && checkout.method !== "card") {
+        await subscriptions.extend(checkout.accountId, item.period);
+        return undefined;
+      }
       const activated = await subscriptions.activate({
         accountId: checkout.accountId,
         planVersionId: item.planVersionId,
@@ -40,6 +46,7 @@ export async function applyPaymentEvent({
         reference: checkout.reference,
         amountMinor: checkout.amountMinor,
         locale: checkout.locale,
+        method: checkout.method,
       });
       // Two Pro checkouts paid one after the other: the second never replaces the first.
       if (!activated) {

@@ -4,6 +4,7 @@ import { createFakeClock, type FakeClock } from "../../clock/testing";
 import { authUser } from "../../db/schema";
 import { createTestDatabase, type TestDatabase } from "../../db/testing";
 import { createFakeEmail } from "../../email/testing";
+import { createFakeStorage } from "../../storage/testing";
 import { type Commerce, createCommerce, createPayzonePayments, paymentsFromEnv } from "../index";
 
 const BASE = "https://paiement.payzone.test";
@@ -113,6 +114,7 @@ describe("payzone: card payments through Payzone's hosted payment page", () => {
       payments,
       clock,
       email: createFakeEmail(),
+      storage: createFakeStorage(),
       appUrl: APP,
     });
     accountId = crypto.randomUUID();

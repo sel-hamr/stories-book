@@ -123,7 +123,11 @@ describe("commerce: Pro and Credit Packs by card", () => {
     expect((await commerce.subscription(accountId))?.paidUntil).toEqual(
       new Date("2026-03-15T10:00:00Z"),
     );
-    expect(await commerce.runRenewals()).toEqual({ creditsReset: 0, charged: 0, downgraded: 0 });
+    expect(await commerce.runRenewals()).toMatchObject({
+      creditsReset: 0,
+      charged: 0,
+      downgraded: 0,
+    });
   });
 
   it("a failing card is retried 3 times with an email each, then Free after 7 days, Pack Credits kept", async () => {
@@ -216,11 +220,13 @@ describe("commerce: Pro and Credit Packs by card", () => {
 
     expect(await commerce.dashboard(new Date("2026-01-01T00:00:00Z"))).toEqual({
       activePro: 1,
-      revenueMinorByMethod: { card: 9900 + 5900 + 9900 },
+      pendingPayments: 0,
+      revenueMinorByMethod: { card: 9900 + 5900 + 9900, youcanpay: 0, transfer: 0 },
     });
     expect(await commerce.dashboard(new Date("2026-02-01T00:00:00Z"))).toEqual({
       activePro: 1,
-      revenueMinorByMethod: { card: 9900 },
+      pendingPayments: 0,
+      revenueMinorByMethod: { card: 9900, youcanpay: 0, transfer: 0 },
     });
   });
 });

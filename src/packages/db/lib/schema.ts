@@ -115,49 +115,7 @@ export const authVerification = pgTable(
   (table) => [index("auth_verification_identifier_idx").on(table.identifier)],
 );
 
-// Payments package. A checkout is one payment started with the Payments provider; its events are
-// the provider webhooks received about it, keyed by the provider's event id so a redelivery is
-// recorded once. No foreign key to the Account: accounting records outlive a deleted Account.
-
-export const paymentCheckout = pgTable(
-  "payment_checkout",
-  {
-    reference: text("reference").primaryKey(),
-    accountId: text("account_id").notNull(),
-    item: text("item").notNull(),
-    amountMinor: integer("amount_minor").notNull(),
-    returnUrl: text("return_url").notNull(),
-    /** How the Parent pays: card (Payzone or the mock). Bank transfer and YouCan Pay come later. */
-    method: text("method", { enum: ["card"] })
-      .notNull()
-      .default("card"),
-    /** The Parent's UI language when paying: later emails about this payment speak it. */
-    locale: text("locale", { enum: ["fr", "en", "ar"] })
-      .notNull()
-      .default("fr"),
-    status: text("status", { enum: ["pending", "paid", "failed"] }).notNull(),
-    /** The provider's handle for charging the same card again (Payzone: the first transaction id). */
-    chargeToken: text("charge_token"),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
-  },
-  (table) => [index("payment_checkout_account_id_idx").on(table.accountId)],
-);
-
-export const paymentEvent = pgTable(
-  "payment_event",
-  {
-    id: text("id").primaryKey(),
-    reference: text("reference")
-      .notNull()
-      .references(() => paymentCheckout.reference),
-    type: text("type", {
-      enum: ["payment.succeeded", "payment.failed", "renewal.succeeded", "renewal.failed"],
-    }).notNull(),
-    amountMinor: integer("amount_minor").notNull(),
-    receivedAt: timestamp("received_at", { withTimezone: true }).notNull(),
-  },
-  (table) => [index("payment_event_reference_idx").on(table.reference)],
-);
+export { paymentCheckout, paymentEvent, paymentTransfer } from "./payment-schema";
 
 // Billing package. Plans are data: each Plan has numbered Plan Versions (draft, then published);
 // an Account sits on one Plan Version until migrated. Credits are a ledger of signed entries in two
@@ -230,7 +188,8 @@ export const subscription = pgTable("subscription", {
     .notNull()
     .references(() => planVersion.id),
   period: text("period", { enum: ["monthly", "yearly"] }).notNull(),
-  method: text("method", { enum: ["card"] }).notNull(),
+  /** card renews automatically; transfer and youcanpay are prepaid periods. */
+  method: text("method", { enum: ["card", "transfer", "youcanpay"] }).notNull(),
   /** The language of the Subscription's emails: the Parent's UI language when they paid. */
   locale: text("locale", { enum: ["fr", "en", "ar"] }).notNull(),
   /** The Checkout whose card is charged again at each renewal. */
@@ -243,6 +202,8 @@ export const subscription = pgTable("subscription", {
   /** Charges tried for the renewal now due; back to 0 once a renewal is paid. */
   renewalAttempts: integer("renewal_attempts").notNull().default(0),
   failedRenewals: integer("failed_renewals").notNull().default(0),
+  /** A prepaid period's reminder was sent for this many paid months (7 days before expiry). */
+  remindedMonths: integer("reminded_months").notNull().default(0),
   /** Set while the Account is banned: no renewal, no monthly Credits. */
   suspended: boolean("suspended").notNull().default(false),
 });

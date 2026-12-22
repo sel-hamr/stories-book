@@ -11,6 +11,7 @@ import { landingStoryFr } from "./landing-story";
 import { landingTrustFr } from "./landing-trust";
 import { storiesFr } from "./stories";
 import { storyOptionsFr } from "./story-options";
+import { transferFr } from "./transfer";
 
 export const fr: Messages = {
   ...commonFr,
@@ -25,4 +26,5 @@ export const fr: Messages = {
   ...storiesFr,
   ...storyOptionsFr,
   ...billingFr,
+  ...transferFr,
 };

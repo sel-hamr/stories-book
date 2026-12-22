@@ -71,6 +71,13 @@
       "when": 1797933019931,
       "tag": "0009_admin",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797939829081,
+      "tag": "0010_prepaid_transfers",
+      "breakpoints": true
     }
   ]
 }

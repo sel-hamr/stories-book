@@ -1,4 +1,4 @@
-import { and, count, eq, gt, sql } from "drizzle-orm";
+import { and, count, eq, gt, lt, sql } from "drizzle-orm";
 import type { Clock } from "../../clock/index";
 import type { Database } from "../../db/index";
 import { plan, planVersion, subscription } from "../../db/schema";
@@ -7,12 +7,17 @@ import { createBilling } from "./billing";
 import { addMonths, monthsElapsed } from "./months";
 
 export type SubscriptionPeriod = "monthly" | "yearly";
-export type DowngradeReason = "cancelled" | "unpaid";
+/** cancelled: at period end as asked; unpaid: card renewal failed; expired: prepaid period not renewed. */
+export type DowngradeReason = "cancelled" | "unpaid" | "expired";
+/** card renews automatically; transfer and youcanpay are prepaid periods, renewed by paying again. */
+export type SubscriptionMethod = "card" | "transfer" | "youcanpay";
 
 /** Days after the billing date when a failed card renewal is charged again: 3 retries. */
 export const RENEWAL_RETRY_DAYS = [2, 4, 6] as const;
 /** Days of grace after the billing date before an unpaid renewal downgrades to Free. */
 export const RENEWAL_GRACE_DAYS = 7;
+/** Days before a prepaid period ends when the Parent is reminded to pay the next one. */
+export const PREPAID_REMINDER_DAYS = 7;
 
 const DAY_MS = 86_400_000;
 /** The charge on the billing date, then the retries. */
@@ -27,14 +32,19 @@ export interface ActivateInput {
   reference: string;
   amountMinor: number;
   locale: Locale;
+  /** Default card. */
+  method?: SubscriptionMethod;
 }
 
 /** An Account's Subscription as the Parent sees it. */
 export interface Subscription {
   accountId: string;
   planName: string;
+  planVersionId: number;
   period: SubscriptionPeriod;
-  method: "card";
+  method: SubscriptionMethod;
+  /** Prepaid (transfer, YouCan Pay): never charged, ends at `paidUntil` unless paid again. */
+  prepaid: boolean;
   reference: string;
   amountMinor: number;
   locale: Locale;
@@ -42,14 +52,15 @@ export interface Subscription {
   paidUntil: Date;
   /** Pro ends at `paidUntil` instead of renewing. */
   cancelAtPeriodEnd: boolean;
-  /** Set while a renewal is unpaid: charges tried, failures reported, when Pro ends without one. */
+  /** Set while a card renewal is unpaid: charges tried, failures reported, when Pro ends without one. */
   renewal: { attempts: number; failures: number; graceEndsAt: Date } | null;
 }
 
 /** What the renewal sweep must do now for one Subscription. */
 export type DueWork =
   | { kind: "charge"; subscription: Subscription; attempt: number }
-  | { kind: "downgrade"; subscription: Subscription; reason: DowngradeReason };
+  | { kind: "downgrade"; subscription: Subscription; reason: DowngradeReason }
+  | { kind: "remind"; subscription: Subscription };
 
 /** A failed renewal charge as counted: what the Parent is told. */
 export interface RenewalFailure {
@@ -68,6 +79,16 @@ export interface Subscriptions {
    */
   activate(input: ActivateInput): Promise<boolean>;
   /**
+   * A prepaid period was paid again: one more period from the current end, with its Plan Credits
+   * as each month starts. False when the Account has no prepaid Subscription.
+   */
+  extend(accountId: string, period: SubscriptionPeriod): Promise<boolean>;
+  /**
+   * Claims the reminder of the prepaid period now ending, before it is sent. False when it was
+   * claimed already: then it must not be sent again.
+   */
+  claimReminder(accountId: string): Promise<boolean>;
+  /**
    * A renewal charge was paid: one more period, and the Plan Credits of the month that started.
    * Ignored (false) unless a renewal is due and a charge for it is unanswered.
    */
@@ -83,7 +104,7 @@ export interface Subscriptions {
   setCancelAtPeriodEnd(accountId: string, cancel: boolean): Promise<boolean>;
   /** Grants the monthly Plan Credits whose billing date has passed (no rollover). */
   resetDueCredits(): Promise<number>;
-  /** Renewal charges and downgrades due now. */
+  /** Renewal charges, prepaid reminders and downgrades due now. */
   due(): Promise<DueWork[]>;
   /**
    * Back to Free: Plan Credits forfeited, Pack Credits kept, Child Profiles above the cap
@@ -119,12 +140,15 @@ export function createSubscriptions({ db, clock }: { db: Database; clock: Clock 
 
   function view({ row, planName }: Row): Subscription {
     const paidUntil = addMonths(row.anchorAt, row.monthsPaid);
-    const unpaid = paidUntil <= clock.now() && !row.cancelAtPeriodEnd;
+    const prepaid = row.method !== "card";
+    const unpaid = paidUntil <= clock.now() && !row.cancelAtPeriodEnd && !prepaid;
     return {
       accountId: row.accountId,
       planName,
+      planVersionId: row.planVersionId,
       period: row.period,
       method: row.method,
+      prepaid,
       reference: row.reference,
       amountMinor: row.amountMinor,
       locale: row.locale,
@@ -187,7 +211,7 @@ export function createSubscriptions({ db, clock }: { db: Database; clock: Clock 
       if (version.planId === "free") throw new Error("Free is not a Subscription");
       const values = {
         ...input,
-        method: "card" as const,
+        method: input.method ?? "card",
         anchorAt: clock.now(),
         monthsPaid: PERIOD_MONTHS[input.period],
         creditMonths: 1,
@@ -207,6 +231,33 @@ export function createSubscriptions({ db, clock }: { db: Database; clock: Clock 
         await txBilling.resetPlanCredits(input.accountId, version.monthlyCredits, "plan-month:1");
         return true;
       });
+    },
+
+    async extend(accountId, period) {
+      const found = await one(accountId);
+      if (!found || found.row.method === "card") return false;
+      const monthsPaid = found.row.monthsPaid + PERIOD_MONTHS[period];
+      // Adds to the months paid in SQL: two payments applied at once each add their period.
+      await db
+        .update(subscription)
+        .set({ monthsPaid: sql`${subscription.monthsPaid} + ${PERIOD_MONTHS[period]}` })
+        .where(eq(subscription.accountId, accountId));
+      await catchUpCredits({ ...found, row: { ...found.row, monthsPaid } });
+      return true;
+    },
+
+    async claimReminder(accountId) {
+      const claimed = await db
+        .update(subscription)
+        .set({ remindedMonths: subscription.monthsPaid })
+        .where(
+          and(
+            eq(subscription.accountId, accountId),
+            lt(subscription.remindedMonths, subscription.monthsPaid),
+          ),
+        )
+        .returning({ accountId: subscription.accountId });
+      return claimed.length > 0;
     },
 
     async renewed(accountId) {
@@ -288,9 +339,19 @@ export function createSubscriptions({ db, clock }: { db: Database; clock: Clock 
         if (row.row.suspended) continue;
         const current = view(row);
         const paidUntil = current.paidUntil.getTime();
+        if (current.prepaid && paidUntil > now) {
+          const remindAt = paidUntil - PREPAID_REMINDER_DAYS * DAY_MS;
+          const reminded = row.row.remindedMonths >= row.row.monthsPaid;
+          if (now >= remindAt && !reminded && !current.cancelAtPeriodEnd) {
+            work.push({ kind: "remind", subscription: current });
+          }
+          continue;
+        }
         if (paidUntil > now) continue;
         if (current.cancelAtPeriodEnd) {
           work.push({ kind: "downgrade", subscription: current, reason: "cancelled" });
+        } else if (current.prepaid) {
+          work.push({ kind: "downgrade", subscription: current, reason: "expired" });
         } else if (now >= paidUntil + RENEWAL_GRACE_DAYS * DAY_MS) {
           work.push({ kind: "downgrade", subscription: current, reason: "unpaid" });
         } else {

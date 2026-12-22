@@ -9,6 +9,7 @@ import { getDatabase } from "../../packages/db/index";
 import { getMessages } from "../../packages/i18n/index";
 import { getLocale } from "../../packages/i18n/server";
 import { currentAccount } from "../../packages/identity/server";
+import { transferPageUrl } from "../../packages/payments/index";
 import { getCommerce } from "../../packages/payments/server";
 import { createChildProfile, deleteChildProfile, updateChildProfile } from "./actions";
 import { buyCreditPack, buyPro, cancelSubscription, resumeSubscription } from "./billing-actions";
@@ -32,17 +33,29 @@ export default async function Page({
   }
   const billing = getBilling();
   const consents = createConsents({ db: getDatabase(), clock: systemClock });
-  const [entitlements, balance, shortStoryCost, childProfiles, subscription, pro, packs, given] =
-    await Promise.all([
-      billing.entitlements(account.id),
-      billing.balance(account.id),
-      billing.costOf(["story-short"]),
-      getChildren().list(account.id),
-      getCommerce().subscription(account.id),
-      billing.publishedVersion("pro"),
-      billing.creditPacks(),
-      consents.list(account.id),
-    ]);
+  const commerce = getCommerce();
+  const transferText = getMessages(await getLocale()).transfer;
+  const [
+    entitlements,
+    balance,
+    shortStoryCost,
+    childProfiles,
+    subscription,
+    pro,
+    packs,
+    given,
+    transfers,
+  ] = await Promise.all([
+    billing.entitlements(account.id),
+    billing.balance(account.id),
+    billing.costOf(["story-short"]),
+    getChildren().list(account.id),
+    commerce.subscription(account.id),
+    billing.publishedVersion("pro"),
+    billing.creditPacks(),
+    consents.list(account.id),
+    commerce.transfers.ofAccount(account.id),
+  ]);
   const plan: PlanSummary = {
     planName: entitlements.plan.name,
     subscription: subscription && {
@@ -50,7 +63,16 @@ export default async function Page({
       amountMinor: subscription.amountMinor,
       cancelAtPeriodEnd: subscription.cancelAtPeriodEnd,
       graceEndsAt: subscription.renewal?.graceEndsAt ?? null,
+      period: subscription.period,
+      prepaid: subscription.prepaid,
     },
+    methods: [...commerce.methods],
+    transfers: transfers.map((transfer) => ({
+      reference: transfer.reference,
+      amountMinor: transfer.amountMinor,
+      status: transferText.status[transfer.status],
+      href: transferPageUrl(transfer.reference),
+    })),
     pro: {
       monthlyMinor: pro.priceMonthlyMinor,
       yearlyMinor: pro.priceYearlyMinor,
